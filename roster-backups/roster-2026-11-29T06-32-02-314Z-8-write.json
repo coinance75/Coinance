@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "savedAt": "2026-11-29T06:29:36.389Z",
+  "agents": [
+    {
+      "id": "god",
+      "name": "Michael",
+      "character": "michael",
+      "accent": "lemon",
+      "description": "Runs the office, sorts requests, and asks you only about critical calls.",
+      "project": "hive",
+      "tmuxTarget": "",
+      "cwd": "/Users/mohdsaad/Documents/Website/NovaX/project",
+      "status": "idle",
+      "action": "",
+      "progress": 0,
+      "currentStation": "desk",
+      "ptyId": "pty-god",
+      "command": "agy --model gemini-4-hydrogen-high --dangerously-skip-permissions",
+      "provider": "antigravity",
+      "model": "gemini-4-hydrogen-high",
+      "isGod": true,
+      "sleeping": false,
+      "waking": false
+    }
+  ],
+  "archived": [],
+  "restorable": [],
+  "queues": {
+    "god": [
+      {
+        "id": "q-1795933775884-3",
+        "text": "Proceed with implementing the entire Concrete Adaptation Plan (Sections 1, 2, and 3) so the landing portal stays 100% consistent with Trade, Futures, Assets, Admin, and Capacitor config.\n\nEnsure:\n1. DesktopNav includes the clean Trade dropdown (Spot, Futures, and live Fee Schedule modal/drawer reading `WalletContext.settings`), Mobile App QR popover, and live Binance WS / Simulated status badge from `useLiveFeed`.\n2. HomePage & HeroBanner include the 2-column dark hero, megaphone announcement bar + 4-card New Listings/Spotlights row with live prices & sparklines, full-width Market Overview leaderboard with direct gold Trade buttons, CrossPlatformBanner (hidden when `Capacitor.isNativePlatform()` is true), 2×2 Trust/Support grid (\"Get in touch. Stay in touch.\"), and multi-column portal footer.\n3. Mobile BottomNav, `pb-nav`, `safe-top`/`safe-bottom`, and all existing contexts/DB/Capacitor files remain untouched and working.\n\nAfter applying changes, run `npm run lint`, `tsc --noEmit`, `npm run build`, and `npx cap copy` to verify zero errors across web and mobile builds.",
+        "ts": 1795933775884,
+        "person": true
+      }
+    ]
+  },
+  "selectedId": "god"
+}

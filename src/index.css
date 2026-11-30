@@ -1,0 +1,272 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Light theme defaults (KoinPro-inspired clean slate) */
+  :root {
+    color-scheme: light;
+    --bg-base: 242 243 248;
+    --bg-card: 255 255 255;
+    --bg-hover: 235 237 245;
+    --bg-elevate: 248 249 252;
+    --bg-input: 245 246 250;
+    --line: 222 225 236;
+    --muted: 107 112 135;
+    --fg: 24 26 32;
+  }
+
+  /* Dark theme overrides */
+  html.dark {
+    color-scheme: dark;
+    --bg-base: 11 14 17;
+    --bg-card: 24 26 32;
+    --bg-hover: 31 35 41;
+    --bg-elevate: 32 36 44;
+    --bg-input: 14 17 22;
+    --line: 43 49 57;
+    --muted: 132 142 156;
+    --fg: 255 255 255;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html,
+  body {
+    @apply bg-bg-base;
+    color: rgb(var(--fg));
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  /* Numeric / price text uses mono for tabular alignment */
+  .tabular {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Hide scrollbars on horizontal strips */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* Thin custom scrollbar for markets list */
+  .thin-scroll::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  .thin-scroll::-webkit-scrollbar-thumb {
+    background: rgb(var(--line));
+    border-radius: 999px;
+  }
+  .thin-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Light-mode ink adaptation: keep colored CTA buttons & badges literal #FFFFFF */
+html:not(.dark) .text-white {
+  color: rgb(var(--fg));
+}
+html:not(.dark) .hover\:text-white:hover {
+  color: rgb(var(--fg));
+}
+html:not(.dark) .bg-bull.text-white,
+html:not(.dark) .bg-bear.text-white,
+html:not(.dark) .bg-brand.text-white,
+html:not(.dark) .bg-emerald-500.text-white,
+html:not(.dark) [data-force-white="true"].text-white,
+html:not(.dark) [data-force-white="true"] .text-white {
+  color: #ffffff;
+}
+html:not(.dark) .text-onBrand {
+  color: #ffffff;
+}
+
+@layer components {
+  /* ─── Glassmorphism System — Stage A ──────────────────────────────────────
+     Light mode:  bg = rgba(255,255,255,0.74)
+     Dark mode:   bg = rgba(24,26,32,0.72)   (#0B0E11 base)
+     Coral/Pink brand accent: #FB5577  |  Cyan accent: #22D3EE
+  ─────────────────────────────────────────────────────────────────────────── */
+
+  /* Base frosted-glass surface */
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.74);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.65),
+      0 4px 24px rgba(15, 23, 42, 0.10),
+      0 1px 4px rgba(15, 23, 42, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.60);
+  }
+  html.dark .glass-panel {
+    background: rgba(24, 26, 32, 0.72);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+      0 4px 24px rgba(0, 0, 0, 0.40),
+      0 1px 4px rgba(0, 0, 0, 0.20);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  /* Elevated frosted-glass surface — richer depth */
+  .glass-panel-elevated {
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(32px);
+    -webkit-backdrop-filter: blur(32px);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.80),
+      0 8px 40px rgba(15, 23, 42, 0.14),
+      0 2px 8px rgba(15, 23, 42, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.70);
+  }
+  html.dark .glass-panel-elevated {
+    background: rgba(24, 26, 32, 0.84);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.12),
+      0 8px 40px rgba(0, 0, 0, 0.55),
+      0 2px 8px rgba(0, 0, 0, 0.30);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+  }
+
+  /* Frosted header / drawer surface */
+  .glass-header {
+    background: rgba(248, 249, 252, 0.88);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    box-shadow:
+      inset 0 -1px 0 0 rgba(222, 225, 236, 0.80),
+      0 2px 16px rgba(15, 23, 42, 0.07);
+    border-bottom: 1px solid rgba(222, 225, 236, 0.60);
+  }
+  html.dark .glass-header {
+    background: rgba(11, 14, 17, 0.88);
+    box-shadow:
+      inset 0 -1px 0 0 rgba(43, 49, 57, 0.80),
+      0 2px 16px rgba(0, 0, 0, 0.35);
+    border-bottom: 1px solid rgba(43, 49, 57, 0.70);
+  }
+
+  /* Dark institutional glass — hero vault / portfolio hero cards */
+  .glass-card-dark {
+    background: rgba(11, 14, 17, 0.78);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.10),
+      0 0 0 1px rgba(251, 85, 119, 0.18),
+      inset 0 0 60px rgba(251, 85, 119, 0.06),
+      inset 0 0 60px rgba(34, 211, 238, 0.04),
+      0 8px 40px rgba(0, 0, 0, 0.60);
+    border: 1px solid rgba(251, 85, 119, 0.14);
+  }
+
+  /* Ambient radial mesh glow — subtle background ambience */
+  .glass-mesh-bg {
+    position: relative;
+  }
+  .glass-mesh-bg::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 30%, rgba(251, 85, 119, 0.14) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 35% at 80% 70%, rgba(34, 211, 238, 0.10) 0%, transparent 70%);
+    z-index: 0;
+  }
+  .glass-mesh-bg > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+@layer utilities {
+  .safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .safe-left {
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+  .safe-right {
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  .pb-nav {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  .pt-nav {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  /* Prevent text selection on UI controls for native app feel */
+  .no-select {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* Smooth momentum scrolling on iOS */
+  .ios-scroll {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  /* ─── Glass shimmer — specular sweep on hover ─────────────────────────── */
+  .glass-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .glass-shimmer::after {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    top: -60%;
+    left: -80%;
+    width: 60%;
+    height: 220%;
+    background: linear-gradient(
+      105deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.28) 50%,
+      transparent 80%
+    );
+    transform: skewX(-15deg) translateX(-100%);
+    transition: none;
+  }
+  .glass-shimmer:hover::after {
+    animation: glass-shimmer-sweep 0.55s ease-out forwards;
+  }
+  @keyframes glass-shimmer-sweep {
+    0%   { transform: skewX(-15deg) translateX(-100%); }
+    100% { transform: skewX(-15deg) translateX(350%); }
+  }
+
+  /* ─── 3D perspective helpers ─────────────────────────────────────────── */
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+  .perspective-1200 {
+    perspective: 1200px;
+  }
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+  .backface-hidden {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+}

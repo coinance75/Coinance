@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="coinance-fav-grad" x1="6" y1="6" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF4D6D"/>
+      <stop offset="100%" stop-color="#FF758F"/>
+    </linearGradient>
+    <linearGradient id="coinance-fav-prism" x1="12" y1="11" x2="25" y2="21" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF758F"/>
+      <stop offset="100%" stop-color="#FF4D6D"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="#0B0E11"/>
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="6.25" stroke="#FF4D6D" stroke-opacity="0.28" stroke-width="1"/>
+  <path d="M22.79 9.71 A9.4 9.4 0 1 0 22.79 22.29 L20.56 20.28 A6.4 6.4 0 1 1 20.56 11.72 Z" fill="url(#coinance-fav-grad)"/>
+  <path d="M17.6 11.6 L17.6 16 L11.8 16 Z" fill="#FF758F"/>
+  <path d="M11.8 16 L17.6 16 L17.6 20.4 Z" fill="url(#coinance-fav-grad)"/>
+  <path d="M17.6 11.6 L25.4 16 L17.6 16 Z" fill="url(#coinance-fav-prism)"/>
+  <path d="M17.6 16 L25.4 16 L17.6 20.4 Z" fill="#FF4D6D" fill-opacity="0.72"/>
+</svg>

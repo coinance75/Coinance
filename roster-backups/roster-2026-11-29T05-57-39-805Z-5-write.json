@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "savedAt": "2026-11-29T05:39:11.148Z",
+  "agents": [
+    {
+      "id": "god",
+      "name": "Michael",
+      "character": "michael",
+      "accent": "lemon",
+      "description": "Runs the office, sorts requests, and asks you only about critical calls.",
+      "project": "hive",
+      "tmuxTarget": "",
+      "cwd": "/Users/mohdsaad/Documents/Website/NovaX/project",
+      "status": "idle",
+      "action": "",
+      "progress": 0,
+      "currentStation": "desk",
+      "ptyId": "pty-god",
+      "command": "agy --model gemini-4-hydrogen-high --dangerously-skip-permissions",
+      "provider": "antigravity",
+      "model": "gemini-4-hydrogen-high",
+      "isGod": true,
+      "sleeping": false,
+      "waking": false
+    }
+  ],
+  "archived": [],
+  "restorable": [],
+  "queues": {},
+  "selectedId": "god"
+}

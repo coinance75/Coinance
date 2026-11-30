@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "savedAt": "2026-11-29T05:35:14.722Z",
+  "agents": [
+    {
+      "id": "god",
+      "name": "Michael",
+      "character": "michael",
+      "accent": "lemon",
+      "description": "Runs the office, sorts requests, and asks you only about critical calls.",
+      "project": "hive",
+      "tmuxTarget": "",
+      "cwd": "/Users/mohdsaad/Documents/Website/NovaX/project",
+      "status": "idle",
+      "action": "",
+      "progress": 0,
+      "currentStation": "desk",
+      "ptyId": "pty-god",
+      "command": "agy --model claude-opus-5-5 --dangerously-skip-permissions",
+      "provider": "antigravity",
+      "model": "claude-opus-5-5",
+      "isGod": true
+    }
+  ],
+  "archived": [],
+  "restorable": [],
+  "queues": {},
+  "selectedId": "god"
+}

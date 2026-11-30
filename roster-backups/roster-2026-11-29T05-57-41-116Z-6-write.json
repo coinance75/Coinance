@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "savedAt": "2026-11-29T05:57:39.805Z",
+  "agents": [
+    {
+      "id": "god",
+      "name": "Michael",
+      "character": "michael",
+      "accent": "lemon",
+      "description": "Runs the office, sorts requests, and asks you only about critical calls.",
+      "project": "hive",
+      "tmuxTarget": "",
+      "cwd": "/Users/mohdsaad/Documents/Website/NovaX/project",
+      "status": "idle",
+      "action": "",
+      "progress": 0,
+      "currentStation": "desk",
+      "ptyId": "pty-god",
+      "command": "agy --model gemini-4-hydrogen-high --dangerously-skip-permissions",
+      "provider": "antigravity",
+      "model": "gemini-4-hydrogen-high",
+      "isGod": true,
+      "sleeping": false,
+      "waking": false
+    }
+  ],
+  "archived": [],
+  "restorable": [],
+  "queues": {
+    "god": [
+      {
+        "id": "q-1795931859192-2",
+        "text": "Configure Capacitor (`@capacitor/core`, `@capacitor/cli`, `@capacitor/android`, `@capacitor/ios`) in this NovaX project with `capacitor.config.ts` (appId: `in.novax.exchange`, appName: `NovaX`, webDir: `dist`), add mobile safe-area padding (`env(safe-area-inset-top/bottom)`), run `npm run build`, and initialize the Android and iOS native projects.",
+        "ts": 1795931859192,
+        "person": true
+      }
+    ]
+  },
+  "selectedId": "god"
+}

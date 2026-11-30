@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "savedAt": "2026-11-29T05:38:21.582Z",
+  "agents": [
+    {
+      "id": "god",
+      "name": "Michael",
+      "character": "michael",
+      "accent": "lemon",
+      "description": "Runs the office, sorts requests, and asks you only about critical calls.",
+      "project": "hive",
+      "tmuxTarget": "",
+      "cwd": "/Users/mohdsaad/Documents/Website/NovaX/project",
+      "status": "idle",
+      "action": "",
+      "progress": 0,
+      "currentStation": "desk",
+      "ptyId": "pty-god",
+      "command": "agy --model gemini-4-hydrogen-high --dangerously-skip-permissions",
+      "provider": "antigravity",
+      "model": "gemini-4-hydrogen-high",
+      "isGod": true,
+      "sleeping": false,
+      "waking": false
+    }
+  ],
+  "archived": [],
+  "restorable": [],
+  "queues": {
+    "god": [
+      {
+        "id": "q-1795930701078-1",
+        "text": "Audit the entire crypto exchange codebase (originally built in Bolt.new and moved to this workspace) to verify what was actually completed vs. incomplete, broken, stubbed, or missing across all phases.\n\nCheck and report on:\n1. Phase 1 (Home/Dashboard, Markets page, live price feed/WebSocket, sparklines, dark theme & navigation).\n2. Phase 2 (Spot Trading Terminal: pair selector header, lightweight-charts candlestick chart, order book with depth bars/spread/precision, order execution panel with limit/market/stop-limit & 10,000 USDT mock balance, and Open Orders / Order History / Trade History tabs).\n3. Phase 3 (Futures trading with leverage/positions/PnL and Copy Trading UI, if present).\n4. Phase 4 (Auth, profiles/wallets/transactions DB/state, Assets page, Deposit/Withdraw modals, and nav wiring).\n5. Any Super Admin / accounting / ledger files or stubs, plus TypeScript (`tsc --noEmit`), build (`npm run build`), lint, broken imports, missing env/DB setup, or unimplemented features.\n\nOutput a clear status table (Completed / Partial / Missing / Broken) with exact file paths and issues found. Do NOT edit files yet — wait for my confirmation before completing incomplete items.",
+        "ts": 1795930701078,
+        "person": true
+      }
+    ]
+  },
+  "selectedId": "god"
+}
