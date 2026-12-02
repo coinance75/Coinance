@@ -1,6 +1,4 @@
-import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Coin, TickerPrice, Timeframe } from '@/types';
 import { SPOT_COINS } from '@/data/coins';
 import { useCandles } from '@/hooks/useCandles';
@@ -22,148 +20,160 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
   const coin = SPOT_COINS.find((c) => c.symbol === selectedSymbol) ?? SPOT_COINS[0];
   const [timeframe, setTimeframe] = useState<Timeframe>('15m');
   const [bookPriceClick, setBookPriceClick] = useState<number | undefined>(undefined);
+  const priceResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const tp = prices[coin.symbol];
   const { candles, livePrice: candleLive } = useCandles(coin.symbol, timeframe, tp?.price);
   const livePrice = tp?.price ?? candleLive ?? coin.price;
 
-  const { book, spread, spreadPct } = useOrderBook(coin.symbol, livePrice);
+  const { book, spread, spreadPct, trades } = useOrderBook(coin.symbol, livePrice);
   const { matchOrders } = useOrders();
+
+  const bestBid = book.bids[0]?.price;
+  const bestAsk = book.asks[0]?.price;
 
   // Simulated matching engine: check open orders against the latest price.
   useEffect(() => {
     matchOrders(coin.symbol, livePrice);
   }, [livePrice, coin.symbol, matchOrders]);
 
-  const handlePriceClick = (price: number) => {
+  useEffect(() => {
+    return () => {
+      if (priceResetTimerRef.current) clearTimeout(priceResetTimerRef.current);
+    };
+  }, []);
+
+  const handlePriceClick = useCallback((price: number) => {
     setBookPriceClick(price);
-    // Reset so the same price can be clicked again to re-trigger.
-    setTimeout(() => setBookPriceClick(undefined), 50);
-  };
+    if (priceResetTimerRef.current) clearTimeout(priceResetTimerRef.current);
+    priceResetTimerRef.current = setTimeout(() => {
+      setBookPriceClick(undefined);
+      priceResetTimerRef.current = null;
+    }, 50);
+  }, []);
+
+  const handleTimeframeChange = useCallback((tf: Timeframe) => {
+    setTimeframe(tf);
+  }, []);
+
+  const handleSelectCoin = useCallback(
+    (next: Coin) => {
+      onSelectCoin(next);
+    },
+    [onSelectCoin],
+  );
 
   return (
-    <div className="glass-mesh-bg mx-auto max-w-[1600px] px-2 pb-nav pt-2 safe-left safe-right md:px-4 md:pt-4">
+    <div className="mx-auto max-w-[1600px] px-2 pb-nav pt-2 safe-left safe-right md:px-3 md:pt-3">
       {/* Pair selector header */}
       <PairSelectorHeader
         current={coin}
         prices={prices}
-        onSelect={onSelectCoin}
+        onSelect={handleSelectCoin}
         coins={SPOT_COINS}
-        marketLabel="USDT Spot"
+        marketLabel="Spot, Metals & Forex"
       />
 
-      {/* Desktop: 3-column pro layout */}
-      <div className="mt-3 hidden gap-3 lg:grid lg:grid-cols-[1fr_320px_340px]">
-        {/* Col 1: Chart + Orders history */}
-        <div className="flex flex-col gap-3">
-          <GlassLayer elevated accent="cyan">
-            <CandleChart candles={candles} timeframe={timeframe} onTimeframeChange={setTimeframe} />
-          </GlassLayer>
-          <GlassLayer>
-            <OrdersHistory symbol={coin.symbol} />
-          </GlassLayer>
-        </div>
-        {/* Col 2: Order book */}
-        <div>
-          <OrderBook
-            book={book}
-            spread={spread}
-            spreadPct={spreadPct}
-            midPrice={livePrice}
-            base={coin.base}
-            quote={coin.quote}
-            onPriceClick={handlePriceClick}
+      {/* Desktop: dense OKX 3-column layout */}
+      <div className="mt-2 hidden gap-2 lg:grid lg:grid-cols-[1fr_310px_320px]">
+        <div className="flex min-w-0 flex-col gap-2">
+          <CandleChart
+            candles={candles}
+            timeframe={timeframe}
+            onTimeframeChange={handleTimeframeChange}
+            symbol={coin.symbol}
           />
-        </div>
-        {/* Col 3: Order panel */}
-        <div className="sticky top-20 self-start">
-          <OrderPanel coin={coin} prices={prices} externalPrice={bookPriceClick} />
-        </div>
-      </div>
-
-      {/* Tablet: 2-column */}
-      <div className="mt-3 hidden gap-3 md:grid md:grid-cols-[1fr_340px] lg:hidden">
-        <div className="flex flex-col gap-3">
-          <GlassLayer elevated accent="cyan">
-            <CandleChart candles={candles} timeframe={timeframe} onTimeframeChange={setTimeframe} />
-          </GlassLayer>
-          <GlassLayer>
-            <OrdersHistory symbol={coin.symbol} />
-          </GlassLayer>
-        </div>
-        <div className="flex flex-col gap-3">
-          <OrderPanel coin={coin} prices={prices} externalPrice={bookPriceClick} />
-          <OrderBook
-            book={book}
-            spread={spread}
-            spreadPct={spreadPct}
-            midPrice={livePrice}
-            base={coin.base}
-            quote={coin.quote}
-            onPriceClick={handlePriceClick}
-          />
-        </div>
-      </div>
-
-      {/* Mobile: split-view on sm / stacked cards below */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.2 }}
-        className="mt-3 flex flex-col gap-3 md:hidden"
-      >
-        <GlassLayer elevated accent="cyan">
-          <CandleChart candles={candles} timeframe={timeframe} onTimeframeChange={setTimeframe} />
-        </GlassLayer>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-start">
-          <GlassLayer className="p-1">
-            <OrderBook
-              book={book}
-              spread={spread}
-              spreadPct={spreadPct}
-              midPrice={livePrice}
-              base={coin.base}
-              quote={coin.quote}
-              onPriceClick={handlePriceClick}
-            />
-          </GlassLayer>
-          <GlassLayer className="p-1">
-            <OrderPanel coin={coin} prices={prices} externalPrice={bookPriceClick} />
-          </GlassLayer>
-        </div>
-        <GlassLayer>
           <OrdersHistory symbol={coin.symbol} />
-        </GlassLayer>
-      </motion.div>
-    </div>
-  );
-}
+        </div>
 
-/** Layered translucent glass surface wrapper with a subtle luminous top highlight. */
-function GlassLayer({
-  elevated = false,
-  accent = 'brand',
-  className = 'p-1.5',
-  children,
-}: {
-  elevated?: boolean;
-  accent?: 'brand' | 'cyan';
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={`relative overflow-hidden rounded-[22px] ${
-        elevated ? 'glass-panel-elevated' : 'glass-panel'
-      } ${className}`}
-    >
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${
-          accent === 'cyan' ? 'via-cyan/50' : 'via-brand/45'
-        } to-transparent`}
-      />
-      {children}
+        <div className="min-w-0">
+          <OrderBook
+            book={book}
+            spread={spread}
+            spreadPct={spreadPct}
+            midPrice={livePrice}
+            base={coin.base}
+            quote={coin.quote}
+            symbol={coin.symbol}
+            trades={trades}
+            onPriceClick={handlePriceClick}
+          />
+        </div>
+
+        <div className="sticky top-20 self-start">
+          <OrderPanel
+            coin={coin}
+            prices={prices}
+            externalPrice={bookPriceClick}
+            bestBid={bestBid}
+            bestAsk={bestAsk}
+          />
+        </div>
+      </div>
+
+      {/* Tablet: 2-column layout */}
+      <div className="mt-2 hidden gap-2 md:grid md:grid-cols-[1fr_320px] lg:hidden">
+        <div className="flex min-w-0 flex-col gap-2">
+          <CandleChart
+            candles={candles}
+            timeframe={timeframe}
+            onTimeframeChange={handleTimeframeChange}
+            symbol={coin.symbol}
+          />
+          <OrdersHistory symbol={coin.symbol} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-2">
+          <OrderPanel
+            coin={coin}
+            prices={prices}
+            externalPrice={bookPriceClick}
+            bestBid={bestBid}
+            bestAsk={bestAsk}
+          />
+          <OrderBook
+            book={book}
+            spread={spread}
+            spreadPct={spreadPct}
+            midPrice={livePrice}
+            base={coin.base}
+            quote={coin.quote}
+            symbol={coin.symbol}
+            trades={trades}
+            onPriceClick={handlePriceClick}
+          />
+        </div>
+      </div>
+
+      {/* Mobile: stacked high-FPS layout */}
+      <div className="mt-2 flex flex-col gap-2 md:hidden">
+        <CandleChart
+          candles={candles}
+          timeframe={timeframe}
+          onTimeframeChange={handleTimeframeChange}
+          symbol={coin.symbol}
+        />
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:items-start">
+          <OrderBook
+            book={book}
+            spread={spread}
+            spreadPct={spreadPct}
+            midPrice={livePrice}
+            base={coin.base}
+            quote={coin.quote}
+            symbol={coin.symbol}
+            trades={trades}
+            onPriceClick={handlePriceClick}
+          />
+          <OrderPanel
+            coin={coin}
+            prices={prices}
+            externalPrice={bookPriceClick}
+            bestBid={bestBid}
+            bestAsk={bestAsk}
+          />
+        </div>
+        <OrdersHistory symbol={coin.symbol} />
+      </div>
     </div>
   );
 }
