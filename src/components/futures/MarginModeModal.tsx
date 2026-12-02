@@ -1,5 +1,5 @@
-import { AnimatePresence, motion } from 'framer-motion';
-import { X, Layers, Box } from 'lucide-react';
+import { memo, useEffect } from 'react';
+import { X, Layers, Box, Check } from 'lucide-react';
 import type { MarginMode } from '@/types';
 
 interface MarginModeModalProps {
@@ -9,78 +9,99 @@ interface MarginModeModalProps {
   onSelect: (m: MarginMode) => void;
 }
 
-export function MarginModeModal({ open, current, onClose, onSelect }: MarginModeModalProps) {
+export const MarginModeModal = memo(function MarginModeModal({
+  open,
+  current,
+  onClose,
+  onSelect,
+}: MarginModeModalProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
   return (
-    <AnimatePresence>
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 safe-top safe-bottom">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 safe-top safe-bottom"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Margin Mode"
+    >
+      <div
+        className="modal-fade-in absolute inset-0 bg-black/65"
+        onClick={onClose}
+      />
+      <div className="modal-panel-in okx-panel-elevated relative w-full max-w-md overflow-hidden rounded-2xl">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/55 to-transparent"
+        />
+        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+          <div>
+            <h3 className="font-display text-sm font-bold tracking-tight text-white">
+              Margin Mode
+            </h3>
+            <p className="text-[11px] text-muted">
+              Select collateral isolation for new perpetual orders
+            </p>
+          </div>
+          <button
+            type="button"
             onClick={onClose}
-          />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 26 }}
-            className="relative w-full max-w-md overflow-hidden rounded-2xl border border-line/80 bg-bg-card/95 shadow-2xl backdrop-blur-xl"
+            aria-label="Close margin mode modal"
+            className="rounded-lg border border-line bg-bg-elevate p-1.5 text-muted transition-colors hover:border-brand/50 hover:text-white"
           >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/50 to-transparent"
-            />
-            <div className="flex items-center justify-between border-b border-line/70 px-5 py-4">
-              <h3 className="font-display text-base font-bold tracking-tight text-white">Margin Mode</h3>
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-lg border border-line/70 bg-bg-elevate/80 p-1.5 text-muted transition-colors hover:border-brand/50 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="grid gap-3 p-5">
-              <ModeCard
-                active={current === 'cross'}
-                icon={<Layers className="h-5 w-5" />}
-                title="Cross Margin"
-                desc="Shares entire account balance as collateral. Lower liquidation risk, but one position's loss can affect all."
-                onClick={() => {
-                  onSelect('cross');
-                  onClose();
-                }}
-              />
-              <ModeCard
-                active={current === 'isolated'}
-                icon={<Box className="h-5 w-5" />}
-                title="Isolated Margin"
-                desc="Position is limited to its own margin. Maximum loss is capped at the margin assigned — protects the rest of your balance."
-                onClick={() => {
-                  onSelect('isolated');
-                  onClose();
-                }}
-              />
-            </div>
-          </motion.div>
+            <X className="h-4 w-4" />
+          </button>
         </div>
-      )}
-    </AnimatePresence>
+
+        <div className="grid gap-2.5 p-4">
+          <ModeCard
+            active={current === 'cross'}
+            icon={<Layers className="h-4 w-4" />}
+            title="Cross Margin"
+            badge="Shared Collateral"
+            desc="Shares your available Futures USDT balance across positions to lower liquidation probability. Losses can draw from shared margin."
+            onClick={() => {
+              onSelect('cross');
+              onClose();
+            }}
+          />
+          <ModeCard
+            active={current === 'isolated'}
+            icon={<Box className="h-4 w-4" />}
+            title="Isolated Margin"
+            badge="Capped Risk"
+            desc="Assigns a fixed margin amount to each position. You can add or reduce margin anytime, capping max loss to assigned margin."
+            onClick={() => {
+              onSelect('isolated');
+              onClose();
+            }}
+          />
+        </div>
+      </div>
+    </div>
   );
-}
+});
 
 function ModeCard({
   active,
   icon,
   title,
+  badge,
   desc,
   onClick,
 }: {
   active: boolean;
   icon: React.ReactNode;
   title: string;
+  badge: string;
   desc: string;
   onClick: () => void;
 }) {
@@ -88,23 +109,35 @@ function ModeCard({
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-all ${
+      className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-colors ${
         active
-          ? 'border-brand/70 bg-brand/10 shadow-sm'
-          : 'border-line/80 bg-bg-elevate/70 hover:border-brand/40 hover:bg-bg-hover'
+          ? 'border-brand bg-brand/10'
+          : 'border-line bg-bg-elevate/85 hover:border-brand/45 hover:bg-bg-hover'
       }`}
     >
       <div
-        className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
           active
-            ? 'bg-gradient-to-br from-brand to-brand-400 text-onBrand shadow-sm'
-            : 'border border-line/70 bg-bg-card/80 text-muted'
+            ? 'bg-brand text-onBrand'
+            : 'border border-line bg-bg-card text-muted'
         }`}
       >
         {icon}
       </div>
-      <div className="min-w-0">
-        <div className="font-display text-sm font-semibold text-white">{title}</div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="font-display text-sm font-bold text-white">{title}</span>
+            <span className="rounded border border-line bg-bg-card px-1.5 py-0.5 text-[10px] font-semibold text-muted">
+              {badge}
+            </span>
+          </div>
+          {active && (
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand text-onBrand">
+              <Check className="h-3 w-3" />
+            </span>
+          )}
+        </div>
         <div className="mt-1 text-xs leading-relaxed text-muted">{desc}</div>
       </div>
     </button>
