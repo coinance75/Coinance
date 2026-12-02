@@ -9,7 +9,7 @@ interface PriceFlashProps {
 
 /**
  * Renders a numeric value that briefly flashes green/red whenever it changes,
- * mimicking exchange price-tape behavior.
+ * using paint-only CSS transitions for high-FPS price tapes.
  */
 export const PriceFlash = memo(function PriceFlash({
   value,
@@ -17,29 +17,39 @@ export const PriceFlash = memo(function PriceFlash({
   className,
   align = 'right',
 }: PriceFlashProps) {
-  const prev = useRef(value);
+  const prevRef = useRef(value);
   const [flash, setFlash] = useState<'up' | 'down' | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (value !== prev.current) {
-      setFlash(value > prev.current ? 'up' : 'down');
-      prev.current = value;
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => setFlash(null), 600);
+    if (!Number.isFinite(value)) return;
+    if (value !== prevRef.current) {
+      setFlash(value > prevRef.current ? 'up' : 'down');
+      prevRef.current = value;
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        setFlash(null);
+        timerRef.current = null;
+      }, 450);
     }
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-    };
   }, [value]);
 
-  const color =
-    flash === 'up' ? 'text-bull' : flash === 'down' ? 'text-bear' : '';
-  const bg = flash === 'up' ? 'bg-bull/10' : flash === 'down' ? 'bg-bear/10' : '';
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const flashClass =
+    flash === 'up'
+      ? 'text-bull bg-bull/12'
+      : flash === 'down'
+        ? 'text-bear bg-bear/12'
+        : 'text-white bg-transparent';
 
   return (
     <span
-      className={`tabular rounded px-1 transition-colors duration-500 ${color} ${bg} ${
+      className={`tabular inline-block rounded px-1 transition-colors duration-300 ${flashClass} ${
         align === 'right' ? 'text-right' : 'text-left'
       } ${className ?? ''}`}
     >

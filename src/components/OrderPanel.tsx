@@ -1,14 +1,15 @@
-import { useEffect, useId, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Check, AlertCircle, Wallet } from 'lucide-react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, Check, Wallet } from 'lucide-react';
 import type { Coin, OrderSide, OrderType, TickerPrice } from '@/types';
 import { useOrders } from '@/context/OrdersContext';
-import { formatPrice } from '@/utils/format';
+import { formatPrice, quotePrefix } from '@/utils/format';
 
 interface OrderPanelProps {
   coin: Coin;
   prices: Record<string, TickerPrice>;
   externalPrice?: number;
+  bestBid?: number;
+  bestAsk?: number;
 }
 
 const ORDER_TYPES: { id: OrderType; label: string }[] = [
@@ -18,9 +19,46 @@ const ORDER_TYPES: { id: OrderType; label: string }[] = [
 ];
 
 const PCT_BUTTONS = [25, 50, 75, 100];
+const FEE_RATE = 0.001; // 0.1% spot fee
 
-export function OrderPanel({ coin, prices, externalPrice }: OrderPanelProps) {
-  const uid = useId();
+const FOUR_DEC_FX = new Set(['EURUSD', 'GBPUSD', 'AUDUSD']);
+const THREE_DEC_SYM = new Set(['USDJPY', 'XAGUSD', 'XAG-USDT-SWAP']);
+const TWO_DEC_SYM = new Set([
+  'USDINR',
+  'XAUUSD',
+  'XAU-USDT-SWAP',
+  'WTIUSD',
+  'WTI-USDT-SWAP',
+  'BRENTUSD',
+]);
+
+function priceDecimals(p: number, symbol?: string): number {
+  const upper = symbol?.toUpperCase() ?? '';
+  if (FOUR_DEC_FX.has(upper)) return 4;
+  if (THREE_DEC_SYM.has(upper)) return 3;
+  if (TWO_DEC_SYM.has(upper)) return 2;
+  const abs = Math.abs(p);
+  if (abs >= 10) return 2;
+  if (abs >= 2) return 3;
+  if (abs >= 0.01) return 4;
+  if (abs >= 0.0001) return 6;
+  return 8;
+}
+
+function amountDecimals(p: number): number {
+  if (p >= 1000) return 5;
+  if (p >= 1) return 4;
+  if (p >= 0.01) return 2;
+  return 0;
+}
+
+export const OrderPanel = memo(function OrderPanel({
+  coin,
+  prices,
+  externalPrice,
+  bestBid,
+  bestAsk,
+}: OrderPanelProps) {
   const { balance, placeOrder } = useOrders();
   const [side, setSide] = useState<OrderSide>('buy');
   const [type, setType] = useState<OrderType>('limit');
@@ -29,51 +67,88 @@ export function OrderPanel({ coin, prices, externalPrice }: OrderPanelProps) {
   const [amount, setAmount] = useState<string>('');
   const [sliderPct, setSliderPct] = useState(0);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const tp = prices[coin.symbol];
   const livePrice = tp?.price ?? coin.price;
+  const prefix = quotePrefix(coin.quote);
+  const dec = priceDecimals(livePrice, coin.symbol);
 
-  // Sync limit price to live market price by default, or when pair changes.
+  // Reset ticket inputs and sync price when switching trading pair.
   useEffect(() => {
-    if (type === 'limit' && price === '') {
-      setPrice(livePrice.toFixed(priceDecimals(livePrice)));
-    }
+    setPrice(livePrice.toFixed(priceDecimals(livePrice, coin.symbol)));
+    setStopPrice('');
+    setAmount('');
+    setSliderPct(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coin.symbol]);
 
-  // External price click from the order book.
+  // External price click from OrderBook.
   useEffect(() => {
     if (externalPrice && externalPrice > 0) {
-      setPrice(externalPrice.toFixed(priceDecimals(externalPrice)));
+      setPrice(externalPrice.toFixed(priceDecimals(externalPrice, coin.symbol)));
+      if (type === 'market') {
+        setType('limit');
+      }
     }
-  }, [externalPrice]);
+  }, [externalPrice, coin.symbol, type]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const bboPrice =
+    side === 'buy'
+      ? (bestAsk && bestAsk > 0 ? bestAsk : livePrice)
+      : (bestBid && bestBid > 0 ? bestBid : livePrice);
 
   const effPrice = type === 'market' ? livePrice : parseFloat(price) || 0;
   const effStop = parseFloat(stopPrice) || 0;
   const amt = parseFloat(amount) || 0;
   const total = effPrice * amt;
+  const estFee = total * FEE_RATE;
 
-  // Available balance for the slider.
   const available = side === 'buy' ? balance.usdt : balance[coin.base] ?? 0;
-  const maxAmountByBalance = side === 'buy' && effPrice > 0 ? available / effPrice : available;
+  const maxAmountByBalance =
+    side === 'buy' && effPrice > 0 ? available / effPrice : available;
 
-  const balanceLabel = side === 'buy' ? 'Available USDT' : `Available ${coin.base}`;
-  const balanceValue = side === 'buy' ? formatPrice(available) : available.toFixed(6);
+  const balanceLabel =
+    side === 'buy' ? `Avail (${coin.quote === 'USDT' ? 'USDT' : 'USDT eq.'})` : `Avail (${coin.base})`;
+  const balanceValue =
+    side === 'buy'
+      ? `${prefix}${formatPrice(available, coin.symbol)}`
+      : `${available.toFixed(6)} ${coin.base}`;
 
-  const handlePct = (pct: number) => {
-    setSliderPct(pct);
-    if (effPrice <= 0) return;
-    const a = (maxAmountByBalance * pct) / 100;
-    setAmount(a.toFixed(amountDecimals(coin.price)));
-  };
+  const handleBboFill = useCallback(() => {
+    if (bboPrice > 0) {
+      setPrice(bboPrice.toFixed(priceDecimals(bboPrice, coin.symbol)));
+    }
+  }, [bboPrice, coin.symbol]);
 
-  // Sync slider to manual amount input.
+  const handlePct = useCallback(
+    (pct: number) => {
+      setSliderPct(pct);
+      if (effPrice <= 0 || maxAmountByBalance <= 0) {
+        setAmount('');
+        return;
+      }
+      const a = (maxAmountByBalance * pct) / 100;
+      setAmount(a > 0 ? a.toFixed(amountDecimals(coin.price)) : '');
+    },
+    [effPrice, maxAmountByBalance, coin.price],
+  );
+
+  // Sync slider to manual amount edits.
   useEffect(() => {
-    if (maxAmountByBalance <= 0) return;
+    if (maxAmountByBalance <= 0) {
+      setSliderPct(0);
+      return;
+    }
     const pct = (amt / maxAmountByBalance) * 100;
     setSliderPct(Math.min(Math.max(pct, 0), 100));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [amount]);
+  }, [amt, maxAmountByBalance]);
 
   const canSubmit = useMemo(() => {
     if (amt <= 0) return false;
@@ -82,12 +157,16 @@ export function OrderPanel({ coin, prices, externalPrice }: OrderPanelProps) {
     return true;
   }, [amt, effPrice, effStop, type]);
 
-  const showToast = (kind: 'ok' | 'err', msg: string) => {
+  const showToast = useCallback((kind: 'ok' | 'err', msg: string) => {
     setToast({ kind, msg });
-    setTimeout(() => setToast(null), 3000);
-  };
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 3000);
+  }, []);
 
-  const handleSubmit = async () => {
+  const handleSubmit = useCallback(async () => {
     const result = await placeOrder({
       symbol: coin.symbol,
       base: coin.base,
@@ -100,69 +179,51 @@ export function OrderPanel({ coin, prices, externalPrice }: OrderPanelProps) {
       total,
     });
     if (result.ok) {
-      showToast('ok', `${side === 'buy' ? 'Buy' : 'Sell'} order placed`);
+      showToast('ok', `${side === 'buy' ? 'Buy' : 'Sell'} ${type} order submitted`);
       setAmount('');
       setSliderPct(0);
     } else {
       showToast('err', result.error ?? 'Order failed');
     }
-  };
+  }, [placeOrder, coin.symbol, coin.base, coin.quote, side, type, effPrice, effStop, amt, total, showToast]);
 
-  const accent = side === 'buy' ? 'bull' : 'bear';
-  const accentBg =
+  const submitBtnCls =
     side === 'buy'
-      ? 'bg-gradient-to-r from-bull to-emerald-500 shadow-sm hover:brightness-110'
-      : 'bg-gradient-to-r from-bear to-brand shadow-glow-brand hover:brightness-110';
+      ? 'bg-bull hover:bg-bullDim text-white'
+      : 'bg-bear hover:bg-bearDim text-white';
 
   return (
-    <div className="glass-panel-elevated relative flex flex-col overflow-hidden rounded-2xl">
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${
-          side === 'buy' ? 'via-bull/60' : 'via-brand/60'
-        } to-transparent transition-colors`}
-      />
-
-      {/* Buy / Sell segmented toggle */}
-      <div className="p-3 pb-2">
-        <div className="glass-panel grid grid-cols-2 gap-1 rounded-xl p-1">
-          <button
-            type="button"
-            onClick={() => setSide('buy')}
-            className={`relative rounded-lg py-2 text-xs font-semibold transition-colors ${
-              side === 'buy' ? 'text-onBrand' : 'text-muted hover:text-white'
-            }`}
-          >
-            {side === 'buy' && (
-              <motion.span
-                layoutId={`spot-side-${uid}`}
-                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-lg bg-gradient-to-r from-bull to-emerald-500 shadow-sm"
-              />
-            )}
-            <span className="relative z-10">Buy</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSide('sell')}
-            className={`relative rounded-lg py-2 text-xs font-semibold transition-colors ${
-              side === 'sell' ? 'text-onBrand' : 'text-muted hover:text-white'
-            }`}
-          >
-            {side === 'sell' && (
-              <motion.span
-                layoutId={`spot-side-${uid}`}
-                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-lg bg-gradient-to-r from-bear to-brand shadow-glow-brand"
-              />
-            )}
-            <span className="relative z-10">Sell</span>
-          </button>
-        </div>
+    <div className="relative flex flex-col overflow-hidden rounded-xl border border-line bg-bg-card shadow-card">
+      {/* Buy / Sell high-contrast segmented tabs */}
+      <div className="grid grid-cols-2 gap-1 border-b border-line p-2.5">
+        <button
+          type="button"
+          onClick={() => setSide('buy')}
+          className={`rounded-lg py-2 text-xs font-bold transition-colors ${
+            side === 'buy'
+              ? 'bg-bull text-white'
+              : 'bg-bg-elevate text-muted hover:text-white'
+          }`}
+          data-force-white={side === 'buy' ? 'true' : undefined}
+        >
+          Buy {coin.base}
+        </button>
+        <button
+          type="button"
+          onClick={() => setSide('sell')}
+          className={`rounded-lg py-2 text-xs font-bold transition-colors ${
+            side === 'sell'
+              ? 'bg-bear text-white'
+              : 'bg-bg-elevate text-muted hover:text-white'
+          }`}
+          data-force-white={side === 'sell' ? 'true' : undefined}
+        >
+          Sell {coin.base}
+        </button>
       </div>
 
-      {/* Order type tabs */}
-      <div className="flex items-center gap-1 border-b border-line/60 px-3 pb-2.5">
+      {/* Order Type tabs */}
+      <div className="flex items-center gap-1 border-b border-line px-3 py-1.5">
         {ORDER_TYPES.map((t) => {
           const active = type === t.id;
           return (
@@ -170,53 +231,65 @@ export function OrderPanel({ coin, prices, externalPrice }: OrderPanelProps) {
               type="button"
               key={t.id}
               onClick={() => setType(t.id)}
-              className={`relative rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                active ? 'text-white' : 'text-muted hover:text-white'
+              className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                active
+                  ? 'bg-bg-elevate text-white'
+                  : 'text-muted hover:text-white'
               }`}
             >
-              {active && (
-                <motion.span
-                  layoutId={`spot-type-${uid}`}
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="glass-panel absolute inset-0 rounded-lg"
-                />
-              )}
-              <span className="relative z-10">{t.label}</span>
+              {t.label}
             </button>
           );
         })}
       </div>
 
-      <div className="flex flex-col gap-3 p-3">
+      <div className="flex flex-col gap-2.5 p-3">
         {/* Stop price (stop-limit only) */}
         {type === 'stop-limit' && (
-          <Field label="Stop Price" suffix="USDT">
+          <Field label="Stop Price" suffix={coin.quote}>
             <input
               type="number"
+              step="any"
               value={stopPrice}
               onChange={(e) => setStopPrice(e.target.value)}
-              placeholder="0.00"
-              className="tabular w-full bg-transparent text-sm font-medium text-white placeholder:text-muted focus:outline-none"
+              placeholder={livePrice.toFixed(dec)}
+              className="tabular w-full bg-transparent text-xs font-semibold text-white placeholder:text-muted focus:outline-none"
             />
           </Field>
         )}
 
-        {/* Price (hidden for market) */}
-        {type !== 'market' && (
-          <Field label="Price" suffix="USDT">
+        {/* Limit / Stop-Limit Price with BBO quick-fill */}
+        {type !== 'market' ? (
+          <Field
+            label="Price"
+            suffix={coin.quote}
+            action={
+              <button
+                type="button"
+                onClick={handleBboFill}
+                title={side === 'buy' ? 'Fill Best Ask (BBO)' : 'Fill Best Bid (BBO)'}
+                className="rounded border border-brand/35 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand transition-colors hover:bg-brand hover:text-onBrand"
+              >
+                {side === 'buy' ? 'BBO Ask' : 'BBO Bid'}
+              </button>
+            }
+          >
             <input
               type="number"
+              step="any"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              placeholder={livePrice.toFixed(priceDecimals(livePrice))}
-              className="tabular w-full bg-transparent text-sm font-medium text-white placeholder:text-muted focus:outline-none"
+              placeholder={livePrice.toFixed(dec)}
+              className="tabular w-full bg-transparent text-xs font-semibold text-white placeholder:text-muted focus:outline-none"
             />
           </Field>
-        )}
-        {type === 'market' && (
-          <div className="glass-panel rounded-xl px-3 py-2.5 text-xs text-muted">
-            Market order — executes at best available price (
-            <span className="tabular font-semibold text-white">~${formatPrice(livePrice)}</span>)
+        ) : (
+          <div className="flex items-center justify-between rounded-lg border border-line bg-bg-elevate/70 px-3 py-2 text-[11px] text-muted">
+            <span>Market Price</span>
+            <span className="tabular font-semibold text-white">
+              Best (~{prefix}
+              {formatPrice(livePrice, coin.symbol)})
+            </span>
           </div>
         )}
 
@@ -224,25 +297,27 @@ export function OrderPanel({ coin, prices, externalPrice }: OrderPanelProps) {
         <Field label="Amount" suffix={coin.base}>
           <input
             type="number"
+            step="any"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="0.00"
-            className="tabular w-full bg-transparent text-sm font-medium text-white placeholder:text-muted focus:outline-none"
+            className="tabular w-full bg-transparent text-xs font-semibold text-white placeholder:text-muted focus:outline-none"
           />
         </Field>
 
-        {/* Slider */}
-        <div className="px-0.5">
+        {/* % Quick-select slider & buttons */}
+        <div>
           <input
             type="range"
             min={0}
             max={100}
             value={sliderPct}
             onChange={(e) => handlePct(Number(e.target.value))}
-            className={`w-full accent-${accent}`}
-            style={{ accentColor: side === 'buy' ? '#0ECB81' : '#FB5577' }}
+            aria-label="Order size percentage"
+            className="w-full cursor-pointer"
+            style={{ accentColor: side === 'buy' ? '#0ECB81' : '#F6465D' }}
           />
-          <div className="mt-2 grid grid-cols-4 gap-1.5">
+          <div className="mt-1.5 grid grid-cols-4 gap-1.5">
             {PCT_BUTTONS.map((p) => {
               const active = Math.round(sliderPct) === p;
               return (
@@ -250,12 +325,12 @@ export function OrderPanel({ coin, prices, externalPrice }: OrderPanelProps) {
                   type="button"
                   key={p}
                   onClick={() => handlePct(p)}
-                  className={`tabular rounded-lg border py-1 text-xs font-semibold transition-all ${
+                  className={`tabular rounded border py-1 text-[11px] font-semibold transition-colors ${
                     active
                       ? side === 'buy'
-                        ? 'border-bull/45 bg-bull/15 text-bull'
-                        : 'border-brand/45 bg-brand/15 text-brand'
-                      : 'border-line/65 bg-bg-elevate/55 text-muted backdrop-blur-sm hover:border-brand/35 hover:text-white'
+                        ? 'border-bull/50 bg-bull/15 text-bull'
+                        : 'border-bear/50 bg-bear/15 text-bear'
+                      : 'border-line bg-bg-elevate text-muted hover:border-brand/40 hover:text-white'
                   }`}
                 >
                   {p}%
@@ -265,17 +340,30 @@ export function OrderPanel({ coin, prices, externalPrice }: OrderPanelProps) {
           </div>
         </div>
 
-        {/* Total */}
-        <Field label="Total" suffix="USDT">
-          <span className="tabular w-full text-sm font-semibold text-white">{total.toFixed(2)}</span>
-        </Field>
-
-        {/* Balance */}
-        <div className="glass-panel flex items-center justify-between rounded-xl px-3 py-2 text-xs">
-          <span className="flex items-center gap-1.5 text-muted">
-            <Wallet className="h-3.5 w-3.5 text-brand" /> {balanceLabel}
-          </span>
-          <span className="tabular font-semibold text-white">{balanceValue}</span>
+        {/* Total & Fee preview */}
+        <div className="space-y-1.5 rounded-lg border border-line bg-bg-elevate/60 px-3 py-2 text-[11px]">
+          <div className="flex items-center justify-between">
+            <span className="text-muted">Est. Total</span>
+            <span className="tabular font-bold text-white">
+              {prefix}
+              {formatPrice(total, coin.symbol)}{' '}
+              <span className="font-medium text-muted">{coin.quote}</span>
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-muted">Est. Fee (0.1%)</span>
+            <span className="tabular font-medium text-muted">
+              {prefix}
+              {estFee > 0 && estFee < 0.01 ? estFee.toFixed(4) : formatPrice(estFee, coin.symbol)}{' '}
+              {coin.quote}
+            </span>
+          </div>
+          <div className="flex items-center justify-between border-t border-line/60 pt-1.5">
+            <span className="flex items-center gap-1 text-muted">
+              <Wallet className="h-3 w-3 text-brand" /> {balanceLabel}
+            </span>
+            <span className="tabular font-semibold text-white">{balanceValue}</span>
+          </div>
         </div>
 
         {/* Submit */}
@@ -283,67 +371,53 @@ export function OrderPanel({ coin, prices, externalPrice }: OrderPanelProps) {
           type="button"
           disabled={!canSubmit}
           onClick={handleSubmit}
-          className={`mt-1 rounded-xl py-3 text-sm font-semibold text-onBrand transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ${accentBg}`}
+          data-force-white="true"
+          className={`mt-0.5 rounded-lg py-2.5 text-xs font-bold transition-colors active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 ${submitBtnCls}`}
         >
           {side === 'buy' ? 'Buy' : 'Sell'} {coin.base}
         </button>
       </div>
 
-      {/* Toast */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            className={`absolute inset-x-3 bottom-3 z-20 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold backdrop-blur-md ${
-              toast.kind === 'ok'
-                ? 'border-bull/35 bg-bull/20 text-bull'
-                : 'border-bear/35 bg-bear/20 text-bear'
-            }`}
-          >
-            {toast.kind === 'ok' ? <Check className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
-            {toast.msg}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Feedback Toast */}
+      {toast && (
+        <div
+          className={`absolute inset-x-3 bottom-3 z-20 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold shadow-lg ${
+            toast.kind === 'ok'
+              ? 'border-bull/40 bg-bg-card text-bull'
+              : 'border-bear/40 bg-bg-card text-bear'
+          }`}
+        >
+          {toast.kind === 'ok' ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+          <span className="truncate">{toast.msg}</span>
+        </div>
+      )}
     </div>
   );
-}
+});
 
 function Field({
   label,
   suffix,
+  action,
   children,
 }: {
   label: string;
   suffix: string;
+  action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-line/70 bg-bg-input/75 px-3 py-2 backdrop-blur-md shadow-[inset_0_1px_0_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] transition-all focus-within:border-brand/70 focus-within:ring-2 focus-within:ring-brand/20">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-muted">{label}</span>
-        <span className="rounded bg-bg-elevate/80 px-1.5 py-0.5 text-[10px] font-semibold text-muted">
-          {suffix}
-        </span>
+    <div className="rounded-lg border border-line bg-bg-input px-3 py-1.5 transition-colors focus-within:border-brand">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-medium text-muted">{label}</span>
+        <div className="flex items-center gap-1.5">
+          {action}
+          <span className="rounded bg-bg-elevate px-1.5 py-0.5 text-[10px] font-semibold text-muted">
+            {suffix}
+          </span>
+        </div>
       </div>
       <div className="mt-1 flex items-center">{children}</div>
     </div>
   );
-}
-
-function priceDecimals(p: number): number {
-  if (p >= 1000) return 2;
-  if (p >= 1) return 2;
-  if (p >= 0.01) return 4;
-  if (p >= 0.0001) return 6;
-  return 8;
-}
-
-function amountDecimals(p: number): number {
-  if (p >= 1000) return 5;
-  if (p >= 1) return 4;
-  if (p >= 0.01) return 2;
-  return 0;
 }

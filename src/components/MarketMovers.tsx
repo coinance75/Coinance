@@ -1,9 +1,8 @@
-import { useMemo, useState } from 'react';
-import { Flame, TrendingUp, TrendingDown, BarChart3, ArrowUpRight } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
-import type { Coin, MarketMoverTab, TickerPrice } from '@/types';
-import { COINS, buildSparkline } from '@/data/coins';
-import { formatCompact, formatPct, formatPrice, hotScore } from '@/utils/format';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { ArrowUpRight, BarChart3, Flame, TrendingDown, TrendingUp } from 'lucide-react';
+import type { Coin, MarketCategory, MarketMoverTab, TickerPrice } from '@/types';
+import { COINS, COIN_BY_SYMBOL, FUTURES_SYMBOLS, buildSparkline } from '@/data/coins';
+import { formatCompact, formatPct, formatPrice, hotScore, quotePrefix } from '@/utils/format';
 import { Sparkline } from '@/components/Sparkline';
 import { CoinIcon } from '@/components/CoinIcon';
 
@@ -12,6 +11,10 @@ interface MarketMoversProps {
   onSelect?: (coin: Coin) => void;
 }
 
+type CategoryGroup = 'All' | 'Crypto' | 'Metals & Forex' | 'Futures';
+
+const CATEGORY_GROUPS: CategoryGroup[] = ['All', 'Crypto', 'Metals & Forex', 'Futures'];
+
 const TABS: { id: MarketMoverTab; label: string; icon: typeof Flame }[] = [
   { id: 'hot', label: 'Hot', icon: Flame },
   { id: 'gainers', label: 'Top Gainers', icon: TrendingUp },
@@ -19,8 +22,48 @@ const TABS: { id: MarketMoverTab; label: string; icon: typeof Flame }[] = [
   { id: 'volume', label: 'Value Leaders', icon: BarChart3 },
 ];
 
-function moversFor(tab: MarketMoverTab, prices: Record<string, TickerPrice>): Coin[] {
-  const enriched = COINS.map((c) => {
+const CATEGORY_BADGE: Record<MarketCategory, { label: string; cls: string }> = {
+  'Crypto Major': {
+    label: 'Major',
+    cls: 'border-brand/30 bg-brand/10 text-brand',
+  },
+  'Crypto Minor': {
+    label: 'Minor',
+    cls: 'border-line bg-bg-elevate text-muted',
+  },
+  'Metals & Commodities': {
+    label: 'Metal/Oil',
+    cls: 'border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-300',
+  },
+  Forex: {
+    label: 'Forex',
+    cls: 'border-cyan/35 bg-cyan/10 text-cyan-600 dark:text-cyan-300',
+  },
+  Futures: {
+    label: 'Perp',
+    cls: 'border-brand/35 bg-brand/10 text-brand',
+  },
+};
+
+function matchesGroup(coin: Coin, group: CategoryGroup): boolean {
+  switch (group) {
+    case 'All':
+      return true;
+    case 'Crypto':
+      return coin.category === 'Crypto Major' || coin.category === 'Crypto Minor';
+    case 'Metals & Forex':
+      return coin.category === 'Metals & Commodities' || coin.category === 'Forex';
+    case 'Futures':
+      return coin.category === 'Futures' || FUTURES_SYMBOLS.has(coin.symbol);
+  }
+}
+
+function moversFor(
+  tab: MarketMoverTab,
+  group: CategoryGroup,
+  prices: Record<string, TickerPrice>,
+): Coin[] {
+  const enriched = COINS.filter((c) => matchesGroup(c, group)).map((c) => {
     const tp = prices[c.symbol];
     return tp
       ? {
@@ -33,6 +76,7 @@ function moversFor(tab: MarketMoverTab, prices: Record<string, TickerPrice>): Co
         }
       : c;
   });
+
   switch (tab) {
     case 'hot':
       return [...enriched].sort((a, b) => hotScore(b) - hotScore(a)).slice(0, 8);
@@ -45,17 +89,141 @@ function moversFor(tab: MarketMoverTab, prices: Record<string, TickerPrice>): Co
   }
 }
 
-export function MarketMovers({ prices, onSelect }: MarketMoversProps) {
-  const [tab, setTab] = useState<MarketMoverTab>('hot');
-  const rows = useMemo(() => moversFor(tab, prices), [tab, prices]);
+interface MoverRowItemProps {
+  symbol: string;
+  base: string;
+  quote: string;
+  category: MarketCategory;
+  price: number;
+  changePct24h: number;
+  high24h: number;
+  low24h: number;
+  volume24h: number;
+  sparkSeed: number;
+  onSelectSymbol?: (symbol: string) => void;
+}
+
+const MoverRowItem = memo(function MoverRowItem({
+  symbol,
+  base,
+  quote,
+  category,
+  price,
+  changePct24h,
+  high24h,
+  low24h,
+  volume24h,
+  sparkSeed,
+  onSelectSymbol,
+}: MoverRowItemProps) {
+  const up = changePct24h >= 0;
+  const prefix = quotePrefix(quote);
+  const badge = CATEGORY_BADGE[category];
+  const spark = useMemo(() => buildSparkline(sparkSeed, price), [sparkSeed, price]);
 
   return (
-    <section className="glass-panel-elevated relative overflow-hidden rounded-3xl p-4 md:p-6">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/45 to-transparent"
-      />
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelectSymbol?.(symbol)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelectSymbol?.(symbol);
+        }
+      }}
+      className="group grid w-full cursor-pointer grid-cols-[1.5fr_1fr_0.9fr] items-center gap-2 rounded-xl border border-transparent px-3 py-2 text-left transition-colors hover:border-line hover:bg-bg-elevate/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 md:grid-cols-[1.55fr_1fr_1fr_1fr_0.8fr_0.7fr]"
+    >
+      <div className="flex min-w-0 items-center gap-2.5">
+        <CoinIcon base={base} size={30} />
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 truncate font-display text-sm font-bold text-white">
+            <span className="truncate">
+              {base}
+              <span className="font-sans text-xs font-normal text-muted">/{quote}</span>
+            </span>
+            <span
+              className={`hidden shrink-0 rounded border px-1 py-[1px] text-[9px] font-bold uppercase tracking-wider sm:inline-flex ${badge.cls}`}
+            >
+              {badge.label}
+            </span>
+          </div>
+          <div className="tabular truncate text-xs text-muted">
+            {prefix}
+            {formatPrice(price, symbol)}
+          </div>
+        </div>
+      </div>
 
+      <div className="flex justify-end">
+        <span
+          className={`tabular rounded-md px-2 py-1 text-xs font-semibold ${
+            up ? 'bg-bull/15 text-bull' : 'bg-bear/15 text-bear'
+          }`}
+        >
+          {formatPct(changePct24h)}
+        </span>
+      </div>
+
+      <div className="hidden text-right md:block">
+        <div className="tabular text-xs font-medium text-white">
+          {prefix}
+          {formatPrice(high24h, symbol)}
+        </div>
+        <div className="tabular text-[11px] text-muted">
+          {prefix}
+          {formatPrice(low24h, symbol)}
+        </div>
+      </div>
+
+      <div className="hidden text-right tabular text-xs text-muted md:block">
+        {prefix}
+        {formatCompact(volume24h)}
+      </div>
+
+      <div className="hidden justify-end md:flex">
+        <Sparkline data={spark} width={74} height={26} />
+      </div>
+
+      <div className="flex justify-end">
+        <span className="inline-flex items-center gap-1 rounded-lg border border-brand/25 bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand transition-colors group-hover:border-transparent group-hover:bg-brand group-hover:text-onBrand">
+          Trade{' '}
+          <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </span>
+      </div>
+    </div>
+  );
+});
+
+export const MarketMovers = memo(function MarketMovers({ prices, onSelect }: MarketMoversProps) {
+  const [tab, setTab] = useState<MarketMoverTab>('hot');
+  const [group, setGroup] = useState<CategoryGroup>('All');
+  const rows = useMemo(() => moversFor(tab, group, prices), [tab, group, prices]);
+
+  const handleSelectSymbol = useCallback(
+    (symbol: string) => {
+      if (!onSelect) return;
+      const baseCoin = COIN_BY_SYMBOL[symbol];
+      if (!baseCoin) return;
+      const tp = prices[symbol];
+      onSelect(
+        tp
+          ? {
+              ...baseCoin,
+              price: tp.price,
+              changePct24h: tp.changePct24h,
+              high24h: tp.high24h ?? baseCoin.high24h,
+              low24h: tp.low24h ?? baseCoin.low24h,
+              volume24h: tp.volume24h ?? baseCoin.volume24h,
+            }
+          : baseCoin,
+      );
+    },
+    [onSelect, prices],
+  );
+
+  return (
+    <section className="relative overflow-hidden rounded-3xl border border-line bg-bg-card p-4 shadow-card md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
@@ -67,10 +235,12 @@ export function MarketMovers({ prices, onSelect }: MarketMoversProps) {
               Live
             </span>
           </div>
-          <p className="mt-0.5 text-xs text-muted">Crypto market leaderboard express</p>
+          <p className="mt-0.5 text-xs text-muted">
+            Multi-asset leaderboard across Crypto, Metals, Forex &amp; Perps
+          </p>
         </div>
 
-        <div className="glass-panel flex items-center gap-1 overflow-x-auto rounded-xl p-1 no-scrollbar">
+        <div className="flex items-center gap-1 overflow-x-auto rounded-xl border border-line bg-bg-elevate p-1 no-scrollbar">
           {TABS.map((t) => {
             const active = tab === t.id;
             const Icon = t.icon;
@@ -79,28 +249,44 @@ export function MarketMovers({ prices, onSelect }: MarketMoversProps) {
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  active ? 'text-onBrand' : 'text-muted hover:text-white'
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  active
+                    ? 'bg-brand text-onBrand shadow-sm'
+                    : 'text-muted hover:text-white'
                 }`}
               >
-                {active && (
-                  <motion.span
-                    layoutId="market-movers-tab"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-gradient-to-r from-brand to-brand-400 shadow-glow"
-                  />
-                )}
-                <Icon className="relative z-10 h-3.5 w-3.5" />
-                <span className="relative z-10">{t.label}</span>
+                <Icon className="h-3.5 w-3.5" />
+                <span>{t.label}</span>
               </button>
             );
           })}
         </div>
       </div>
 
+      {/* Category quick-filter chips */}
+      <div className="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        {CATEGORY_GROUPS.map((g) => {
+          const active = group === g;
+          return (
+            <button
+              key={g}
+              type="button"
+              onClick={() => setGroup(g)}
+              className={`whitespace-nowrap rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                active
+                  ? 'border-brand/50 bg-brand/15 text-brand'
+                  : 'border-line bg-bg-elevate text-muted hover:text-white'
+              }`}
+            >
+              {g}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Column headers */}
-      <div className="mt-4 grid grid-cols-[1.5fr_1fr_0.9fr] items-center gap-2 border-b border-line/70 px-3 pb-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted md:grid-cols-[1.5fr_1fr_1fr_1fr_0.8fr_0.7fr]">
-        <div>Coin</div>
+      <div className="mt-3 grid grid-cols-[1.5fr_1fr_0.9fr] items-center gap-2 border-b border-line px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted md:grid-cols-[1.55fr_1fr_1fr_1fr_0.8fr_0.7fr]">
+        <div>Pair</div>
         <div className="text-right">24h Change</div>
         <div className="hidden text-right md:block">24h High / Low</div>
         <div className="hidden text-right md:block">24h Volume</div>
@@ -108,81 +294,25 @@ export function MarketMovers({ prices, onSelect }: MarketMoversProps) {
         <div className="text-right">Trade</div>
       </div>
 
-      <div className="mt-1.5 space-y-1">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={tab}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18 }}
-            className="space-y-1"
-          >
-            {rows.map((coin) => {
-              const up = coin.changePct24h >= 0;
-              const spark = buildSparkline(coin.sparkSeed, coin.price);
-              return (
-                <div
-                  key={coin.symbol}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => onSelect?.(coin)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onSelect?.(coin);
-                    }
-                  }}
-                  className="group grid w-full cursor-pointer grid-cols-[1.5fr_1fr_0.9fr] items-center gap-2 rounded-xl border border-transparent px-3 py-2.5 text-left transition-all hover:border-line/70 hover:bg-bg-elevate/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 md:grid-cols-[1.5fr_1fr_1fr_1fr_0.8fr_0.7fr]"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <CoinIcon base={coin.base} size={32} />
-                    <div className="min-w-0">
-                      <div className="font-display truncate text-sm font-bold text-white">
-                        {coin.base}
-                        <span className="font-sans font-normal text-muted">/{coin.quote}</span>
-                      </div>
-                      <div className="tabular truncate text-xs text-muted">
-                        ${formatPrice(coin.price)}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex justify-end">
-                    <span
-                      className={`tabular rounded-lg px-2 py-1 text-xs font-semibold ${
-                        up ? 'bg-bull/15 text-bull' : 'bg-bear/15 text-bear'
-                      }`}
-                    >
-                      {formatPct(coin.changePct24h)}
-                    </span>
-                  </div>
-
-                  <div className="hidden text-right md:block">
-                    <div className="tabular text-xs font-medium text-white">${formatPrice(coin.high24h)}</div>
-                    <div className="tabular text-[11px] text-muted">${formatPrice(coin.low24h)}</div>
-                  </div>
-
-                  <div className="hidden text-right tabular text-xs text-muted md:block">
-                    ${formatCompact(coin.volume24h)}
-                  </div>
-
-                  <div className="hidden justify-end md:flex">
-                    <Sparkline data={spark} width={76} height={28} />
-                  </div>
-
-                  <div className="flex justify-end">
-                    <span className="glass-shimmer inline-flex items-center gap-1 rounded-lg border border-brand/25 bg-brand/10 px-2.5 py-1.5 text-xs font-semibold text-brand transition-all group-hover:border-transparent group-hover:bg-brand group-hover:text-onBrand group-hover:shadow-glow">
-                      Trade{' '}
-                      <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </motion.div>
-        </AnimatePresence>
+      {/* Rows — no AnimatePresence / motion re-mount thrashing */}
+      <div className="mt-1 space-y-0.5">
+        {rows.map((coin) => (
+          <MoverRowItem
+            key={coin.symbol}
+            symbol={coin.symbol}
+            base={coin.base}
+            quote={coin.quote}
+            category={coin.category}
+            price={coin.price}
+            changePct24h={coin.changePct24h}
+            high24h={coin.high24h}
+            low24h={coin.low24h}
+            volume24h={coin.volume24h}
+            sparkSeed={coin.sparkSeed}
+            onSelectSymbol={onSelect ? handleSelectSymbol : undefined}
+          />
+        ))}
       </div>
     </section>
   );
-}
+});
