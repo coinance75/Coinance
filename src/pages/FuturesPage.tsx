@@ -52,7 +52,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
   const tp = prices[coin.symbol];
   const { candles, livePrice: candleLive } = useCandles(coin.symbol, timeframe, tp?.price);
   const livePrice = tp?.price ?? candleLive ?? coin.price;
-  const { book, spread, spreadPct } = useOrderBook(coin.symbol, livePrice);
+  const { book, spread, spreadPct, trades } = useOrderBook(coin.symbol, livePrice);
 
   const {
     futuresBalance,
@@ -250,6 +250,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
             onSelect={onSelectCoin}
             coins={FUTURES_COINS}
             marketLabel="USDT-M & Commodity Perps"
+            markPrice={livePrice}
           />
 
           {/* Single-instance responsive 3-col layout: [Chart + Positions/Open Orders | OrderBook | FuturesOrderPanel] */}
@@ -260,6 +261,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
                 candles={candles}
                 timeframe={timeframe}
                 onTimeframeChange={setTimeframe}
+                symbol={coin.symbol}
               />
             </div>
 
@@ -272,6 +274,8 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
                 midPrice={livePrice}
                 base={coin.base}
                 quote={coin.quote}
+                symbol={coin.symbol}
+                trades={trades}
                 onPriceClick={handlePriceClick}
               />
             </div>
