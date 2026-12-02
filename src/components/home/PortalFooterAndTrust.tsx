@@ -7,6 +7,7 @@ interface PortalFooterAndTrustProps {
   isLoggedIn: boolean;
   onNavigate: (p: Page) => void;
   onOpenFees: () => void;
+  onOpenDownload?: () => void;
   onAuthClick: (mode?: 'login' | 'signup') => void;
   onProfileClick: () => void;
   onAdminLoginClick?: () => void;
@@ -16,6 +17,7 @@ export function PortalFooterAndTrust({
   isLoggedIn,
   onNavigate,
   onOpenFees,
+  onOpenDownload,
   onAuthClick,
   onProfileClick,
   onAdminLoginClick,
@@ -167,6 +169,20 @@ export function PortalFooterAndTrust({
                     Copy Trading
                   </button>
                 </li>
+                {onOpenDownload && (
+                  <>
+                    <li>
+                      <button type="button" onClick={onOpenDownload} className="hover:text-brand">
+                        Download Android APK
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" onClick={onOpenDownload} className="hover:text-brand">
+                        Mobile Apps (iOS &amp; Android)
+                      </button>
+                    </li>
+                  </>
+                )}
                 {onAdminLoginClick && (
                   <li>
                     <button

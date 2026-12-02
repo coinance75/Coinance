@@ -20,12 +20,15 @@ import {
   Users,
   ArrowDownToLine,
   CreditCard,
+  Download,
+  ExternalLink,
   Landmark,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { OnRampMode, Page } from '@/types';
 import { useTheme } from '@/context/ThemeContext';
 import { CoinanceLogo } from '@/components/CoinanceLogo';
+import { QrMatrixSvg } from '@/components/DownloadAppModal';
 
 interface DesktopNavProps {
   page: Page;
@@ -38,6 +41,7 @@ interface DesktopNavProps {
   onSearchChange?: (q: string) => void;
   onOpenOnRamp?: (mode: OnRampMode) => void;
   onOpenFees?: () => void;
+  onOpenDownload?: () => void;
   onAuthClick: (mode?: 'login' | 'signup') => void;
   onProfileClick: () => void;
   onEnterAdmin?: () => void;
@@ -62,6 +66,7 @@ export function DesktopNav({
   onSearchChange,
   onOpenOnRamp,
   onOpenFees,
+  onOpenDownload,
   onAuthClick,
   onProfileClick,
   onEnterAdmin,
@@ -74,6 +79,13 @@ export function DesktopNav({
   const [openDropdown, setOpenDropdown] = useState<'buy' | 'trade' | null>(null);
   const navRef = useRef<HTMLDivElement>(null);
   const isNative = Capacitor.isNativePlatform();
+  const apkUrl = import.meta.env.VITE_APK_DOWNLOAD_URL?.trim() || '/downloads/coinance-latest.apk';
+  const playStoreUrl = import.meta.env.VITE_PLAY_STORE_URL?.trim() || '';
+  const appStoreUrl = import.meta.env.VITE_APP_STORE_URL?.trim() || '';
+  const downloadShareUrl =
+    typeof window !== 'undefined' && window.location.protocol.startsWith('http')
+      ? `${window.location.origin}/?download=app`
+      : 'https://coinance.in/?download=app';
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -503,34 +515,86 @@ export function DesktopNav({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 4, scale: 0.98 }}
                 transition={{ duration: 0.15 }}
-                className="glass-panel-elevated absolute right-20 top-12 z-50 w-64 rounded-2xl p-4 text-center"
+                className="glass-panel-elevated absolute right-20 top-12 z-50 w-72 rounded-2xl p-4 text-center"
               >
                 <div className="font-display text-xs font-bold text-white">Coinance Mobile App</div>
-                <div className="mt-1 text-[11px] text-muted">
-                  Capacitor Android &amp; iOS native projects ready (`in.coinance.exchange`)
+                <div className="mt-0.5 text-[11px] text-muted">
+                  Scan to install Android APK or open on iOS &amp; Android
                 </div>
-                <div className="mx-auto mt-3 grid h-24 w-24 grid-cols-5 gap-1 rounded-xl border border-line bg-white p-2 shadow-sm">
-                  {Array.from({ length: 25 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className={`rounded-[2px] ${
-                        [0, 1, 2, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 23, 24].includes(i)
-                          ? 'bg-[#181A20]'
-                          : 'bg-transparent'
-                      }`}
-                    />
-                  ))}
+                <div className="mx-auto mt-3 inline-flex rounded-xl border border-line bg-white p-2 shadow-sm">
+                  <QrMatrixSvg value={downloadShareUrl} sizePx={96} />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQrOpen(false);
-                    onNavigate('trade');
-                  }}
-                  className="mt-3 w-full rounded-xl bg-gradient-to-r from-brand to-brand-400 py-2 text-xs font-semibold text-onBrand shadow-glow transition-all hover:brightness-110"
-                >
-                  Open Web Terminal
-                </button>
+
+                <div className="mt-3 space-y-2">
+                  <a
+                    href={apkUrl}
+                    download="coinance-latest.apk"
+                    onClick={() => setQrOpen(false)}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-bull/35 bg-bull/10 py-2 text-xs font-semibold text-bull transition-colors hover:bg-bull/15"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download Android APK
+                  </a>
+
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {playStoreUrl ? (
+                      <a
+                        href={playStoreUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setQrOpen(false)}
+                        className="flex items-center justify-center gap-1 rounded-lg border border-line bg-bg-elevate px-2 py-1.5 text-[11px] font-medium text-white transition-colors hover:border-brand/50"
+                      >
+                        Google Play <ExternalLink className="h-3 w-3 text-muted" />
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQrOpen(false);
+                          onOpenDownload?.();
+                        }}
+                        className="rounded-lg border border-line bg-bg-elevate px-2 py-1.5 text-[11px] font-medium text-muted transition-colors hover:border-brand/50 hover:text-white"
+                      >
+                        Google Play
+                      </button>
+                    )}
+
+                    {appStoreUrl ? (
+                      <a
+                        href={appStoreUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setQrOpen(false)}
+                        className="flex items-center justify-center gap-1 rounded-lg border border-line bg-bg-elevate px-2 py-1.5 text-[11px] font-medium text-white transition-colors hover:border-brand/50"
+                      >
+                        App Store <ExternalLink className="h-3 w-3 text-muted" />
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQrOpen(false);
+                          onOpenDownload?.();
+                        }}
+                        className="rounded-lg border border-line bg-bg-elevate px-2 py-1.5 text-[11px] font-medium text-muted transition-colors hover:border-brand/50 hover:text-white"
+                      >
+                        App Store
+                      </button>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQrOpen(false);
+                      onOpenDownload?.();
+                    }}
+                    className="w-full rounded-xl bg-gradient-to-r from-brand to-brand-400 py-2 text-xs font-semibold text-onBrand shadow-glow transition-all hover:brightness-110"
+                  >
+                    Open Download Center
+                  </button>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>

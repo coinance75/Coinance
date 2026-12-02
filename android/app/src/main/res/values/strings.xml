@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">NovaX</string>
-    <string name="title_activity_main">NovaX</string>
-    <string name="package_name">in.novax.exchange</string>
-    <string name="custom_url_scheme">in.novax.exchange</string>
+    <string name="app_name">Coinance</string>
+    <string name="title_activity_main">Coinance</string>
+    <string name="package_name">in.coinance.exchange</string>
+    <string name="custom_url_scheme">in.coinance.exchange</string>
 </resources>
