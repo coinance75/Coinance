@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import type { Coin, OnRampMode, Page } from '@/types';
 import { DesktopNav } from '@/components/DesktopNav';
 import { BottomNav } from '@/components/BottomNav';
@@ -17,6 +18,7 @@ import { AuthModal, ProfileDrawer } from '@/components/AuthModal';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminLoginPage } from '@/components/admin/AdminLoginPage';
 import { FeeScheduleModal } from '@/components/home/FeeScheduleModal';
+import { DownloadAppModal } from '@/components/DownloadAppModal';
 import { CardBuyModal } from '@/components/onramp/CardBuyModal';
 import { P2pModal } from '@/components/onramp/P2pModal';
 import { BankTransferModal } from '@/components/onramp/BankTransferModal';
@@ -57,6 +59,11 @@ function detectAdminRoute(): AdminView {
   return null;
 }
 
+function detectDownloadParam(): boolean {
+  if (typeof window === 'undefined' || Capacitor.isNativePlatform()) return false;
+  return new URLSearchParams(window.location.search).get('download')?.toLowerCase() === 'app';
+}
+
 function pushAdminUrl(target: '/' | '/admin' | '/admin/login') {
   if (typeof window === 'undefined') return;
   try {
@@ -84,6 +91,7 @@ function AppInner() {
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [profileOpen, setProfileOpen] = useState(false);
   const [feeModalOpen, setFeeModalOpen] = useState(false);
+  const [downloadOpen, setDownloadOpen] = useState<boolean>(() => detectDownloadParam());
   const [onRampMode, setOnRampMode] = useState<OnRampMode | null>(null);
   const [adminView, setAdminView] = useState<AdminView>(() => detectAdminRoute());
   const [localAdminSession, setLocalAdminSession] = useState<boolean>(() =>
@@ -135,6 +143,7 @@ function AppInner() {
   const openAuth = useCallback((mode: 'login' | 'signup' = 'login') => {
     setOnRampMode(null);
     setFeeModalOpen(false);
+    setDownloadOpen(false);
     setProfileOpen(false);
     setAuthMode(mode);
     setAuthOpen(true);
@@ -152,6 +161,28 @@ function AppInner() {
   const handleCloseProfile = useCallback(() => setProfileOpen(false), []);
   const handleOpenFees = useCallback(() => setFeeModalOpen(true), []);
   const handleCloseFees = useCallback(() => setFeeModalOpen(false), []);
+  const handleOpenDownload = useCallback(() => {
+    setOnRampMode(null);
+    setFeeModalOpen(false);
+    setAuthOpen(false);
+    setProfileOpen(false);
+    setDownloadOpen(true);
+  }, []);
+  const handleCloseDownload = useCallback(() => {
+    setDownloadOpen(false);
+    if (typeof window !== 'undefined' && window.location.protocol.startsWith('http')) {
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('download')) {
+          url.searchParams.delete('download');
+          const next = `${url.pathname}${url.search}${url.hash}`;
+          window.history.replaceState(null, '', next || '/');
+        }
+      } catch {
+        /* ignore URL cleanup errors */
+      }
+    }
+  }, []);
   const handleCloseOnRamp = useCallback(() => setOnRampMode(null), []);
   const handleSignOut = useCallback(() => {
     void signOut();
@@ -160,6 +191,7 @@ function AppInner() {
   const openAdminLogin = useCallback(() => {
     setOnRampMode(null);
     setFeeModalOpen(false);
+    setDownloadOpen(false);
     setProfileOpen(false);
     setAuthOpen(false);
     setAdminView('login');
@@ -230,6 +262,7 @@ function AppInner() {
           onSearchChange={setMarketSearch}
           onOpenOnRamp={setOnRampMode}
           onOpenFees={handleOpenFees}
+          onOpenDownload={handleOpenDownload}
           onAuthClick={handleNavAuthClick}
           onProfileClick={handleOpenProfile}
           onEnterAdmin={enterSupabaseAdmin}
@@ -247,6 +280,7 @@ function AppInner() {
               onProfileClick={handleOpenProfile}
               onOpenFees={handleOpenFees}
               onOpenOnRamp={setOnRampMode}
+              onOpenDownload={handleOpenDownload}
               onAdminLoginClick={openAdminLogin}
             />
           )}
@@ -284,6 +318,7 @@ function AppInner() {
 
         <AuthModal open={authOpen} initialMode={authMode} onClose={handleCloseAuth} />
         <FeeScheduleModal open={feeModalOpen} onClose={handleCloseFees} />
+        <DownloadAppModal open={downloadOpen} onClose={handleCloseDownload} />
         <CardBuyModal open={onRampMode === 'card'} onClose={handleCloseOnRamp} prices={prices} />
         <P2pModal open={onRampMode === 'p2p'} onClose={handleCloseOnRamp} prices={prices} />
         <BankTransferModal open={onRampMode === 'bank'} onClose={handleCloseOnRamp} />

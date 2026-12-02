@@ -1,0 +1,15 @@
+{
+  "appName": "Coinance",
+  "appId": "in.coinance.exchange",
+  "version": "v1.0.0",
+  "versionCode": 1,
+  "apkFile": "coinance-latest.apk",
+  "downloadPath": "/downloads/coinance-latest.apk",
+  "minAndroid": "Android 5.1 (API 22)+",
+  "targetAndroid": "Android 14 (API 34)",
+  "notes": [
+    "OKX-inspired high-FPS Spot, Perpetual Futures (up to 125x), and Copy Trading terminals",
+    "Unified Funding, Spot, and Futures wallets with live Binance WebSocket market streams",
+    "Safe-area optimized native Android & iOS Capacitor shell (in.coinance.exchange)"
+  ]
+}

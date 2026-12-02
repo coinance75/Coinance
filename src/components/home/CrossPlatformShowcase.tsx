@@ -10,11 +10,16 @@ import Glass3DTilt from '@/components/ui/Glass3DTilt';
 interface CrossPlatformShowcaseProps {
   prices: Record<string, TickerPrice>;
   onNavigate: (p: Page) => void;
+  onOpenDownload?: () => void;
 }
 
 const PREVIEW_SYMS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'];
 
-export function CrossPlatformShowcase({ prices, onNavigate }: CrossPlatformShowcaseProps) {
+export function CrossPlatformShowcase({
+  prices,
+  onNavigate,
+  onOpenDownload,
+}: CrossPlatformShowcaseProps) {
   // Hide download marketing inside the native Android/iOS Capacitor app itself.
   if (Capacitor.isNativePlatform()) return null;
 
@@ -52,12 +57,21 @@ export function CrossPlatformShowcase({ prices, onNavigate }: CrossPlatformShowc
           </ul>
 
           <div className="mt-5 flex flex-wrap gap-2.5">
+            {onOpenDownload && (
+              <button
+                type="button"
+                onClick={onOpenDownload}
+                className="glass-shimmer flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand to-brand-400 px-4 py-2.5 text-xs font-semibold text-onBrand shadow-glow-brand transition-all hover:brightness-110 active:scale-[0.98]"
+              >
+                <Download className="h-4 w-4" /> Download App (APK / Stores)
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('trade')}
-              className="glass-shimmer flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand to-brand-400 px-4 py-2.5 text-xs font-semibold text-onBrand shadow-glow-brand transition-all hover:brightness-110 active:scale-[0.98]"
+              className="glass-panel glass-shimmer flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-white transition-all hover:border-brand/40 active:scale-[0.98]"
             >
-              <Download className="h-4 w-4" /> Launch Web Terminal
+              <Smartphone className="h-4 w-4 text-brand" /> Launch Web Terminal
             </button>
             <button
               type="button"
@@ -67,6 +81,28 @@ export function CrossPlatformShowcase({ prices, onNavigate }: CrossPlatformShowc
               <Shield className="h-4 w-4 text-brand" /> Manage Wallets
             </button>
           </div>
+
+          {onOpenDownload && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {[
+                { label: 'Android APK', badge: 'Direct' },
+                { label: 'Google Play', badge: 'Android' },
+                { label: 'App Store', badge: 'iOS' },
+              ].map((store) => (
+                <button
+                  key={store.label}
+                  type="button"
+                  onClick={onOpenDownload}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line/80 bg-bg-input/70 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:border-brand/50 hover:text-brand"
+                >
+                  <span>{store.label}</span>
+                  <span className="rounded bg-bg-elevate px-1.5 py-0.5 text-[10px] text-muted">
+                    {store.badge}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Crisp 3D glass mobile preview frame */}

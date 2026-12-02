@@ -4,7 +4,7 @@ android {
     namespace "in.novax.exchange"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "in.novax.exchange"
+        applicationId "in.coinance.exchange"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

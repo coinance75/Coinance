@@ -20,6 +20,7 @@ interface HomePageProps {
   onProfileClick?: () => void;
   onOpenFees?: () => void;
   onOpenOnRamp?: (mode: OnRampMode) => void;
+  onOpenDownload?: () => void;
   onAdminLoginClick?: () => void;
 }
 
@@ -53,6 +54,7 @@ export const HomePage = memo(function HomePage({
   onProfileClick,
   onOpenFees,
   onOpenOnRamp,
+  onOpenDownload,
   onAdminLoginClick,
 }: HomePageProps) {
   const { theme, toggleTheme } = useTheme();
@@ -155,12 +157,17 @@ export const HomePage = memo(function HomePage({
 
       <MarketMovers prices={prices} onSelect={onSelectCoin} />
 
-      <CrossPlatformShowcase prices={prices} onNavigate={onNavigate} />
+      <CrossPlatformShowcase
+        prices={prices}
+        onNavigate={onNavigate}
+        onOpenDownload={onOpenDownload}
+      />
 
       <PortalFooterAndTrust
         isLoggedIn={isLoggedIn}
         onNavigate={onNavigate}
         onOpenFees={handleOpenFees}
+        onOpenDownload={onOpenDownload}
         onAuthClick={handleAuthDefault}
         onProfileClick={handleProfileDefault}
         onAdminLoginClick={handleAdminDefault}
