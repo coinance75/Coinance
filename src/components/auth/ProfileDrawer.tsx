@@ -12,8 +12,18 @@ import {
   Copy,
   LogOut,
   SlidersHorizontal,
+  Smartphone,
+  Pencil,
 } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
+import {
+  COUNTRY_CODES,
+  DEFAULT_PHONE_COUNTRY,
+  sanitizePhoneDigits,
+  splitE164Phone,
+  useAuth,
+  validatePhoneDigits,
+  type PhoneCountry,
+} from '@/context/AuthContext';
 import { CoinanceLogo } from '@/components/CoinanceLogo';
 import type { KycStatus } from '@/types';
 
@@ -24,13 +34,22 @@ interface ProfileDrawerProps {
 }
 
 export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProps) {
-  const { profile, signOut, startKyc, enable2FA, disable2FA, isAdmin } = useAuth();
+  const { user, profile, signOut, updateProfile, startKyc, enable2FA, disable2FA, isAdmin } = useAuth();
   const [twoFASetup, setTwoFASetup] = useState(false);
   const [kycLoading, setKycLoading] = useState(false);
+  const [editingPhone, setEditingPhone] = useState(false);
+  const [phoneCountry, setPhoneCountry] = useState<PhoneCountry>(DEFAULT_PHONE_COUNTRY);
+  const [phoneDigits, setPhoneDigits] = useState('');
+  const [phoneSaving, setPhoneSaving] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
 
+  const currentPhone = profile?.phone ?? user?.phone ?? null;
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setEditingPhone(false);
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -43,6 +62,43 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
   const showToast = (kind: 'ok' | 'err', msg: string) => {
     setToast({ kind, msg });
     setTimeout(() => setToast(null), 3000);
+  };
+
+  const openPhoneEditor = () => {
+    const parsed = splitE164Phone(currentPhone);
+    setPhoneCountry(parsed.country);
+    setPhoneDigits(parsed.digits);
+    setEditingPhone(true);
+  };
+
+  const handleSavePhone = async () => {
+    const resCheck = validatePhoneDigits(phoneCountry, phoneDigits);
+    if (!resCheck.valid) {
+      showToast('err', resCheck.error);
+      return;
+    }
+    setPhoneSaving(true);
+    const res = await updateProfile({ phone: resCheck.e164 });
+    setPhoneSaving(false);
+    if (res.ok) {
+      setEditingPhone(false);
+      showToast('ok', currentPhone ? 'Mobile number updated' : 'Mobile number linked');
+    } else {
+      showToast('err', res.error ?? 'Failed to update mobile number');
+    }
+  };
+
+  const handleRemovePhone = async () => {
+    setPhoneSaving(true);
+    const res = await updateProfile({ phone: null });
+    setPhoneSaving(false);
+    if (res.ok) {
+      setEditingPhone(false);
+      setPhoneDigits('');
+      showToast('ok', 'Mobile number removed');
+    } else {
+      showToast('err', res.error ?? 'Failed to remove mobile number');
+    }
   };
 
   const handleKyc = async () => {
@@ -111,18 +167,118 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
               {/* User info */}
               <div className="flex flex-col items-center gap-2 border-b border-line bg-gradient-to-b from-bg-elevate/70 to-transparent px-5 py-6">
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-brand to-brand-400 text-2xl font-bold text-onBrand ring-4 ring-brand/15 shadow-glow">
-                  {(profile.displayName ?? profile.email ?? '?')[0].toUpperCase()}
+                  {(profile.displayName ?? profile.email ?? currentPhone ?? '?')[0].toUpperCase()}
                 </div>
                 <div className="mt-1 text-base font-semibold text-white">
                   {profile.displayName ?? 'Trader'}
                 </div>
-                <div className="text-xs text-muted">{profile.email}</div>
+                {profile.email && <div className="text-xs text-muted">{profile.email}</div>}
+                {currentPhone && (
+                  <div className="tabular inline-flex items-center gap-1.5 text-xs font-medium text-white/85">
+                    <Smartphone className="h-3.5 w-3.5 text-brand" />
+                    <span>{currentPhone}</span>
+                  </div>
+                )}
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
                   {kycBadge(profile.kycStatus)}
                   {isAdmin && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/10 px-2.5 py-1 text-[11px] font-semibold text-brand">
                       Admin
                     </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Mobile Number link / update */}
+              <div className="border-b border-line px-5 py-4">
+                <div className="rounded-xl border border-line bg-bg-elevate p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="flex items-center gap-2 text-sm font-semibold text-white">
+                      <Smartphone className="h-4 w-4 text-brand" /> Mobile Number
+                    </h4>
+                    {!editingPhone && (
+                      <button
+                        type="button"
+                        onClick={openPhoneEditor}
+                        className="inline-flex items-center gap-1 rounded-lg border border-brand/35 bg-brand/10 px-2.5 py-1 text-[11px] font-semibold text-brand transition-colors hover:bg-brand/20"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        {currentPhone ? 'Update' : 'Link'}
+                      </button>
+                    )}
+                  </div>
+
+                  {!editingPhone ? (
+                    <div className="mt-2.5 flex items-center justify-between rounded-lg border border-line bg-bg-input px-3 py-2">
+                      <span className="tabular text-xs font-medium text-white">
+                        {currentPhone ?? 'Not linked'}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          currentPhone ? 'bg-bull/15 text-bull' : 'bg-bg-hover text-muted'
+                        }`}
+                      >
+                        {currentPhone ? (user?.phone ? 'Verified' : 'Linked') : 'Optional'}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="mt-3 flex flex-col gap-2.5">
+                      <div className="flex items-center overflow-hidden rounded-xl border border-line bg-bg-input focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+                        <select
+                          aria-label="Country code"
+                          value={phoneCountry.dialCode}
+                          onChange={(e) => {
+                            const next = COUNTRY_CODES.find((c) => c.dialCode === e.target.value) ?? DEFAULT_PHONE_COUNTRY;
+                            setPhoneCountry(next);
+                          }}
+                          className="shrink-0 border-r border-line bg-bg-input px-2.5 py-2 text-xs font-semibold text-white focus:outline-none"
+                        >
+                          {COUNTRY_CODES.map((c) => (
+                            <option key={`${c.code}-${c.dialCode}`} value={c.dialCode} className="bg-bg-card text-white">
+                              {c.flag} {c.dialCode} {c.code}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          value={phoneDigits}
+                          onChange={(e) => setPhoneDigits(sanitizePhoneDigits(e.target.value))}
+                          placeholder={phoneCountry.placeholder}
+                          aria-label="Mobile number"
+                          className="tabular w-full bg-transparent px-3 py-2 text-xs font-medium text-white placeholder:text-muted focus:outline-none"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={phoneSaving}
+                          onClick={handleSavePhone}
+                          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand py-2 text-xs font-semibold text-onBrand transition-colors hover:bg-brand-400 disabled:opacity-60"
+                        >
+                          {phoneSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                          Save
+                        </button>
+                        {currentPhone && (
+                          <button
+                            type="button"
+                            disabled={phoneSaving}
+                            onClick={handleRemovePhone}
+                            className="rounded-lg border border-bear/30 bg-bear/10 px-3 py-2 text-xs font-medium text-bear transition-colors hover:bg-bear/20 disabled:opacity-60"
+                          >
+                            Remove
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={phoneSaving}
+                          onClick={() => setEditingPhone(false)}
+                          className="rounded-lg border border-line bg-bg-input px-3 py-2 text-xs font-medium text-muted transition-colors hover:text-white"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
                   )}
                 </div>
               </div>

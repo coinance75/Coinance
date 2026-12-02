@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -16,8 +16,19 @@ import {
   Fingerprint,
   Info,
   CheckCircle2,
+  Smartphone,
+  Search,
+  KeyRound,
+  RefreshCw,
 } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
+import {
+  COUNTRY_CODES,
+  DEFAULT_PHONE_COUNTRY,
+  sanitizePhoneDigits,
+  useAuth,
+  validatePhoneDigits,
+  type PhoneCountry,
+} from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { AuthBrandPanel } from '@/components/auth/AuthBrandPanel';
 import { PasswordStrengthMeter } from '@/components/auth/PasswordStrengthMeter';
@@ -31,9 +42,19 @@ interface AuthModalProps {
   initialMode?: 'login' | 'signup';
 }
 
+type AuthChannel = 'email' | 'phone';
+type PhoneMethod = 'otp' | 'password';
+
 const REMEMBER_EMAIL_KEY = 'coinance.rememberEmail.v1';
 const LEGACY_REMEMBER_EMAIL_KEY = 'novax.rememberEmail.v1';
+const REMEMBER_PHONE_KEY = 'coinance.rememberPhone.v1';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const OTP_RESEND_SECONDS = 60;
+
+interface RememberedPhone {
+  dialCode: string;
+  digits: string;
+}
 
 function readRememberedEmail(): string {
   try {
@@ -43,14 +64,54 @@ function readRememberedEmail(): string {
   }
 }
 
+function readRememberedPhone(): RememberedPhone | null {
+  try {
+    const raw = localStorage.getItem(REMEMBER_PHONE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<RememberedPhone>;
+    if (typeof parsed.dialCode === 'string' && typeof parsed.digits === 'string' && parsed.digits) {
+      return { dialCode: parsed.dialCode, digits: sanitizePhoneDigits(parsed.digits) };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function resolveCountryByDialCode(dialCode?: string): PhoneCountry {
+  if (!dialCode) return DEFAULT_PHONE_COUNTRY;
+  return COUNTRY_CODES.find((c) => c.dialCode === dialCode) ?? DEFAULT_PHONE_COUNTRY;
+}
+
 export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalProps) {
+  const initialRememberedEmail = readRememberedEmail();
+  const initialRememberedPhone = readRememberedPhone();
+
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [view, setView] = useState<'auth' | 'forgot'>('auth');
+  const [authChannel, setAuthChannel] = useState<AuthChannel>(() =>
+    !initialRememberedEmail && initialRememberedPhone ? 'phone' : 'email',
+  );
+  const [phoneMethod, setPhoneMethod] = useState<PhoneMethod>('otp');
 
-  const [email, setEmail] = useState<string>(() => readRememberedEmail());
-  const [rememberMe, setRememberMe] = useState<boolean>(() => Boolean(readRememberedEmail()));
+  const [email, setEmail] = useState<string>(initialRememberedEmail);
+  const [phoneCountry, setPhoneCountry] = useState<PhoneCountry>(() =>
+    resolveCountryByDialCode(initialRememberedPhone?.dialCode),
+  );
+  const [phoneDigits, setPhoneDigits] = useState<string>(initialRememberedPhone?.digits ?? '');
+  const [optionalPhoneDigits, setOptionalPhoneDigits] = useState<string>('');
+  const [optionalPhoneCountry, setOptionalPhoneCountry] = useState<PhoneCountry>(DEFAULT_PHONE_COUNTRY);
+
+  const [rememberMe, setRememberMe] = useState<boolean>(() =>
+    Boolean(initialRememberedEmail || initialRememberedPhone),
+  );
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSentTo, setOtpSentTo] = useState<string | null>(null);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [smsFallbackNotice, setSmsFallbackNotice] = useState<string | null>(null);
 
   const [displayName, setDisplayName] = useState('');
   const [referralOpen, setReferralOpen] = useState(false);
@@ -64,13 +125,21 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
   const [infoToast, setInfoToast] = useState<string | null>(null);
 
   const toastTimerRef = useRef<number | null>(null);
-  const { signIn, signUp } = useAuth();
+  const {
+    signIn,
+    signUp,
+    sendPhoneOtp,
+    verifyPhoneOtp,
+    signUpWithPhonePassword,
+    signInWithPhonePassword,
+  } = useAuth();
 
   useEffect(() => {
     if (!open) return;
     setMode(initialMode);
     setView('auth');
     setError(null);
+    setSmsFallbackNotice(null);
     setResetSentTo(null);
     setResetFallbackNote(null);
   }, [open, initialMode]);
@@ -83,6 +152,14 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const id = window.setInterval(() => {
+      setOtpCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [otpCooldown]);
 
   useEffect(() => {
     return () => {
@@ -102,10 +179,20 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
     }, 3600);
   };
 
-  const resetForm = (keepRememberedEmail = false) => {
-    setEmail(keepRememberedEmail ? readRememberedEmail() : '');
+  const resetForm = (keepRemembered = false) => {
+    const remEmail = keepRemembered ? readRememberedEmail() : '';
+    const remPhone = keepRemembered ? readRememberedPhone() : null;
+    setEmail(remEmail);
+    setPhoneCountry(resolveCountryByDialCode(remPhone?.dialCode));
+    setPhoneDigits(remPhone?.digits ?? '');
+    setOptionalPhoneDigits('');
+    setOptionalPhoneCountry(DEFAULT_PHONE_COUNTRY);
     setPassword('');
     setShowPassword(false);
+    setOtpCode('');
+    setOtpSentTo(null);
+    setOtpCooldown(0);
+    setSmsFallbackNotice(null);
     setDisplayName('');
     setReferralCode('');
     setReferralOpen(false);
@@ -120,8 +207,25 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
     setMode(nextMode);
     setView('auth');
     setError(null);
+    setSmsFallbackNotice(null);
+    setOtpSentTo(null);
+    setOtpCode('');
     setResetSentTo(null);
     setResetFallbackNote(null);
+  };
+
+  const switchChannel = (nextChannel: AuthChannel) => {
+    setAuthChannel(nextChannel);
+    setError(null);
+    setSmsFallbackNotice(null);
+  };
+
+  const switchPhoneMethod = (nextMethod: PhoneMethod) => {
+    setPhoneMethod(nextMethod);
+    setError(null);
+    setSmsFallbackNotice(null);
+    setOtpSentTo(null);
+    setOtpCode('');
   };
 
   const persistRememberedEmail = (targetEmail: string, shouldRemember: boolean) => {
@@ -137,20 +241,167 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
     }
   };
 
+  const persistRememberedPhone = (country: PhoneCountry, digits: string, shouldRemember: boolean) => {
+    try {
+      const clean = sanitizePhoneDigits(digits);
+      if (shouldRemember && clean) {
+        localStorage.setItem(REMEMBER_PHONE_KEY, JSON.stringify({ dialCode: country.dialCode, digits: clean }));
+      } else {
+        localStorage.removeItem(REMEMBER_PHONE_KEY);
+      }
+    } catch {
+      /* ignore storage errors */
+    }
+  };
+
   const handleRememberToggle = () => {
     const next = !rememberMe;
     setRememberMe(next);
     if (!next) {
       persistRememberedEmail('', false);
-    } else if (email.trim()) {
+      persistRememberedPhone(phoneCountry, '', false);
+    } else if (authChannel === 'email' && email.trim()) {
       persistRememberedEmail(email, true);
+    } else if (authChannel === 'phone' && phoneDigits.trim()) {
+      persistRememberedPhone(phoneCountry, phoneDigits, true);
+    }
+  };
+
+  const phoneValidation = useMemo(
+    () => validatePhoneDigits(phoneCountry, phoneDigits),
+    [phoneCountry, phoneDigits],
+  );
+
+  const optionalPhoneValidation = useMemo(
+    () => (optionalPhoneDigits ? validatePhoneDigits(optionalPhoneCountry, optionalPhoneDigits) : null),
+    [optionalPhoneCountry, optionalPhoneDigits],
+  );
+
+  const handleSendOtp = async () => {
+    setError(null);
+    setSmsFallbackNotice(null);
+
+    if (mode === 'signup') {
+      if (displayName.trim().length < 2) {
+        setError('Display name must be at least 2 characters');
+        return;
+      }
+      if (!acceptedTerms) {
+        setError('Please accept the Terms of Service and Privacy Policy to continue');
+        return;
+      }
+    }
+
+    if (!phoneValidation.valid) {
+      setError(phoneValidation.error);
+      return;
+    }
+
+    setLoading(true);
+    const res = await sendPhoneOtp(
+      phoneValidation.e164,
+      mode === 'signup'
+        ? {
+            displayName: displayName.trim(),
+            referralCode: referralCode.trim() || undefined,
+          }
+        : undefined,
+    );
+    setLoading(false);
+
+    if (res.ok) {
+      setOtpSentTo(phoneValidation.e164);
+      setOtpCooldown(OTP_RESEND_SECONDS);
+      setOtpCode('');
+      return;
+    }
+
+    if (res.smsConfigured === false) {
+      setSmsFallbackNotice(
+        res.error ??
+          'SMS OTP delivery is not configured in this Supabase environment. Switch to Mobile + Password or Email + Mobile Number.',
+      );
+    } else {
+      setError(res.error ?? 'Failed to send verification code');
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSmsFallbackNotice(null);
 
+    // ─── Mobile Number flows ───
+    if (authChannel === 'phone') {
+      if (!phoneValidation.valid) {
+        setError(phoneValidation.error);
+        return;
+      }
+
+      if (phoneMethod === 'otp') {
+        if (!otpSentTo) {
+          await handleSendOtp();
+          return;
+        }
+        if (otpCode.trim().length !== 6) {
+          setError('Please enter the 6-digit SMS verification code');
+          return;
+        }
+        setLoading(true);
+        const res = await verifyPhoneOtp(
+          otpSentTo,
+          otpCode,
+          mode === 'signup' ? displayName.trim() : undefined,
+        );
+        setLoading(false);
+        if (res.ok) {
+          persistRememberedPhone(phoneCountry, phoneDigits, rememberMe);
+          onClose();
+          resetForm(rememberMe);
+        } else {
+          setError(res.error ?? 'Invalid or expired verification code');
+        }
+        return;
+      }
+
+      // Mobile + Password flow
+      if (mode === 'login') {
+        setLoading(true);
+        const res = await signInWithPhonePassword(phoneValidation.e164, password);
+        setLoading(false);
+        if (res.ok) {
+          persistRememberedPhone(phoneCountry, phoneDigits, rememberMe);
+          onClose();
+          resetForm(rememberMe);
+        } else {
+          setError(res.error ?? 'Mobile login failed');
+        }
+        return;
+      }
+
+      if (displayName.trim().length < 2) {
+        setError('Display name must be at least 2 characters');
+        return;
+      }
+      if (!acceptedTerms) {
+        setError('Please accept the Terms of Service and Privacy Policy to continue');
+        return;
+      }
+
+      setLoading(true);
+      const res = await signUpWithPhonePassword(phoneValidation.e164, password, displayName.trim());
+      setLoading(false);
+      if (res.ok) {
+        persistRememberedPhone(phoneCountry, phoneDigits, rememberMe);
+        onClose();
+        resetForm(rememberMe);
+      } else {
+        setError(res.error ?? 'Mobile sign-up failed');
+      }
+      return;
+    }
+
+    // ─── Email flows ───
     if (mode === 'login') {
       setLoading(true);
       const res = await signIn(email, password);
@@ -169,15 +420,23 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
       setError('Display name must be at least 2 characters');
       return;
     }
+    if (optionalPhoneDigits && optionalPhoneValidation && !optionalPhoneValidation.valid) {
+      setError(optionalPhoneValidation.error);
+      return;
+    }
     if (!acceptedTerms) {
       setError('Please accept the Terms of Service and Privacy Policy to continue');
       return;
     }
 
     setLoading(true);
-    const res = await signUp(email, password, displayName);
+    const res = await signUp(email, password, displayName, {
+      phone: optionalPhoneValidation?.valid ? optionalPhoneValidation.e164 : undefined,
+      referralCode: referralCode.trim() || undefined,
+    });
     setLoading(false);
     if (res.ok) {
+      persistRememberedEmail(email, rememberMe);
       onClose();
       resetForm(rememberMe);
     } else {
@@ -217,6 +476,13 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
       setLoading(false);
     }
   };
+
+  const primaryButtonLabel = (() => {
+    if (authChannel === 'phone' && phoneMethod === 'otp') {
+      return otpSentTo ? 'Verify & Continue' : 'Send OTP Code';
+    }
+    return mode === 'login' ? 'Log In' : 'Create Account';
+  })();
 
   return (
     <AnimatePresence>
@@ -270,8 +536,8 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                       {view === 'forgot'
                         ? 'Enter your email and we will send a secure recovery link.'
                         : mode === 'login'
-                          ? 'Sign in to access Spot, 125x Futures & unified wallets.'
-                          : 'Get started with $50,000 demo funds and instant market access.'}
+                          ? 'Sign in with Email or Mobile Number to access Spot, 125x Futures & unified wallets.'
+                          : 'Get started with $50,000 demo funds using Email or Mobile Number.'}
                     </p>
                   </div>
 
@@ -389,7 +655,43 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                       })}
                     </div>
 
-                    <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-3.5">
+                    {/* Email | Mobile Number segmented toggle */}
+                    <div
+                      className="mt-3 grid grid-cols-2 gap-1.5 rounded-xl border border-line/80 bg-bg-input/60 p-1"
+                      role="tablist"
+                      aria-label="Sign-in method"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={authChannel === 'email'}
+                        onClick={() => switchChannel('email')}
+                        className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                          authChannel === 'email'
+                            ? 'bg-bg-card text-white shadow-sm ring-1 ring-line'
+                            : 'text-muted hover:text-white'
+                        }`}
+                      >
+                        <Mail className="h-3.5 w-3.5 text-brand" />
+                        Email
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={authChannel === 'phone'}
+                        onClick={() => switchChannel('phone')}
+                        className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                          authChannel === 'phone'
+                            ? 'bg-bg-card text-white shadow-sm ring-1 ring-line'
+                            : 'text-muted hover:text-white'
+                        }`}
+                      >
+                        <Smartphone className="h-3.5 w-3.5 text-brand" />
+                        Mobile Number
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3.5">
                       {mode === 'signup' && (
                         <LabeledInput
                           id="auth-display-name"
@@ -403,42 +705,161 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                         />
                       )}
 
-                      <LabeledInput
-                        id="auth-email"
-                        label="Email address"
-                        icon={<Mail className="h-4 w-4 text-muted" />}
-                        type="email"
-                        placeholder="trader@coinance.in"
-                        value={email}
-                        onChange={setEmail}
-                        autoComplete="email"
-                        required
-                      />
+                      {authChannel === 'email' ? (
+                        <>
+                          <LabeledInput
+                            id="auth-email"
+                            label="Email address"
+                            icon={<Mail className="h-4 w-4 text-muted" />}
+                            type="email"
+                            placeholder="trader@coinance.in"
+                            value={email}
+                            onChange={setEmail}
+                            autoComplete="email"
+                            required
+                          />
 
-                      <div>
-                        <LabeledInput
-                          id="auth-password"
-                          label="Password"
-                          icon={<Lock className="h-4 w-4 text-muted" />}
-                          type={showPassword ? 'text' : 'password'}
-                          placeholder={mode === 'signup' ? 'Create a strong password' : 'Enter your password'}
-                          value={password}
-                          onChange={setPassword}
-                          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                          required
-                          rightSlot={
-                            <button
-                              type="button"
-                              onClick={() => setShowPassword((prev) => !prev)}
-                              aria-label={showPassword ? 'Hide password' : 'Show password'}
-                              className="rounded-md p-1 text-muted transition-colors hover:text-white"
-                            >
-                              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                            </button>
-                          }
-                        />
-                        {mode === 'signup' && <PasswordStrengthMeter password={password} />}
-                      </div>
+                          {mode === 'signup' && (
+                            <PhoneField
+                              id="auth-optional-phone"
+                              label="Mobile number (optional)"
+                              country={optionalPhoneCountry}
+                              onCountryChange={setOptionalPhoneCountry}
+                              digits={optionalPhoneDigits}
+                              onDigitsChange={setOptionalPhoneDigits}
+                              optional
+                            />
+                          )}
+
+                          <div>
+                            <LabeledInput
+                              id="auth-password"
+                              label="Password"
+                              icon={<Lock className="h-4 w-4 text-muted" />}
+                              type={showPassword ? 'text' : 'password'}
+                              placeholder={mode === 'signup' ? 'Create a strong password' : 'Enter your password'}
+                              value={password}
+                              onChange={setPassword}
+                              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                              required
+                              rightSlot={
+                                <button
+                                  type="button"
+                                  onClick={() => setShowPassword((prev) => !prev)}
+                                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                  className="rounded-md p-1 text-muted transition-colors hover:text-white"
+                                >
+                                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                </button>
+                              }
+                            />
+                            {mode === 'signup' && <PasswordStrengthMeter password={password} />}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          {/* Sub-mode toggle for Mobile Number: OTP Code vs Password */}
+                          <div className="flex items-center justify-between gap-2 rounded-xl border border-line/70 bg-bg-input/50 px-2.5 py-1.5">
+                            <span className="text-[11px] font-medium text-muted">Verification</span>
+                            <div className="flex items-center gap-1">
+                              {(
+                                [
+                                  { id: 'otp', label: 'OTP Code' },
+                                  { id: 'password', label: 'Password' },
+                                ] as const
+                              ).map((sub) => (
+                                <button
+                                  key={sub.id}
+                                  type="button"
+                                  onClick={() => switchPhoneMethod(sub.id)}
+                                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                    phoneMethod === sub.id
+                                      ? 'bg-brand/15 text-brand ring-1 ring-brand/30'
+                                      : 'text-muted hover:text-white'
+                                  }`}
+                                >
+                                  {sub.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <PhoneField
+                            id="auth-phone"
+                            label="Mobile number"
+                            country={phoneCountry}
+                            onCountryChange={(c) => {
+                              setPhoneCountry(c);
+                              setOtpSentTo(null);
+                            }}
+                            digits={phoneDigits}
+                            onDigitsChange={(d) => {
+                              setPhoneDigits(d);
+                              if (otpSentTo) setOtpSentTo(null);
+                            }}
+                            required
+                          />
+
+                          {phoneMethod === 'otp' ? (
+                            otpSentTo && (
+                              <div className="flex flex-col gap-2 rounded-xl border border-brand/25 bg-brand/5 p-3">
+                                <div className="flex items-center justify-between gap-2 text-xs">
+                                  <span className="inline-flex items-center gap-1.5 font-medium text-white">
+                                    <KeyRound className="h-3.5 w-3.5 text-brand" />
+                                    OTP sent to <span className="tabular font-semibold">{otpSentTo}</span>
+                                  </span>
+                                  <button
+                                    type="button"
+                                    disabled={otpCooldown > 0 || loading}
+                                    onClick={handleSendOtp}
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand transition-colors hover:text-brand-400 disabled:text-muted"
+                                  >
+                                    <RefreshCw className="h-3 w-3" />
+                                    {otpCooldown > 0 ? `Resend (${otpCooldown}s)` : 'Resend OTP'}
+                                  </button>
+                                </div>
+                                <input
+                                  id="auth-phone-otp"
+                                  type="text"
+                                  inputMode="numeric"
+                                  autoComplete="one-time-code"
+                                  maxLength={6}
+                                  value={otpCode}
+                                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                  placeholder="000000"
+                                  aria-label="6-digit OTP verification code"
+                                  className="tabular w-full rounded-xl border border-line bg-bg-input px-3.5 py-2.5 text-center text-base font-semibold tracking-[0.35em] text-white placeholder:tracking-[0.35em] placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                                />
+                              </div>
+                            )
+                          ) : (
+                            <div>
+                              <LabeledInput
+                                id="auth-phone-password"
+                                label="Password"
+                                icon={<Lock className="h-4 w-4 text-muted" />}
+                                type={showPassword ? 'text' : 'password'}
+                                placeholder={mode === 'signup' ? 'Create a strong password' : 'Enter your password'}
+                                value={password}
+                                onChange={setPassword}
+                                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                                required
+                                rightSlot={
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowPassword((prev) => !prev)}
+                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                    className="rounded-md p-1 text-muted transition-colors hover:text-white"
+                                  >
+                                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                  </button>
+                                }
+                              />
+                              {mode === 'signup' && <PasswordStrengthMeter password={password} />}
+                            </div>
+                          )}
+                        </>
+                      )}
 
                       {mode === 'login' ? (
                         <div className="flex items-center justify-between gap-2 pt-0.5">
@@ -464,6 +885,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                             onClick={() => {
                               setView('forgot');
                               setError(null);
+                              setSmsFallbackNotice(null);
                               setResetSentTo(null);
                               setResetFallbackNote(null);
                             }}
@@ -554,6 +976,31 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                         </>
                       )}
 
+                      {smsFallbackNotice && (
+                        <div className="flex flex-col gap-2 rounded-xl border border-brand/35 bg-brand/10 p-3 text-xs text-white">
+                          <div className="flex items-start gap-2">
+                            <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                            <span className="leading-relaxed">{smsFallbackNotice}</span>
+                          </div>
+                          <div className="flex flex-wrap gap-2 pl-6">
+                            <button
+                              type="button"
+                              onClick={() => switchPhoneMethod('password')}
+                              className="rounded-lg border border-brand/40 bg-brand/15 px-2.5 py-1 text-[11px] font-semibold text-brand transition-colors hover:bg-brand/25"
+                            >
+                              Use Mobile + Password
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => switchChannel('email')}
+                              className="rounded-lg border border-line bg-bg-card px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:border-brand/40"
+                            >
+                              Use Email + Mobile
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
                       {error && <ErrorBanner message={error} />}
 
                       <button
@@ -562,7 +1009,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                         className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-onBrand shadow-glow transition-all hover:bg-brand-400 active:scale-[0.99] disabled:opacity-60"
                       >
                         {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                        {mode === 'login' ? 'Log In' : 'Create Account'}
+                        {primaryButtonLabel}
                       </button>
 
                       {/* Divider */}
@@ -578,7 +1025,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                           type="button"
                           onClick={() =>
                             triggerInfoToast(
-                              'Google OAuth is not configured in this environment. Use email & password to continue.',
+                              'Google OAuth is not configured in this environment. Use email or mobile sign-in to continue.',
                             )
                           }
                           className="flex items-center justify-center gap-2 rounded-xl border border-line bg-bg-input px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:border-brand/50 hover:bg-bg-hover"
@@ -590,7 +1037,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                           type="button"
                           onClick={() =>
                             triggerInfoToast(
-                              'Passkey authentication is not configured yet. Please sign in with email & password.',
+                              'Passkey authentication is not configured yet. Please sign in with email or mobile number.',
                             )
                           }
                           className="flex items-center justify-center gap-2 rounded-xl border border-line bg-bg-input px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:border-brand/50 hover:bg-bg-hover"
@@ -643,6 +1090,175 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
         </div>
       )}
     </AnimatePresence>
+  );
+}
+
+interface PhoneFieldProps {
+  id: string;
+  label: string;
+  country: PhoneCountry;
+  onCountryChange: (c: PhoneCountry) => void;
+  digits: string;
+  onDigitsChange: (d: string) => void;
+  required?: boolean;
+  optional?: boolean;
+}
+
+function PhoneField({
+  id,
+  label,
+  country,
+  onCountryChange,
+  digits,
+  onDigitsChange,
+  required,
+  optional,
+}: PhoneFieldProps) {
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [dropdownOpen]);
+
+  const filteredCountries = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return COUNTRY_CODES;
+    return COUNTRY_CODES.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.code.toLowerCase().includes(q) ||
+        c.dialCode.includes(q),
+    );
+  }, [search]);
+
+  const validation = digits ? validatePhoneDigits(country, digits) : null;
+
+  return (
+    <div className="flex flex-col gap-1.5" ref={containerRef}>
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={id} className="text-xs font-semibold text-white">
+          {label}
+        </label>
+        {digits && (
+          <span
+            className={`tabular text-[10px] font-medium ${
+              validation?.valid ? 'text-bull' : 'text-muted'
+            }`}
+          >
+            E.164: {country.dialCode}
+            {digits}
+          </span>
+        )}
+      </div>
+
+      <div className="relative flex items-center rounded-xl border border-line bg-bg-input transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+        <button
+          type="button"
+          onClick={() => {
+            setDropdownOpen((prev) => !prev);
+            setSearch('');
+          }}
+          aria-haspopup="listbox"
+          aria-expanded={dropdownOpen}
+          aria-label={`Select country code, current ${country.name} ${country.dialCode}`}
+          className="flex shrink-0 items-center gap-1.5 border-r border-line px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-bg-hover/60 rounded-l-xl"
+        >
+          <span aria-hidden="true">{country.flag}</span>
+          <span className="tabular">{country.dialCode}</span>
+          <span className="text-[10px] text-muted">{country.code}</span>
+          <ChevronDown className={`h-3.5 w-3.5 text-muted transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} />
+        </button>
+
+        <input
+          id={id}
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel-national"
+          placeholder={country.placeholder}
+          value={digits}
+          onChange={(e) => onDigitsChange(sanitizePhoneDigits(e.target.value))}
+          required={required}
+          className="tabular w-full bg-transparent px-3 py-2.5 text-sm text-white placeholder:text-muted focus:outline-none"
+        />
+
+        {dropdownOpen && (
+          <div
+            role="listbox"
+            aria-label="Country codes"
+            className="absolute left-0 top-[calc(100%+6px)] z-30 w-64 overflow-hidden rounded-xl border border-line bg-bg-card shadow-2xl"
+          >
+            <div className="flex items-center gap-2 border-b border-line px-2.5 py-2">
+              <Search className="h-3.5 w-3.5 text-muted" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search country or +code"
+                autoFocus
+                className="w-full bg-transparent text-xs text-white placeholder:text-muted focus:outline-none"
+              />
+            </div>
+            <div className="thin-scroll max-h-48 overflow-y-auto py-1">
+              {filteredCountries.length === 0 ? (
+                <div className="px-3 py-2 text-xs text-muted">No matching country</div>
+              ) : (
+                filteredCountries.map((c) => {
+                  const selected = c.code === country.code && c.dialCode === country.dialCode;
+                  return (
+                    <button
+                      key={`${c.code}-${c.dialCode}`}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      onClick={() => {
+                        onCountryChange(c);
+                        setDropdownOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs transition-colors ${
+                        selected ? 'bg-brand/15 text-brand' : 'text-white hover:bg-bg-hover'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 truncate">
+                        <span aria-hidden="true">{c.flag}</span>
+                        <span className="truncate font-medium">{c.name}</span>
+                        <span className="text-[10px] text-muted">{c.code}</span>
+                      </span>
+                      <span className="tabular ml-2 shrink-0 font-semibold">{c.dialCode}</span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {digits ? (
+        validation && !validation.valid ? (
+          <span className="text-[11px] text-amber-400">{validation.error}</span>
+        ) : (
+          <span className="inline-flex items-center gap-1 text-[11px] text-bull">
+            <Check className="h-3 w-3" />
+            Ready ({country.dialCode} · {digits.length} digits)
+          </span>
+        )
+      ) : (
+        optional && (
+          <span className="text-[11px] text-muted">
+            Bind a mobile number now for instant alerts &amp; account recovery.
+          </span>
+        )
+      )}
+    </div>
   );
 }
 

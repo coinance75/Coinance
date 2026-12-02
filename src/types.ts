@@ -202,6 +202,7 @@ export type CurrencyDisplay = 'USDT' | 'USD' | 'INR';
 export interface UserProfile {
   id: string;
   email: string | null;
+  phone?: string | null;
   displayName: string | null;
   role: UserRole;
   kycStatus: KycStatus;
