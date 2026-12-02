@@ -33,7 +33,19 @@ const PALETTE: Record<string, string> = {
   INJ: '#00D2FF',
   TRX: '#FF060A',
   WBTC: '#E11D48',
-  XAU: '#E11D48',
+  SUI: '#4DA2FF',
+  XAU: '#D97706',
+  XAG: '#64748B',
+  WTI: '#334155',
+  BRENT: '#1E293B',
+  EUR: '#1D4ED8',
+  GBP: '#4F46E5',
+  USD: '#059669',
+  AUD: '#0D9488',
+  JPY: '#DC2626',
+  INR: '#EA580C',
+  USDT: '#26A17B',
+  USDC: '#2775CA',
 };
 
 function hashColor(base: string): string {
