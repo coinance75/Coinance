@@ -41,7 +41,7 @@ export interface AddCopyInput {
   stopLossPct: number;
 }
 
-interface FuturesContextValue {
+export interface FuturesContextValue {
   futuresBalance: number;
   availableMargin: number;
   marginMode: MarginMode;
@@ -53,6 +53,8 @@ interface FuturesContextValue {
   openPosition: (input: OpenPositionInput) => Promise<{ ok: boolean; error?: string }>;
   closePosition: (id: string, markPrice?: number, isLiquidation?: boolean) => Promise<ClosePositionResult>;
   updateTPSL: (id: string, tp: number, sl: number) => void;
+  adjustPositionLeverage: (id: string, newLeverage: number) => Promise<{ ok: boolean; error?: string }>;
+  adjustPositionMargin: (id: string, deltaMargin: number) => Promise<{ ok: boolean; error?: string }>;
   addCopy: (input: AddCopyInput) => Promise<{ ok: boolean; error?: string }>;
   removeCopy: (id: string) => Promise<void>;
   computeMetrics: (pos: FuturesPosition, markPrice: number) => PositionMetrics;
@@ -393,6 +395,107 @@ export function FuturesProvider({ children, initialBalance }: { children: ReactN
     [user],
   );
 
+  const persistPositionChange = useCallback(
+    async (
+      id: string,
+      patch: { leverage?: number; margin: number },
+      deltaMargin: number,
+    ): Promise<{ ok: boolean; error?: string }> => {
+      if (user && !id.startsWith('tmp_')) {
+        const { data: wallet, error: wErr } = await supabase
+          .from('wallets')
+          .select('id, balance, locked')
+          .eq('user_id', user.id)
+          .eq('asset', 'USDT')
+          .eq('wallet_type', 'futures')
+          .single();
+        if (wErr || !wallet) {
+          return { ok: false, error: wErr?.message ?? 'Futures wallet not found' };
+        }
+        const curBal = Number(wallet.balance);
+        const curLocked = Number(wallet.locked);
+        if (deltaMargin > curBal + 1e-6) {
+          return { ok: false, error: 'Insufficient available margin' };
+        }
+        const nextBal = Math.max(curBal - deltaMargin, 0);
+        const nextLocked = Math.max(curLocked + deltaMargin, 0);
+
+        const { error: posErr } = await supabase
+          .from('futures_positions')
+          .update(patch)
+          .eq('id', id)
+          .eq('user_id', user.id);
+        if (posErr) return { ok: false, error: posErr.message };
+
+        const { error: balErr } = await supabase
+          .from('wallets')
+          .update({ balance: nextBal, locked: nextLocked })
+          .eq('id', wallet.id);
+        if (balErr) return { ok: false, error: balErr.message };
+
+        setPositions((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+        refreshWallets();
+        return { ok: true };
+      }
+
+      setGuestAvailableMargin((prev) => Math.max(prev - deltaMargin, 0));
+      setPositions((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+      return { ok: true };
+    },
+    [user, refreshWallets],
+  );
+
+  const adjustPositionLeverage = useCallback(
+    async (id: string, newLeverage: number): Promise<{ ok: boolean; error?: string }> => {
+      if (profile?.frozen) return { ok: false, error: 'Account is frozen. Contact support.' };
+      if (!Number.isFinite(newLeverage) || newLeverage < 1 || newLeverage > 125) {
+        return { ok: false, error: 'Leverage must be between 1x and 125x' };
+      }
+      const targetLev = Math.round(newLeverage);
+      const pos = positionsRef.current.find((p) => p.id === id);
+      if (!pos) return { ok: false, error: 'Position not found' };
+      if (pos.leverage === targetLev) return { ok: true };
+
+      const newMargin = pos.size / targetLev;
+      const deltaMargin = newMargin - pos.margin;
+      if (deltaMargin > availableMargin + 1e-6) {
+        return { ok: false, error: 'Insufficient available margin to lower leverage' };
+      }
+
+      return persistPositionChange(id, { leverage: targetLev, margin: newMargin }, deltaMargin);
+    },
+    [profile?.frozen, availableMargin, persistPositionChange],
+  );
+
+  const adjustPositionMargin = useCallback(
+    async (id: string, deltaMargin: number): Promise<{ ok: boolean; error?: string }> => {
+      if (profile?.frozen) return { ok: false, error: 'Account is frozen. Contact support.' };
+      if (!Number.isFinite(deltaMargin) || deltaMargin === 0) {
+        return { ok: false, error: 'Margin adjustment must be non-zero' };
+      }
+      const pos = positionsRef.current.find((p) => p.id === id);
+      if (!pos) return { ok: false, error: 'Position not found' };
+      if (pos.marginMode !== 'isolated') {
+        return { ok: false, error: 'Margin can only be adjusted on isolated positions' };
+      }
+      if (deltaMargin > 0 && deltaMargin > availableMargin + 1e-6) {
+        return { ok: false, error: 'Insufficient available margin' };
+      }
+
+      const minMargin = Math.max(pos.size / pos.leverage, pos.size * MAINTENANCE_MARGIN_RATE * 2);
+      if (deltaMargin < 0 && pos.margin + deltaMargin < minMargin - 1e-6) {
+        return { ok: false, error: `Minimum isolated margin is ${minMargin.toFixed(2)} USDT` };
+      }
+
+      const nextMargin =
+        deltaMargin < 0 ? Math.max(pos.margin + deltaMargin, minMargin) : pos.margin + deltaMargin;
+      const actualDelta = nextMargin - pos.margin;
+
+      return persistPositionChange(id, { margin: nextMargin }, actualDelta);
+    },
+    [profile?.frozen, availableMargin, persistPositionChange],
+  );
+
   const addCopy = useCallback(
     async (input: AddCopyInput): Promise<{ ok: boolean; error?: string }> => {
       if (profile?.frozen) return { ok: false, error: 'Account is frozen. Contact support.' };
@@ -466,6 +569,8 @@ export function FuturesProvider({ children, initialBalance }: { children: ReactN
       openPosition,
       closePosition,
       updateTPSL,
+      adjustPositionLeverage,
+      adjustPositionMargin,
       addCopy,
       removeCopy,
       computeMetrics,
@@ -480,6 +585,8 @@ export function FuturesProvider({ children, initialBalance }: { children: ReactN
       openPosition,
       closePosition,
       updateTPSL,
+      adjustPositionLeverage,
+      adjustPositionMargin,
       addCopy,
       removeCopy,
       computeMetrics,

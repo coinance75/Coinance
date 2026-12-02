@@ -1,6 +1,11 @@
 export type Trend = 'up' | 'down';
 
-export type MarketCategory = 'Spot' | 'Futures' | 'Meme' | 'AI';
+export type MarketCategory =
+  | 'Crypto Major'
+  | 'Crypto Minor'
+  | 'Metals & Commodities'
+  | 'Forex'
+  | 'Futures';
 
 export interface Coin {
   symbol: string;
@@ -47,7 +52,18 @@ export type OnRampMode = 'card' | 'p2p' | 'bank';
 
 export type MarketMoverTab = 'hot' | 'gainers' | 'losers' | 'volume';
 
-export type MarketsFilter = 'Favorites' | 'Spot' | 'Futures' | 'Meme' | 'AI';
+export type MarketsFilter =
+  | 'Favorites'
+  | 'All'
+  | 'Crypto Major'
+  | 'Crypto Minor'
+  | 'Metals & Commodities'
+  | 'Forex'
+  | 'Futures'
+  /** @deprecated Legacy filter aliases kept temporarily for Stage 1 compatibility */
+  | 'Spot'
+  | 'Meme'
+  | 'AI';
 
 export type SortKey = 'volume24h' | 'changePct24h' | 'price';
 export type SortDir = 'asc' | 'desc';
@@ -98,6 +114,14 @@ export interface OrderBookLevel {
   total: number;
 }
 
+export interface MarketTrade {
+  id: string;
+  price: number;
+  amount: number;
+  side: OrderSide;
+  time: number;
+}
+
 export interface OrderBook {
   asks: OrderBookLevel[];
   bids: OrderBookLevel[];
@@ -111,6 +135,8 @@ export interface Balance {
 /* ───────────── Phase 3: Perpetual Futures & Copy Trading ───────────── */
 
 export type MarginMode = 'cross' | 'isolated';
+
+export type FuturesOrderType = 'market' | 'limit';
 
 export type PositionSide = 'long' | 'short';
 
