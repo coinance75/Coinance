@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import type { Coin, OnRampMode, Page } from '@/types';
 import { DesktopNav } from '@/components/DesktopNav';
 import { BottomNav } from '@/components/BottomNav';
@@ -94,6 +93,7 @@ function AppInner() {
   const { user, profile, signOut, isAdmin } = useAuth();
   const { getBalance } = useWallet();
 
+  const isLoggedIn = Boolean(user);
   const showingAdminConsole = adminView === 'console' && (localAdminSession || isAdmin);
   const showingAdminLogin =
     adminView === 'login' || (adminView === 'console' && !localAdminSession && !isAdmin);
@@ -140,6 +140,23 @@ function AppInner() {
     setAuthOpen(true);
   }, []);
 
+  const handleNavAuthClick = useCallback(
+    (mode?: 'login' | 'signup') => {
+      openAuth(mode ?? 'login');
+    },
+    [openAuth],
+  );
+
+  const handleCloseAuth = useCallback(() => setAuthOpen(false), []);
+  const handleOpenProfile = useCallback(() => setProfileOpen(true), []);
+  const handleCloseProfile = useCallback(() => setProfileOpen(false), []);
+  const handleOpenFees = useCallback(() => setFeeModalOpen(true), []);
+  const handleCloseFees = useCallback(() => setFeeModalOpen(false), []);
+  const handleCloseOnRamp = useCallback(() => setOnRampMode(null), []);
+  const handleSignOut = useCallback(() => {
+    void signOut();
+  }, [signOut]);
+
   const openAdminLogin = useCallback(() => {
     setOnRampMode(null);
     setFeeModalOpen(false);
@@ -153,6 +170,11 @@ function AppInner() {
     setAdminView('console');
     pushAdminUrl('/admin');
   }, []);
+
+  const handleEnterAdminFromProfile = useCallback(() => {
+    setProfileOpen(false);
+    enterSupabaseAdmin();
+  }, [enterSupabaseAdmin]);
 
   const handleLocalAdminSuccess = useCallback(() => {
     try {
@@ -200,86 +222,75 @@ function AppInner() {
         <DesktopNav
           page={page}
           onNavigate={navigate}
-          isLoggedIn={!!user}
+          isLoggedIn={isLoggedIn}
           isAdmin={isAdmin}
           displayName={profile?.displayName}
           searchQuery={marketSearch}
           feedSource={source}
           onSearchChange={setMarketSearch}
           onOpenOnRamp={setOnRampMode}
-          onOpenFees={() => setFeeModalOpen(true)}
-          onAuthClick={(mode) => openAuth(mode ?? 'login')}
-          onProfileClick={() => setProfileOpen(true)}
+          onOpenFees={handleOpenFees}
+          onAuthClick={handleNavAuthClick}
+          onProfileClick={handleOpenProfile}
           onEnterAdmin={enterSupabaseAdmin}
-          onSignOut={() => signOut()}
+          onSignOut={handleSignOut}
         />
 
-        <AnimatePresence mode="wait">
-          <motion.main
-            key={page}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2 }}
-          >
-            {page === 'home' && (
-              <HomePage
-                prices={prices}
-                onNavigate={navigate}
-                onSelectCoin={handleSelectCoin}
-                isLoggedIn={!!user}
-                onAuthClick={(mode) => openAuth(mode ?? 'login')}
-                onProfileClick={() => setProfileOpen(true)}
-                onOpenFees={() => setFeeModalOpen(true)}
-                onOpenOnRamp={setOnRampMode}
-                onAdminLoginClick={openAdminLogin}
-              />
-            )}
-            {page === 'markets' && (
-              <MarketsPage
-                prices={prices}
-                onSelectCoin={handleSelectCoin}
-                externalQuery={marketSearch}
-              />
-            )}
-            {page === 'trade' && (
-              <TradePage
-                selectedSymbol={selectedSymbol}
-                prices={prices}
-                onSelectCoin={handleSwitchSymbol}
-              />
-            )}
-            {page === 'futures' && (
-              <FuturesPage
-                selectedSymbol={selectedSymbol}
-                prices={prices}
-                onSelectCoin={handleSwitchSymbol}
-              />
-            )}
-            {page === 'assets' && <AssetsPage prices={prices} />}
-          </motion.main>
-        </AnimatePresence>
+        <main key={page} className="page-fade-in">
+          {page === 'home' && (
+            <HomePage
+              prices={prices}
+              onNavigate={navigate}
+              onSelectCoin={handleSelectCoin}
+              isLoggedIn={isLoggedIn}
+              onAuthClick={handleNavAuthClick}
+              onProfileClick={handleOpenProfile}
+              onOpenFees={handleOpenFees}
+              onOpenOnRamp={setOnRampMode}
+              onAdminLoginClick={openAdminLogin}
+            />
+          )}
+          {page === 'markets' && (
+            <MarketsPage
+              prices={prices}
+              onSelectCoin={handleSelectCoin}
+              externalQuery={marketSearch}
+            />
+          )}
+          {page === 'trade' && (
+            <TradePage
+              selectedSymbol={selectedSymbol}
+              prices={prices}
+              onSelectCoin={handleSwitchSymbol}
+            />
+          )}
+          {page === 'futures' && (
+            <FuturesPage
+              selectedSymbol={selectedSymbol}
+              prices={prices}
+              onSelectCoin={handleSwitchSymbol}
+            />
+          )}
+          {page === 'assets' && <AssetsPage prices={prices} />}
+        </main>
 
         <BottomNav
           page={page}
           onNavigate={navigate}
-          isLoggedIn={!!user}
-          onAuthClick={(mode) => openAuth(mode ?? 'login')}
-          onProfileClick={() => setProfileOpen(true)}
+          isLoggedIn={isLoggedIn}
+          onAuthClick={handleNavAuthClick}
+          onProfileClick={handleOpenProfile}
         />
 
-        <AuthModal open={authOpen} initialMode={authMode} onClose={() => setAuthOpen(false)} />
-        <FeeScheduleModal open={feeModalOpen} onClose={() => setFeeModalOpen(false)} />
-        <CardBuyModal open={onRampMode === 'card'} onClose={() => setOnRampMode(null)} prices={prices} />
-        <P2pModal open={onRampMode === 'p2p'} onClose={() => setOnRampMode(null)} prices={prices} />
-        <BankTransferModal open={onRampMode === 'bank'} onClose={() => setOnRampMode(null)} />
+        <AuthModal open={authOpen} initialMode={authMode} onClose={handleCloseAuth} />
+        <FeeScheduleModal open={feeModalOpen} onClose={handleCloseFees} />
+        <CardBuyModal open={onRampMode === 'card'} onClose={handleCloseOnRamp} prices={prices} />
+        <P2pModal open={onRampMode === 'p2p'} onClose={handleCloseOnRamp} prices={prices} />
+        <BankTransferModal open={onRampMode === 'bank'} onClose={handleCloseOnRamp} />
         <ProfileDrawer
           open={profileOpen}
-          onClose={() => setProfileOpen(false)}
-          onEnterAdmin={() => {
-            setProfileOpen(false);
-            enterSupabaseAdmin();
-          }}
+          onClose={handleCloseProfile}
+          onEnterAdmin={handleEnterAdminFromProfile}
         />
       </div>
     </FuturesProvider>
