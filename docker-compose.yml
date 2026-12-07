@@ -1,0 +1,90 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: coinance-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-coinance}
+      POSTGRES_USER: ${POSTGRES_USER:-coinance}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coinance_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-coinance} -d $${POSTGRES_DB:-coinance}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - coinance_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: coinance-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - coinance_net
+
+  coinance-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+        VITE_APK_DOWNLOAD_URL: ${VITE_APK_DOWNLOAD_URL:-}
+        VITE_APK_VERSION: ${VITE_APK_VERSION:-}
+        VITE_PLAY_STORE_URL: ${VITE_PLAY_STORE_URL:-}
+        VITE_APP_STORE_URL: ${VITE_APP_STORE_URL:-}
+    container_name: coinance-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 8080
+      STATIC_DIR: /app/dist
+      DATABASE_URL: postgres://${POSTGRES_USER:-coinance}:${POSTGRES_PASSWORD:-coinance_dev_password}@postgres:5432/${POSTGRES_DB:-coinance}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-coinance-dev-jwt-secret-change-in-production}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-coinance-dev-refresh-secret-change-in-production}
+      POLYGON_API_KEY: ${POLYGON_API_KEY:-}
+      TWELVEDATA_API_KEY: ${TWELVEDATA_API_KEY:-}
+      OANDA_API_TOKEN: ${OANDA_API_TOKEN:-}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - coinance_net
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  coinance_net:
+    driver: bridge
