@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { CheckCircle2, Smartphone, Download, Shield } from 'lucide-react';
 import type { Page, TickerPrice } from '@/types';
@@ -6,14 +7,46 @@ import { formatPct, formatPrice } from '@/utils/format';
 import { CoinIcon } from '@/components/CoinIcon';
 import { CoinanceLogo } from '@/components/CoinanceLogo';
 import Glass3DTilt from '@/components/ui/Glass3DTilt';
+import { useSymbolPrice } from '@/hooks/useMarketStore';
 
 interface CrossPlatformShowcaseProps {
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
   onNavigate: (p: Page) => void;
   onOpenDownload?: () => void;
 }
 
 const PREVIEW_SYMS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'];
+
+const PreviewTickerRow = memo(function PreviewTickerRow({
+  sym,
+  fallbackTicker,
+}: {
+  sym: string;
+  fallbackTicker?: TickerPrice;
+}) {
+  const coin = COIN_BY_SYMBOL[sym];
+  const liveTp = useSymbolPrice(sym);
+  if (!coin) return null;
+  const tp = liveTp ?? fallbackTicker;
+  const price = tp?.price ?? coin.price;
+  const pct = tp?.changePct24h ?? coin.changePct24h;
+  const up = pct >= 0;
+
+  return (
+    <div className="glass-panel glass-shimmer flex items-center justify-between rounded-xl px-2.5 py-2">
+      <div className="flex items-center gap-2">
+        <CoinIcon base={coin.base} size={22} />
+        <span className="text-xs font-semibold text-white">{coin.base}/USDT</span>
+      </div>
+      <div className="text-right">
+        <div className="tabular text-xs font-semibold text-white">${formatPrice(price)}</div>
+        <div className={`tabular text-[10px] font-semibold ${up ? 'text-bull' : 'text-bear'}`}>
+          {formatPct(pct)}
+        </div>
+      </div>
+    </div>
+  );
+});
 
 export function CrossPlatformShowcase({
   prices,
@@ -149,31 +182,9 @@ export function CrossPlatformShowcase({
               </div>
 
               <div className="preserve-3d mt-3 space-y-1.5" style={{ transform: 'translateZ(10px)' }}>
-                {PREVIEW_SYMS.map((sym) => {
-                  const coin = COIN_BY_SYMBOL[sym];
-                  const tp = prices[sym];
-                  if (!coin) return null;
-                  const price = tp?.price ?? coin.price;
-                  const pct = tp?.changePct24h ?? coin.changePct24h;
-                  const up = pct >= 0;
-                  return (
-                    <div
-                      key={sym}
-                      className="glass-panel glass-shimmer flex items-center justify-between rounded-xl px-2.5 py-2"
-                    >
-                      <div className="flex items-center gap-2">
-                        <CoinIcon base={coin.base} size={22} />
-                        <span className="text-xs font-semibold text-white">{coin.base}/USDT</span>
-                      </div>
-                      <div className="text-right">
-                        <div className="tabular text-xs font-semibold text-white">${formatPrice(price)}</div>
-                        <div className={`tabular text-[10px] font-semibold ${up ? 'text-bull' : 'text-bear'}`}>
-                          {formatPct(pct)}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                {PREVIEW_SYMS.map((sym) => (
+                  <PreviewTickerRow key={sym} sym={sym} fallbackTicker={prices?.[sym]} />
+                ))}
               </div>
             </div>
           </Glass3DTilt>

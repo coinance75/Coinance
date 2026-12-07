@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Megaphone, Sparkles, ArrowUpRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Coin, Page, TickerPrice } from '@/types';
@@ -7,9 +7,10 @@ import { formatPct, formatPrice } from '@/utils/format';
 import { CoinIcon } from '@/components/CoinIcon';
 import { Sparkline } from '@/components/Sparkline';
 import Glass3DTilt from '@/components/ui/Glass3DTilt';
+import { useSymbolPrice } from '@/hooks/useMarketStore';
 
 interface AnnouncementStripProps {
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
   onSelectCoin: (coin: Coin) => void;
   onNavigate: (p: Page) => void;
 }
@@ -29,6 +30,128 @@ const LISTING_BADGES = [
   { symbol: 'INJUSDT', tag: 'Perp Active', subtitle: 'Up to 125x Futures' },
 ];
 
+const ListingBadgeCard = memo(function ListingBadgeCard({
+  item,
+  fallbackTicker,
+  onSelectCoin,
+}: {
+  item: (typeof LISTING_BADGES)[number];
+  fallbackTicker?: TickerPrice;
+  onSelectCoin: (coin: Coin) => void;
+}) {
+  const coin = COIN_BY_SYMBOL[item.symbol];
+  const liveTp = useSymbolPrice(item.symbol);
+  if (!coin) return null;
+  const tp = liveTp ?? fallbackTicker;
+  const pct = tp?.changePct24h ?? coin.changePct24h;
+  const up = pct >= 0;
+
+  return (
+    <Glass3DTilt
+      maxTilt={6}
+      scaleOnHover={1.02}
+      glare
+      className="rounded-2xl"
+      innerClassName="rounded-2xl h-full"
+    >
+      <button
+        type="button"
+        onClick={() => onSelectCoin(coin)}
+        className="glass-panel glass-shimmer group relative flex h-full w-full items-center justify-between rounded-2xl p-3.5 text-left transition-all hover:border-brand/50 active:scale-[0.99]"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-6 -top-6 h-16 w-16 rounded-full bg-brand/15 opacity-0 blur-xl transition-opacity group-hover:opacity-100"
+        />
+        <div className="relative min-w-0">
+          <span className="inline-flex items-center gap-1 rounded-full border border-brand/25 bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand">
+            <Sparkles className="h-2.5 w-2.5" /> {item.tag}
+          </span>
+          <div className="font-display mt-1.5 truncate text-sm font-bold text-white">
+            {coin.base}
+            <span className="font-sans text-xs font-normal text-muted">/USDT</span>
+          </div>
+          <div className="truncate text-[11px] text-muted">{item.subtitle}</div>
+        </div>
+        <div className="relative flex flex-col items-end gap-1.5 pl-2">
+          <CoinIcon base={coin.base} size={32} />
+          <span
+            className={`tabular rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
+              up ? 'bg-bull/15 text-bull' : 'bg-bear/15 text-bear'
+            }`}
+          >
+            {formatPct(pct)}
+          </span>
+        </div>
+      </button>
+    </Glass3DTilt>
+  );
+});
+
+const FeaturedSpotlightCard = memo(function FeaturedSpotlightCard({
+  symbol,
+  fallbackTicker,
+  onSelectCoin,
+}: {
+  symbol: string;
+  fallbackTicker?: TickerPrice;
+  onSelectCoin: (coin: Coin) => void;
+}) {
+  const baseCoin = COIN_BY_SYMBOL[symbol];
+  const liveTp = useSymbolPrice(symbol);
+  const tp = liveTp ?? fallbackTicker;
+  const price = tp?.price ?? baseCoin?.price ?? 0;
+  const changePct24h = tp?.changePct24h ?? baseCoin?.changePct24h ?? 0;
+  const spark = useMemo(
+    () => (baseCoin ? buildSparkline(baseCoin.sparkSeed, price) : []),
+    [baseCoin, price],
+  );
+
+  if (!baseCoin) return null;
+  const up = changePct24h >= 0;
+
+  return (
+    <Glass3DTilt
+      maxTilt={6}
+      scaleOnHover={1.02}
+      glare
+      className="rounded-2xl"
+      innerClassName="rounded-2xl h-full"
+    >
+      <button
+        type="button"
+        onClick={() => onSelectCoin({ ...baseCoin, price, changePct24h })}
+        className="glass-panel-elevated glass-shimmer group relative flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left transition-all hover:border-brand/50 active:scale-[0.99]"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/35 to-transparent opacity-0 transition-opacity group-hover:opacity-100"
+        />
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <CoinIcon base={baseCoin.base} size={28} />
+            <span className="font-display truncate text-xs font-bold text-white">
+              {baseCoin.base}
+              <span className="font-sans font-normal text-muted">/USDT</span>
+            </span>
+          </div>
+          <Sparkline data={spark} width={64} height={26} />
+        </div>
+        <div className="mt-3 flex items-baseline justify-between gap-2">
+          <span className="tabular text-base font-bold text-white">${formatPrice(price)}</span>
+          <span
+            className={`tabular rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
+              up ? 'bg-bull/15 text-bull' : 'bg-bear/15 text-bear'
+            }`}
+          >
+            {formatPct(changePct24h)}
+          </span>
+        </div>
+      </button>
+    </Glass3DTilt>
+  );
+});
+
 export function AnnouncementStrip({ prices, onSelectCoin, onNavigate }: AnnouncementStripProps) {
   const [idx, setIdx] = useState(0);
 
@@ -39,75 +162,18 @@ export function AnnouncementStrip({ prices, onSelectCoin, onNavigate }: Announce
     return () => clearInterval(t);
   }, []);
 
-  const spotlightCoins = useMemo(
-    () =>
-      FEATURED_SYMBOLS.map((sym) => {
-        const c = COIN_BY_SYMBOL[sym];
-        if (!c) return null;
-        const tp = prices[sym];
-        return tp
-          ? {
-              ...c,
-              price: tp.price,
-              changePct24h: tp.changePct24h,
-            }
-          : c;
-      }).filter((c): c is Coin => c !== null),
-    [prices],
-  );
-
   return (
     <div className="space-y-4">
       {/* Listing / Promo Spotlight Tiles */}
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3">
-        {LISTING_BADGES.map((item) => {
-          const coin = COIN_BY_SYMBOL[item.symbol];
-          if (!coin) return null;
-          const tp = prices[item.symbol];
-          const pct = tp?.changePct24h ?? coin.changePct24h;
-          const up = pct >= 0;
-          return (
-            <Glass3DTilt
-              key={item.symbol}
-              maxTilt={6}
-              scaleOnHover={1.02}
-              glare
-              className="rounded-2xl"
-              innerClassName="rounded-2xl h-full"
-            >
-              <button
-                type="button"
-                onClick={() => onSelectCoin(coin)}
-                className="glass-panel glass-shimmer group relative flex h-full w-full items-center justify-between rounded-2xl p-3.5 text-left transition-all hover:border-brand/50 active:scale-[0.99]"
-              >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-6 -top-6 h-16 w-16 rounded-full bg-brand/15 opacity-0 blur-xl transition-opacity group-hover:opacity-100"
-                />
-                <div className="relative min-w-0">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-brand/25 bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand">
-                    <Sparkles className="h-2.5 w-2.5" /> {item.tag}
-                  </span>
-                  <div className="font-display mt-1.5 truncate text-sm font-bold text-white">
-                    {coin.base}
-                    <span className="font-sans text-xs font-normal text-muted">/USDT</span>
-                  </div>
-                  <div className="truncate text-[11px] text-muted">{item.subtitle}</div>
-                </div>
-                <div className="relative flex flex-col items-end gap-1.5 pl-2">
-                  <CoinIcon base={coin.base} size={32} />
-                  <span
-                    className={`tabular rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
-                      up ? 'bg-bull/15 text-bull' : 'bg-bear/15 text-bear'
-                    }`}
-                  >
-                    {formatPct(pct)}
-                  </span>
-                </div>
-              </button>
-            </Glass3DTilt>
-          );
-        })}
+        {LISTING_BADGES.map((item) => (
+          <ListingBadgeCard
+            key={item.symbol}
+            item={item}
+            fallbackTicker={prices?.[item.symbol]}
+            onSelectCoin={onSelectCoin}
+          />
+        ))}
       </div>
 
       {/* Announcement Bar */}
@@ -143,53 +209,14 @@ export function AnnouncementStrip({ prices, onSelectCoin, onNavigate }: Announce
 
       {/* 4 Featured Live Sparkline Cards */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-3">
-        {spotlightCoins.map((coin) => {
-          const up = coin.changePct24h >= 0;
-          const spark = buildSparkline(coin.sparkSeed, coin.price);
-          return (
-            <Glass3DTilt
-              key={coin.symbol}
-              maxTilt={6}
-              scaleOnHover={1.02}
-              glare
-              className="rounded-2xl"
-              innerClassName="rounded-2xl h-full"
-            >
-              <button
-                type="button"
-                onClick={() => onSelectCoin(coin)}
-                className="glass-panel-elevated glass-shimmer group relative flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left transition-all hover:border-brand/50 active:scale-[0.99]"
-              >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/35 to-transparent opacity-0 transition-opacity group-hover:opacity-100"
-                />
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <CoinIcon base={coin.base} size={28} />
-                    <span className="font-display truncate text-xs font-bold text-white">
-                      {coin.base}
-                      <span className="font-sans font-normal text-muted">/USDT</span>
-                    </span>
-                  </div>
-                  <Sparkline data={spark} width={64} height={26} />
-                </div>
-                <div className="mt-3 flex items-baseline justify-between gap-2">
-                  <span className="tabular text-base font-bold text-white">
-                    ${formatPrice(coin.price)}
-                  </span>
-                  <span
-                    className={`tabular rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
-                      up ? 'bg-bull/15 text-bull' : 'bg-bear/15 text-bear'
-                    }`}
-                  >
-                    {formatPct(coin.changePct24h)}
-                  </span>
-                </div>
-              </button>
-            </Glass3DTilt>
-          );
-        })}
+        {FEATURED_SYMBOLS.map((sym) => (
+          <FeaturedSpotlightCard
+            key={sym}
+            symbol={sym}
+            fallbackTicker={prices?.[sym]}
+            onSelectCoin={onSelectCoin}
+          />
+        ))}
       </div>
     </div>
   );

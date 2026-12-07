@@ -12,6 +12,11 @@ import { useWallet } from '@/context/WalletContext';
 import { formatPrice, quotePrefix } from '@/utils/format';
 import { MarginModeModal } from '@/components/futures/MarginModeModal';
 import { LeverageSlider } from '@/components/futures/LeverageSlider';
+import {
+  useActiveTopOfBook,
+  useMarketPricesMap,
+  useSymbolPrice,
+} from '@/hooks/useMarketStore';
 
 export interface PendingFuturesLimitOrder {
   id: string;
@@ -30,7 +35,7 @@ export interface PendingFuturesLimitOrder {
 
 interface FuturesOrderPanelProps {
   coin: Coin;
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
   bestBid?: number;
   bestAsk?: number;
   selectedPrice?: { price: number; nonce: number } | null;
@@ -41,6 +46,71 @@ interface FuturesOrderPanelProps {
 
 const PCT_BUTTONS = [25, 50, 75, 100];
 const MAINTENANCE_MARGIN_RATE = 0.005;
+
+function PendingLimitExecutor({
+  orders,
+  prices,
+  executingLimitIdsRef,
+  pendingTpSlRef,
+  onRemoveOrder,
+  openPosition,
+}: {
+  orders: PendingFuturesLimitOrder[];
+  prices?: Record<string, TickerPrice>;
+  executingLimitIdsRef: React.MutableRefObject<Set<string>>;
+  pendingTpSlRef: React.MutableRefObject<
+    Array<{ symbol: string; side: PositionSide; tp: number; sl: number; ts: number }>
+  >;
+  onRemoveOrder: (id: string) => void;
+  openPosition: ReturnType<typeof useFutures>['openPosition'];
+}) {
+  const marketPrices = useMarketPricesMap();
+
+  useEffect(() => {
+    for (const order of orders) {
+      if (executingLimitIdsRef.current.has(order.id)) continue;
+      const symPrice =
+        marketPrices.get(order.symbol)?.price ?? prices?.[order.symbol]?.price;
+      if (!symPrice || symPrice <= 0) continue;
+      const crossed =
+        order.side === 'long' ? symPrice <= order.limitPrice : symPrice >= order.limitPrice;
+      if (!crossed) continue;
+
+      executingLimitIdsRef.current.add(order.id);
+      onRemoveOrder(order.id);
+      if (order.tp > 0 || order.sl > 0) {
+        pendingTpSlRef.current.push({
+          symbol: order.symbol,
+          side: order.side,
+          tp: order.tp,
+          sl: order.sl,
+          ts: Date.now(),
+        });
+      }
+      void openPosition({
+        symbol: order.symbol,
+        base: order.base,
+        side: order.side,
+        marginMode: order.marginMode,
+        leverage: order.leverage,
+        margin: order.margin,
+        entryPrice: order.limitPrice,
+      }).finally(() => {
+        executingLimitIdsRef.current.delete(order.id);
+      });
+    }
+  }, [
+    orders,
+    marketPrices,
+    prices,
+    executingLimitIdsRef,
+    pendingTpSlRef,
+    onRemoveOrder,
+    openPosition,
+  ]);
+
+  return null;
+}
 
 export const FuturesOrderPanel = memo(function FuturesOrderPanel({
   coin,
@@ -85,10 +155,23 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
   const executingLimitIdsRef = useRef<Set<string>>(new Set());
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const tp = prices[coin.symbol];
-  const livePrice = tp?.price ?? coin.price;
-  const bidPrice = bestBid && bestBid > 0 ? bestBid : livePrice * 0.9998;
-  const askPrice = bestAsk && bestAsk > 0 ? bestAsk : livePrice * 1.0002;
+  const ticker = useSymbolPrice(coin.symbol);
+  const topOfBook = useActiveTopOfBook(coin.symbol);
+  const tp = ticker ?? prices?.[coin.symbol];
+  const livePrice =
+    topOfBook.price > 0 ? topOfBook.price : (tp?.price ?? coin.price);
+  const bidPrice =
+    bestBid && bestBid > 0
+      ? bestBid
+      : topOfBook.bestBid > 0
+        ? topOfBook.bestBid
+        : livePrice * 0.9998;
+  const askPrice =
+    bestAsk && bestAsk > 0
+      ? bestAsk
+      : topOfBook.bestAsk > 0
+        ? topOfBook.bestAsk
+        : livePrice * 1.0002;
   const prefix = quotePrefix(coin.quote);
 
   const showToast = useCallback((kind: 'ok' | 'err', msg: string) => {
@@ -140,41 +223,9 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
     pendingTpSlRef.current = remaining;
   }, [positions, updateTPSL]);
 
-  // Fallback auto-execution if FuturesOrderPanel is mounted standalone without FuturesPage queue
-  useEffect(() => {
-    if (isExternalQueue || internalPendingOrders.length === 0) return;
-    for (const order of internalPendingOrders) {
-      if (executingLimitIdsRef.current.has(order.id)) continue;
-      const symPrice = prices[order.symbol]?.price;
-      if (!symPrice || symPrice <= 0) continue;
-      const crossed =
-        order.side === 'long' ? symPrice <= order.limitPrice : symPrice >= order.limitPrice;
-      if (!crossed) continue;
-
-      executingLimitIdsRef.current.add(order.id);
-      setInternalPendingOrders((prev) => prev.filter((o) => o.id !== order.id));
-      if (order.tp > 0 || order.sl > 0) {
-        pendingTpSlRef.current.push({
-          symbol: order.symbol,
-          side: order.side,
-          tp: order.tp,
-          sl: order.sl,
-          ts: Date.now(),
-        });
-      }
-      void openPosition({
-        symbol: order.symbol,
-        base: order.base,
-        side: order.side,
-        marginMode: order.marginMode,
-        leverage: order.leverage,
-        margin: order.margin,
-        entryPrice: order.limitPrice,
-      }).finally(() => {
-        executingLimitIdsRef.current.delete(order.id);
-      });
-    }
-  }, [isExternalQueue, internalPendingOrders, prices, openPosition]);
+  const handleRemoveInternalOrder = useCallback((id: string) => {
+    setInternalPendingOrders((prev) => prev.filter((o) => o.id !== id));
+  }, []);
 
   const parsedLimitPrice = parseFloat(limitPriceInput) || 0;
   const orderPrice = orderType === 'limit' ? parsedLimitPrice : livePrice;
@@ -650,6 +701,17 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
         onClose={() => setMarginOpen(false)}
         onSelect={setMarginMode}
       />
+
+      {!isExternalQueue && internalPendingOrders.length > 0 && (
+        <PendingLimitExecutor
+          orders={internalPendingOrders}
+          prices={prices}
+          executingLimitIdsRef={executingLimitIdsRef}
+          pendingTpSlRef={pendingTpSlRef}
+          onRemoveOrder={handleRemoveInternalOrder}
+          openPosition={openPosition}
+        />
+      )}
 
       {toast && (
         <div

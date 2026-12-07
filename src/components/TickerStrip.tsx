@@ -3,22 +3,27 @@ import { TrendingUp, TrendingDown } from 'lucide-react';
 import type { TickerPrice } from '@/types';
 import { COIN_BY_SYMBOL } from '@/data/coins';
 import { formatPct, formatPrice, quotePrefix } from '@/utils/format';
+import { useSymbolPrice } from '@/hooks/useMarketStore';
 
 interface TickerStripProps {
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
   symbols: string[];
 }
 
-const TickerItem = memo(function TickerItem({
+const TickerPill = memo(function TickerPill({
   symbol,
-  price,
-  changePct24h,
+  fallbackTicker,
 }: {
   symbol: string;
-  price: number;
-  changePct24h: number;
+  fallbackTicker?: TickerPrice;
 }) {
+  const liveTp = useSymbolPrice(symbol);
+  const tp = liveTp ?? fallbackTicker;
   const coin = COIN_BY_SYMBOL[symbol];
+  if (!tp && !coin) return null;
+
+  const price = tp?.price ?? coin?.price ?? 0;
+  const changePct24h = tp?.changePct24h ?? coin?.changePct24h ?? 0;
   const quote = coin?.quote ?? 'USDT';
   const up = changePct24h >= 0;
 
@@ -43,31 +48,21 @@ const TickerItem = memo(function TickerItem({
 });
 
 export const TickerStrip = memo(function TickerStrip({ prices, symbols }: TickerStripProps) {
-  const items = useMemo(
-    () => symbols.map((s) => prices[s]).filter((tp): tp is TickerPrice => Boolean(tp)),
-    [prices, symbols],
+  const validSymbols = useMemo(
+    () => symbols.filter((s) => Boolean(COIN_BY_SYMBOL[s] || prices?.[s])),
+    [symbols, prices],
   );
 
-  if (items.length === 0) return null;
+  if (validSymbols.length === 0) return null;
 
   return (
     <div className="relative overflow-hidden bg-bg-card">
       <div className="okx-ticker-track flex w-max">
-        {items.map((tp) => (
-          <TickerItem
-            key={`a-${tp.symbol}`}
-            symbol={tp.symbol}
-            price={tp.price}
-            changePct24h={tp.changePct24h}
-          />
+        {validSymbols.map((sym) => (
+          <TickerPill key={`a-${sym}`} symbol={sym} fallbackTicker={prices?.[sym]} />
         ))}
-        {items.map((tp) => (
-          <TickerItem
-            key={`b-${tp.symbol}`}
-            symbol={tp.symbol}
-            price={tp.price}
-            changePct24h={tp.changePct24h}
-          />
+        {validSymbols.map((sym) => (
+          <TickerPill key={`b-${sym}`} symbol={sym} fallbackTicker={prices?.[sym]} />
         ))}
       </div>
     </div>

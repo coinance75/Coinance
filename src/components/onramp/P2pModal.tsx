@@ -15,11 +15,13 @@ import { useAuth } from '@/context/AuthContext';
 import { useWallet } from '@/context/WalletContext';
 import { CoinIcon } from '@/components/CoinIcon';
 import { formatPrice, quotePrefix } from '@/utils/format';
+import { useSymbolPrice } from '@/hooks/useMarketStore';
+import { marketStore } from '@/realtime/marketStore';
 
 interface P2pModalProps {
   open: boolean;
   onClose: () => void;
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
 }
 
 type P2pSide = 'buy' | 'sell';
@@ -163,11 +165,20 @@ export const P2pModal = memo(function P2pModal({ open, onClose, prices }: P2pMod
     return () => clearInterval(t);
   }, [activeOffer, open]);
 
+  const quoteSymbol = open && crypto !== 'USDT' ? `${crypto}USDT` : '';
+  const liveTicker = useSymbolPrice(quoteSymbol);
+
   const cryptoUsd = useMemo(() => {
     if (crypto === 'USDT') return 1;
     const sym = `${crypto}USDT`;
-    return prices[sym]?.price ?? COIN_BY_SYMBOL[sym]?.price ?? 1;
-  }, [crypto, prices]);
+    return (
+      liveTicker?.price ??
+      marketStore.getSymbolPrice(sym)?.price ??
+      prices?.[sym]?.price ??
+      COIN_BY_SYMBOL[sym]?.price ??
+      1
+    );
+  }, [crypto, liveTicker, prices]);
 
   const fiatSymbol = quotePrefix(fiat);
   const fiatRate = FIAT_RATE[fiat];
