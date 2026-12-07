@@ -29,6 +29,8 @@ import type { OnRampMode, Page } from '@/types';
 import { useTheme } from '@/context/ThemeContext';
 import { CoinanceLogo } from '@/components/CoinanceLogo';
 import { QrMatrixSvg } from '@/components/DownloadAppModal';
+import { StreamStatusBadge } from '@/components/StreamStatusBadge';
+import { useStreamTelemetry } from '@/hooks/useMarketStore';
 
 interface DesktopNavProps {
   page: Page;
@@ -37,6 +39,7 @@ interface DesktopNavProps {
   isAdmin?: boolean;
   displayName?: string | null;
   searchQuery?: string;
+  /** @deprecated Telemetry is read directly via StreamStatusBadge / marketStore. */
   feedSource?: 'binance' | 'simulated';
   onSearchChange?: (q: string) => void;
   onOpenOnRamp?: (mode: OnRampMode) => void;
@@ -62,7 +65,7 @@ export function DesktopNav({
   isAdmin,
   displayName,
   searchQuery = '',
-  feedSource = 'binance',
+  feedSource,
   onSearchChange,
   onOpenOnRamp,
   onOpenFees,
@@ -407,6 +410,10 @@ export function DesktopNav({
             )}
           </div>
 
+          {/* Stream Telemetry Badge (full on lg+, compact on md) */}
+          <StreamStatusBadge className="hidden lg:inline-flex" />
+          <StreamStatusBadge compact className="inline-flex lg:hidden" />
+
           {/* Theme toggle (Light / Dark) */}
           <button
             type="button"
@@ -621,17 +628,7 @@ export function DesktopNav({
                   </button>
                 </div>
                 <div className="space-y-2.5 text-xs text-muted">
-                  <div className="rounded-xl border border-line/60 bg-bg-elevate/70 p-2.5">
-                    <div className="flex items-center justify-between font-medium text-white">
-                      <span>Market Feed</span>
-                      <span className={feedSource === 'binance' ? 'text-bull' : 'text-brand'}>
-                        {feedSource === 'binance' ? 'Binance WS' : 'Simulated'}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 text-[11px]">
-                      Real-time prices &amp; klines synced across terminals.
-                    </div>
-                  </div>
+                  <NotificationFeedCard legacyFeedSource={feedSource} />
                   {isLoggedIn ? (
                     <button
                       type="button"
@@ -758,5 +755,39 @@ function NavUnderline() {
       className="absolute inset-x-2 -bottom-[1px] h-0.5 rounded-full bg-brand"
       transition={{ type: 'spring', stiffness: 400, damping: 30 }}
     />
+  );
+}
+
+function NotificationFeedCard({
+  legacyFeedSource,
+}: {
+  legacyFeedSource?: 'binance' | 'simulated';
+}) {
+  const telemetry = useStreamTelemetry();
+  const isLive =
+    legacyFeedSource !== undefined
+      ? legacyFeedSource === 'binance'
+      : telemetry.sourceMode !== 'worker-sim';
+  const label =
+    legacyFeedSource !== undefined
+      ? legacyFeedSource === 'binance'
+        ? 'Binance WS'
+        : 'Simulated'
+      : telemetry.sourceMode === 'ws-live'
+        ? 'Live WS'
+        : telemetry.sourceMode === 'hybrid'
+          ? 'Hybrid WS'
+          : 'Worker Sim';
+
+  return (
+    <div className="rounded-xl border border-line/60 bg-bg-elevate/70 p-2.5">
+      <div className="flex items-center justify-between font-medium text-white">
+        <span>Market Feed</span>
+        <span className={isLive ? 'text-bull' : 'text-brand'}>{label}</span>
+      </div>
+      <div className="mt-0.5 text-[11px]">
+        Real-time prices &amp; klines synced across terminals.
+      </div>
+    </div>
   );
 }

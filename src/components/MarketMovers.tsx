@@ -5,9 +5,11 @@ import { COINS, COIN_BY_SYMBOL, FUTURES_SYMBOLS, buildSparkline } from '@/data/c
 import { formatCompact, formatPct, formatPrice, hotScore, quotePrefix } from '@/utils/format';
 import { Sparkline } from '@/components/Sparkline';
 import { CoinIcon } from '@/components/CoinIcon';
+import { useMarketPricesMap, useSymbolPrice } from '@/hooks/useMarketStore';
+import { marketStore } from '@/realtime/marketStore';
 
 interface MarketMoversProps {
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
   onSelect?: (coin: Coin) => void;
 }
 
@@ -61,11 +63,12 @@ function matchesGroup(coin: Coin, group: CategoryGroup): boolean {
 function moversFor(
   tab: MarketMoverTab,
   group: CategoryGroup,
-  prices: Record<string, TickerPrice>,
+  pricesMap: Map<string, TickerPrice>,
+  prices?: Record<string, TickerPrice>,
 ): Coin[] {
-  const enriched = COINS.filter((c) => matchesGroup(c, group)).map((c) => {
-    const tp = prices[c.symbol];
-    return tp
+  const scored = COINS.filter((c) => matchesGroup(c, group)).map((c) => {
+    const tp = pricesMap.get(c.symbol) ?? prices?.[c.symbol];
+    const enriched: Coin = tp
       ? {
           ...c,
           price: tp.price,
@@ -75,18 +78,25 @@ function moversFor(
           volume24h: tp.volume24h ?? c.volume24h,
         }
       : c;
+    return { baseCoin: c, enriched };
   });
 
   switch (tab) {
     case 'hot':
-      return [...enriched].sort((a, b) => hotScore(b) - hotScore(a)).slice(0, 8);
+      scored.sort((a, b) => hotScore(b.enriched) - hotScore(a.enriched));
+      break;
     case 'gainers':
-      return [...enriched].sort((a, b) => b.changePct24h - a.changePct24h).slice(0, 8);
+      scored.sort((a, b) => b.enriched.changePct24h - a.enriched.changePct24h);
+      break;
     case 'losers':
-      return [...enriched].sort((a, b) => a.changePct24h - b.changePct24h).slice(0, 8);
+      scored.sort((a, b) => a.enriched.changePct24h - b.enriched.changePct24h);
+      break;
     case 'volume':
-      return [...enriched].sort((a, b) => b.volume24h - a.volume24h).slice(0, 8);
+      scored.sort((a, b) => b.enriched.volume24h - a.enriched.volume24h);
+      break;
   }
+
+  return scored.slice(0, 8).map((entry) => entry.baseCoin);
 }
 
 interface MoverRowItemProps {
@@ -94,12 +104,13 @@ interface MoverRowItemProps {
   base: string;
   quote: string;
   category: MarketCategory;
-  price: number;
-  changePct24h: number;
-  high24h: number;
-  low24h: number;
-  volume24h: number;
+  defaultPrice: number;
+  defaultChangePct24h: number;
+  defaultHigh24h: number;
+  defaultLow24h: number;
+  defaultVolume24h: number;
   sparkSeed: number;
+  fallbackTicker?: TickerPrice;
   onSelectSymbol?: (symbol: string) => void;
 }
 
@@ -108,14 +119,23 @@ const MoverRowItem = memo(function MoverRowItem({
   base,
   quote,
   category,
-  price,
-  changePct24h,
-  high24h,
-  low24h,
-  volume24h,
+  defaultPrice,
+  defaultChangePct24h,
+  defaultHigh24h,
+  defaultLow24h,
+  defaultVolume24h,
   sparkSeed,
+  fallbackTicker,
   onSelectSymbol,
 }: MoverRowItemProps) {
+  const live = useSymbolPrice(symbol);
+  const ticker = live ?? fallbackTicker;
+  const price = ticker?.price ?? defaultPrice;
+  const changePct24h = ticker?.changePct24h ?? defaultChangePct24h;
+  const high24h = ticker?.high24h ?? defaultHigh24h;
+  const low24h = ticker?.low24h ?? defaultLow24h;
+  const volume24h = ticker?.volume24h ?? defaultVolume24h;
+
   const up = changePct24h >= 0;
   const prefix = quotePrefix(quote);
   const badge = CATEGORY_BADGE[category];
@@ -198,14 +218,18 @@ const MoverRowItem = memo(function MoverRowItem({
 export const MarketMovers = memo(function MarketMovers({ prices, onSelect }: MarketMoversProps) {
   const [tab, setTab] = useState<MarketMoverTab>('hot');
   const [group, setGroup] = useState<CategoryGroup>('All');
-  const rows = useMemo(() => moversFor(tab, group, prices), [tab, group, prices]);
+  const pricesMap = useMarketPricesMap();
+  const rows = useMemo(
+    () => moversFor(tab, group, pricesMap, prices),
+    [tab, group, pricesMap, prices],
+  );
 
   const handleSelectSymbol = useCallback(
     (symbol: string) => {
       if (!onSelect) return;
       const baseCoin = COIN_BY_SYMBOL[symbol];
       if (!baseCoin) return;
-      const tp = prices[symbol];
+      const tp = marketStore.getSymbolPrice(symbol) ?? prices?.[symbol];
       onSelect(
         tp
           ? {
@@ -303,12 +327,13 @@ export const MarketMovers = memo(function MarketMovers({ prices, onSelect }: Mar
             base={coin.base}
             quote={coin.quote}
             category={coin.category}
-            price={coin.price}
-            changePct24h={coin.changePct24h}
-            high24h={coin.high24h}
-            low24h={coin.low24h}
-            volume24h={coin.volume24h}
+            defaultPrice={coin.price}
+            defaultChangePct24h={coin.changePct24h}
+            defaultHigh24h={coin.high24h}
+            defaultLow24h={coin.low24h}
+            defaultVolume24h={coin.volume24h}
             sparkSeed={coin.sparkSeed}
+            fallbackTicker={prices?.[coin.symbol]}
             onSelectSymbol={onSelect ? handleSelectSymbol : undefined}
           />
         ))}

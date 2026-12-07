@@ -10,9 +10,10 @@ import { AnnouncementStrip } from '@/components/home/AnnouncementStrip';
 import { CrossPlatformShowcase } from '@/components/home/CrossPlatformShowcase';
 import { PortalFooterAndTrust } from '@/components/home/PortalFooterAndTrust';
 import { CoinanceLogo } from '@/components/CoinanceLogo';
+import { StreamStatusBadge } from '@/components/StreamStatusBadge';
 
 interface HomePageProps {
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
   onNavigate: (p: Page) => void;
   onSelectCoin: (coin: Coin) => void;
   isLoggedIn?: boolean;
@@ -46,7 +47,6 @@ const ONRAMP_CARDS = [
 ];
 
 export const HomePage = memo(function HomePage({
-  prices,
   onNavigate,
   onSelectCoin,
   isLoggedIn = false,
@@ -93,7 +93,8 @@ export const HomePage = memo(function HomePage({
         >
           <CoinanceLogo size="md" markClassName="shadow-glow" />
         </button>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <StreamStatusBadge compact />
           <button
             type="button"
             onClick={toggleTheme}
@@ -149,16 +150,15 @@ export const HomePage = memo(function HomePage({
         })}
       </div>
 
-      <AnnouncementStrip prices={prices} onSelectCoin={onSelectCoin} onNavigate={onNavigate} />
+      <AnnouncementStrip onSelectCoin={onSelectCoin} onNavigate={onNavigate} />
 
       <div className="okx-panel-elevated overflow-hidden rounded-2xl">
-        <TickerStrip prices={prices} symbols={TICKER_SYMBOLS} />
+        <TickerStrip symbols={TICKER_SYMBOLS} />
       </div>
 
-      <MarketMovers prices={prices} onSelect={onSelectCoin} />
+      <MarketMovers onSelect={onSelectCoin} />
 
       <CrossPlatformShowcase
-        prices={prices}
         onNavigate={onNavigate}
         onOpenDownload={onOpenDownload}
       />
