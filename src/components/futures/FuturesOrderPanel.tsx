@@ -1,5 +1,14 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, AlertCircle, Settings2, Wallet, X, Clock } from 'lucide-react';
+import {
+  Check,
+  AlertCircle,
+  Settings2,
+  Wallet,
+  X,
+  Clock,
+  ShieldAlert,
+  Info,
+} from 'lucide-react';
 import type {
   Coin,
   FuturesOrderType,
@@ -9,7 +18,13 @@ import type {
 } from '@/types';
 import { useFutures } from '@/context/FuturesContext';
 import { useWallet } from '@/context/WalletContext';
-import { formatPrice, quotePrefix } from '@/utils/format';
+import { useTheme } from '@/context/ThemeContext';
+import {
+  computeIndexPrice,
+  formatFundingCountdown,
+  formatPrice,
+  quotePrefix,
+} from '@/utils/format';
 import { MarginModeModal } from '@/components/futures/MarginModeModal';
 import { LeverageSlider } from '@/components/futures/LeverageSlider';
 import {
@@ -46,6 +61,16 @@ interface FuturesOrderPanelProps {
 
 const PCT_BUTTONS = [25, 50, 75, 100];
 const MAINTENANCE_MARGIN_RATE = 0.005;
+const PRO_ORDER_TYPES: { id: FuturesOrderType; label: string }[] = [
+  { id: 'market', label: 'Market' },
+  { id: 'limit', label: 'Limit' },
+  { id: 'stop', label: 'Stop' },
+  { id: 'trigger', label: 'Trigger' },
+];
+const SIMPLE_ORDER_TYPES: { id: FuturesOrderType; label: string }[] = [
+  { id: 'market', label: 'Market' },
+  { id: 'limit', label: 'Limit' },
+];
 
 function PendingLimitExecutor({
   orders,
@@ -129,24 +154,33 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
     setLeverage,
     availableMargin,
     positions,
+    futuresOrders,
     openPosition,
+    placeFuturesOrder,
+    cancelFuturesOrder,
     updateTPSL,
   } = useFutures();
   const { settings } = useWallet();
+  const { workspaceMode } = useTheme();
+  const isSimpleMode = workspaceMode === 'simple';
 
   const [marginOpen, setMarginOpen] = useState(false);
   const [orderType, setOrderType] = useState<FuturesOrderType>('market');
   const [previewSide, setPreviewSide] = useState<PositionSide>('long');
   const [limitPriceInput, setLimitPriceInput] = useState<string>('');
+  const [triggerPriceInput, setTriggerPriceInput] = useState<string>('');
+  const [execAtMarketOnTrigger, setExecAtMarketOnTrigger] = useState<boolean>(true);
+  const [reduceOnly, setReduceOnly] = useState<boolean>(false);
   const [marginInput, setMarginInput] = useState<string>('');
   const [tpInput, setTpInput] = useState<string>('');
   const [slInput, setSlInput] = useState<string>('');
   const [sliderPct, setSliderPct] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const [internalPendingOrders, setInternalPendingOrders] = useState<PendingFuturesLimitOrder[]>([]);
-  const pendingOrders = externalPendingOrders ?? internalPendingOrders;
+  const legacyPendingOrders = externalPendingOrders ?? internalPendingOrders;
   const isExternalQueue = Boolean(onQueueLimitOrder);
 
   const pendingTpSlRef = useRef<
@@ -160,6 +194,10 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
   const tp = ticker ?? prices?.[coin.symbol];
   const livePrice =
     topOfBook.price > 0 ? topOfBook.price : (tp?.price ?? coin.price);
+  const indexPrice = useMemo(
+    () => computeIndexPrice(coin.symbol, livePrice),
+    [coin.symbol, livePrice],
+  );
   const bidPrice =
     bestBid && bestBid > 0
       ? bestBid
@@ -173,6 +211,30 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
         ? topOfBook.bestAsk
         : livePrice * 1.0002;
   const prefix = quotePrefix(coin.quote);
+  const maxLeverage = Math.max(1, Math.min(125, coin.maxLeverage || 125));
+  const effectiveLeverage = Math.min(leverage, maxLeverage);
+  const fundingRate = coin.fundingRate ?? 0.0001;
+
+  // Live 1s countdown clock for 8h funding settlement
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Clamp context leverage whenever switching to a lower-maxLeverage instrument
+  useEffect(() => {
+    if (leverage > maxLeverage) {
+      setLeverage(maxLeverage);
+    }
+  }, [coin.symbol, maxLeverage, leverage, setLeverage]);
+
+  // Keep orderType within Simple mode options when workspaceMode === 'simple'
+  useEffect(() => {
+    if (isSimpleMode && (orderType === 'stop' || orderType === 'trigger')) {
+      setOrderType('market');
+      setReduceOnly(false);
+    }
+  }, [isSimpleMode, orderType]);
 
   const showToast = useCallback((kind: 'ok' | 'err', msg: string) => {
     setToast({ kind, msg });
@@ -186,9 +248,11 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
     };
   }, []);
 
-  // Reset price input when switching symbols
+  // Reset price inputs when switching symbols
   useEffect(() => {
-    setLimitPriceInput(livePrice > 0 ? String(Number(livePrice.toPrecision(7))) : '');
+    const formatted = livePrice > 0 ? String(Number(livePrice.toPrecision(7))) : '';
+    setLimitPriceInput(formatted);
+    setTriggerPriceInput(formatted);
     setTpInput('');
     setSlInput('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -197,11 +261,17 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
   // Populate limit price when user clicks a price level in the OrderBook
   useEffect(() => {
     if (!selectedPrice || selectedPrice.price <= 0) return;
-    setOrderType('limit');
-    setLimitPriceInput(String(Number(selectedPrice.price.toPrecision(7))));
-  }, [selectedPrice]);
+    if (orderType !== 'limit' && orderType !== 'stop' && orderType !== 'trigger') {
+      setOrderType('limit');
+    }
+    const formatted = String(Number(selectedPrice.price.toPrecision(7)));
+    setLimitPriceInput(formatted);
+    if (orderType === 'stop' || orderType === 'trigger') {
+      setTriggerPriceInput(formatted);
+    }
+  }, [selectedPrice, orderType]);
 
-  // Attach pending TP/SL after openPosition creates the new position
+  // Attach pending TP/SL after legacy openPosition creates the new position
   useEffect(() => {
     if (pendingTpSlRef.current.length === 0 || positions.length === 0) return;
     const remaining: typeof pendingTpSlRef.current = [];
@@ -228,36 +298,138 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
   }, []);
 
   const parsedLimitPrice = parseFloat(limitPriceInput) || 0;
-  const orderPrice = orderType === 'limit' ? parsedLimitPrice : livePrice;
+  const parsedTriggerPrice = parseFloat(triggerPriceInput) || 0;
+  const isConditional = orderType === 'stop' || orderType === 'trigger';
+  const orderPrice =
+    orderType === 'limit'
+      ? parsedLimitPrice
+      : isConditional
+        ? execAtMarketOnTrigger
+          ? parsedTriggerPrice > 0
+            ? parsedTriggerPrice
+            : livePrice
+          : parsedLimitPrice
+        : livePrice;
+
   const margin = parseFloat(marginInput) || 0;
-  const notional = margin * leverage;
+  const notional = margin * effectiveLeverage;
   const qty = orderPrice > 0 ? notional / orderPrice : 0;
 
-  const feeRate = orderType === 'limit' ? settings.futuresMakerFee : settings.futuresTakerFee;
+  const isMakerOrder =
+    orderType === 'limit' || (isConditional && !execAtMarketOnTrigger && parsedLimitPrice > 0);
+  const feeRate = isMakerOrder ? settings.futuresMakerFee : settings.futuresTakerFee;
   const estFee = notional * feeRate;
 
-  const reservedPendingMargin = useMemo(
-    () => pendingOrders.reduce((sum, o) => sum + o.margin, 0),
-    [pendingOrders],
+  const legacyReservedMargin = useMemo(
+    () => legacyPendingOrders.reduce((sum, o) => sum + o.margin, 0),
+    [legacyPendingOrders],
   );
-  const freeUsableMargin = Math.max(availableMargin - reservedPendingMargin, 0);
+  const freeUsableMargin = Math.max(availableMargin - legacyReservedMargin, 0);
+
+  const oppositePosition = useMemo(
+    () => positions.find((p) => p.symbol === coin.symbol && p.side !== previewSide) ?? null,
+    [positions, coin.symbol, previewSide],
+  );
+
+  const activePositionsForSymbol = useMemo(
+    () => positions.filter((p) => p.symbol === coin.symbol),
+    [positions, coin.symbol],
+  );
+
+  const openContextOrdersForSymbol = useMemo(
+    () => futuresOrders.filter((o) => o.status === 'open' && o.symbol === coin.symbol),
+    [futuresOrders, coin.symbol],
+  );
 
   const estLiqPrice = useMemo(() => {
     if (orderPrice <= 0) return 0;
-    const move = (orderPrice * (1 - MAINTENANCE_MARGIN_RATE)) / Math.max(leverage, 1);
+    const move = (orderPrice * (1 - MAINTENANCE_MARGIN_RATE)) / Math.max(effectiveLeverage, 1);
     return previewSide === 'long' ? Math.max(orderPrice - move, 0) : orderPrice + move;
-  }, [orderPrice, leverage, previewSide]);
+  }, [orderPrice, effectiveLeverage, previewSide]);
 
-  const estMarginRatio = useMemo(() => {
+  const initialMarginRatioPct = useMemo(() => {
+    if (effectiveLeverage <= 0) return 0;
+    return (1 / effectiveLeverage) * 100;
+  }, [effectiveLeverage]);
+
+  const maintenanceMarginUsdt = notional * MAINTENANCE_MARGIN_RATE;
+
+  const estAccountMarginRatio = useMemo(() => {
     if (margin <= 0) return 0;
     if (marginMode === 'isolated') return MAINTENANCE_MARGIN_RATE * 100;
-    const denom = Math.max(availableMargin, margin);
+    const denom = Math.max(freeUsableMargin, margin);
     return Math.min(99.9, ((margin * MAINTENANCE_MARGIN_RATE) / denom) * 100);
-  }, [margin, marginMode, availableMargin]);
+  }, [margin, marginMode, freeUsableMargin]);
+
+  const tpVal = Math.max(parseFloat(tpInput) || 0, 0);
+  const slVal = Math.max(parseFloat(slInput) || 0, 0);
+
+  const estTpSlPreview = useMemo(() => {
+    const dir = previewSide === 'long' ? 1 : -1;
+    const tpPnl =
+      tpVal > 0 && qty > 0 && orderPrice > 0 ? (tpVal - orderPrice) * qty * dir : null;
+    const slPnl =
+      slVal > 0 && qty > 0 && orderPrice > 0 ? (slVal - orderPrice) * qty * dir : null;
+    return {
+      tpPnl,
+      tpRoe: tpPnl !== null && margin > 0 ? (tpPnl / margin) * 100 : null,
+      slPnl,
+      slRoe: slPnl !== null && margin > 0 ? (slPnl / margin) * 100 : null,
+    };
+  }, [previewSide, tpVal, slVal, qty, orderPrice, margin]);
+
+  const validationError = useMemo(() => {
+    if (reduceOnly && !oppositePosition && activePositionsForSymbol.length === 0) {
+      return `Reduce-Only requires an active position on ${coin.symbol}`;
+    }
+    if (reduceOnly && margin > 0 && !oppositePosition) {
+      return `Reduce-Only ${previewSide === 'long' ? 'Long' : 'Short'} requires an open ${
+        previewSide === 'long' ? 'Short' : 'Long'
+      } position`;
+    }
+    if (margin <= 0) return null;
+    if (orderType === 'limit' && parsedLimitPrice <= 0) {
+      return 'Enter a valid limit price';
+    }
+    if (isConditional && parsedTriggerPrice <= 0) {
+      return 'Enter a valid trigger price';
+    }
+    if (isConditional && !execAtMarketOnTrigger && parsedLimitPrice <= 0) {
+      return 'Enter a valid execution limit price';
+    }
+    if (notional < coin.minNotional - 1e-6) {
+      return `Minimum order notional is ${coin.minNotional} USDT (current: ${notional.toFixed(2)})`;
+    }
+    if (!reduceOnly && margin + estFee > freeUsableMargin + 1e-6) {
+      return `Insufficient available margin (need ${(margin + estFee).toFixed(2)} USDT incl. fee)`;
+    }
+    return null;
+  }, [
+    reduceOnly,
+    oppositePosition,
+    activePositionsForSymbol.length,
+    coin.symbol,
+    coin.minNotional,
+    previewSide,
+    margin,
+    orderType,
+    parsedLimitPrice,
+    isConditional,
+    parsedTriggerPrice,
+    execAtMarketOnTrigger,
+    notional,
+    estFee,
+    freeUsableMargin,
+  ]);
 
   const handlePct = (pct: number) => {
     setSliderPct(pct);
-    const maxSafeMargin = freeUsableMargin / (1 + leverage * feeRate);
+    if (reduceOnly && oppositePosition) {
+      const m = (oppositePosition.margin * pct) / 100;
+      setMarginInput(m > 0 ? (Math.floor(m * 100) / 100).toFixed(2) : '0.00');
+      return;
+    }
+    const maxSafeMargin = freeUsableMargin / (1 + effectiveLeverage * feeRate);
     const m = (maxSafeMargin * pct) / 100;
     setMarginInput(m > 0 ? (Math.floor(m * 100) / 100).toFixed(2) : '0.00');
   };
@@ -267,28 +439,53 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
     setLimitPriceInput(String(Number(target.toPrecision(7))));
   };
 
-  const handleFillLast = () => {
-    setLimitPriceInput(String(Number(livePrice.toPrecision(7))));
+  const handleFillLast = (field: 'limit' | 'trigger' = 'limit') => {
+    const formatted = String(Number(livePrice.toPrecision(7)));
+    if (field === 'trigger') {
+      setTriggerPriceInput(formatted);
+    } else {
+      setLimitPriceInput(formatted);
+    }
   };
 
-  const canSubmit = useMemo(() => {
+  const canSubmitSide = (side: PositionSide) => {
     if (submitting) return false;
+    if (margin <= 0 || orderPrice <= 0) return false;
     if (orderType === 'limit' && parsedLimitPrice <= 0) return false;
-    if (orderPrice <= 0) return false;
-    return (
-      margin > 0 &&
-      margin + estFee <= freeUsableMargin + 1e-6 &&
-      leverage >= 1 &&
-      leverage <= 125
-    );
-  }, [submitting, orderType, parsedLimitPrice, orderPrice, margin, estFee, freeUsableMargin, leverage]);
+    if (isConditional && parsedTriggerPrice <= 0) return false;
+    if (isConditional && !execAtMarketOnTrigger && parsedLimitPrice <= 0) return false;
+    if (notional < coin.minNotional - 1e-6) return false;
+    if (effectiveLeverage < 1 || effectiveLeverage > maxLeverage) return false;
+    if (reduceOnly) {
+      return positions.some((p) => p.symbol === coin.symbol && p.side !== side);
+    }
+    return margin + estFee <= freeUsableMargin + 1e-6;
+  };
 
   const handleSubmit = async (side: PositionSide) => {
     setPreviewSide(side);
-    const tpVal = Math.max(parseFloat(tpInput) || 0, 0);
-    const slVal = Math.max(parseFloat(slInput) || 0, 0);
 
-    if (orderType === 'limit') {
+    if (margin <= 0) {
+      showToast('err', 'Enter margin amount');
+      return;
+    }
+    if (notional < coin.minNotional - 1e-6) {
+      showToast('err', `Minimum notional is ${coin.minNotional} USDT`);
+      return;
+    }
+    if (reduceOnly) {
+      const hasOpp = positions.some((p) => p.symbol === coin.symbol && p.side !== side);
+      if (!hasOpp) {
+        showToast(
+          'err',
+          `Reduce-Only requires an active ${side === 'long' ? 'Short' : 'Long'} position`,
+        );
+        return;
+      }
+    }
+
+    // Legacy external callback path if caller explicitly supplied onQueueLimitOrder
+    if (orderType === 'limit' && onQueueLimitOrder && !reduceOnly) {
       if (parsedLimitPrice <= 0) {
         showToast('err', 'Enter a valid limit entry price');
         return;
@@ -297,7 +494,6 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
         showToast('err', 'Insufficient available margin for limit order');
         return;
       }
-
       const limitOrder: PendingFuturesLimitOrder = {
         id: `flim_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
         symbol: coin.symbol,
@@ -305,20 +501,14 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
         quote: coin.quote,
         side,
         marginMode,
-        leverage,
+        leverage: effectiveLeverage,
         margin,
         limitPrice: parsedLimitPrice,
         tp: tpVal,
         sl: slVal,
         createdAt: Date.now(),
       };
-
-      if (onQueueLimitOrder) {
-        onQueueLimitOrder(limitOrder);
-      } else {
-        setInternalPendingOrders((prev) => [limitOrder, ...prev]);
-      }
-
+      onQueueLimitOrder(limitOrder);
       showToast(
         'ok',
         `Limit ${side === 'long' ? 'Long' : 'Short'} ${coin.base} queued @ ${prefix}${formatPrice(
@@ -332,38 +522,60 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
     }
 
     setSubmitting(true);
-    if (tpVal > 0 || slVal > 0) {
-      pendingTpSlRef.current.push({
-        symbol: coin.symbol,
-        side,
-        tp: tpVal,
-        sl: slVal,
-        ts: Date.now(),
-      });
-    }
+    const execPrice =
+      orderType === 'limit'
+        ? parsedLimitPrice
+        : isConditional
+          ? execAtMarketOnTrigger
+            ? livePrice
+            : parsedLimitPrice
+          : livePrice;
 
-    const res = await openPosition({
+    const res = await placeFuturesOrder({
       symbol: coin.symbol,
       base: coin.base,
+      quote: coin.quote,
       side,
+      type: orderType,
       marginMode,
-      leverage,
+      leverage: effectiveLeverage,
       margin,
-      entryPrice: livePrice,
+      price: execPrice,
+      ...(isConditional ? { triggerPrice: parsedTriggerPrice } : {}),
+      tp: tpVal,
+      sl: slVal,
+      reduceOnly,
+      maxLeverage,
     });
     setSubmitting(false);
 
     if (res.ok) {
-      showToast('ok', `${side === 'long' ? 'Long' : 'Short'} ${coin.base} opened at ${leverage}x`);
+      const sideLabel = side === 'long' ? 'Long' : 'Short';
+      if (orderType === 'market') {
+        showToast(
+          'ok',
+          reduceOnly
+            ? `Reduced ${side === 'long' ? 'Short' : 'Long'} ${coin.base} @ Market`
+            : `${sideLabel} ${coin.base} opened at ${effectiveLeverage}x`,
+        );
+      } else {
+        const refPrice = isConditional ? parsedTriggerPrice : parsedLimitPrice;
+        showToast(
+          'ok',
+          `${orderType.toUpperCase()} ${sideLabel} ${coin.base} queued @ ${prefix}${formatPrice(
+            refPrice,
+            coin.symbol,
+          )}`,
+        );
+      }
       setMarginInput('');
       setSliderPct(0);
     } else {
-      pendingTpSlRef.current = pendingTpSlRef.current.filter((item) => item.symbol !== coin.symbol);
       showToast('err', res.error ?? 'Order failed');
     }
   };
 
-  const handleCancelOrder = (id: string) => {
+  const handleCancelLegacyOrder = (id: string) => {
     if (onCancelLimitOrder) {
       onCancelLimitOrder(id);
     } else {
@@ -371,6 +583,9 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
     }
     showToast('ok', 'Pending limit order cancelled');
   };
+
+  const orderTypes = isSimpleMode ? SIMPLE_ORDER_TYPES : PRO_ORDER_TYPES;
+  const countdown = formatFundingCountdown(nowMs);
 
   return (
     <div className="okx-panel-elevated relative flex flex-col overflow-hidden rounded-2xl">
@@ -381,17 +596,35 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
         } to-transparent`}
       />
 
-      {/* Margin mode + leverage header + Long/Short direction preview */}
+      {/* Margin mode inline toggle + leverage modal trigger + Long/Short direction preview */}
       <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
-        <button
-          type="button"
-          onClick={() => setMarginOpen(true)}
-          className="flex items-center gap-1.5 rounded-lg border border-line bg-bg-elevate px-2.5 py-1.5 text-xs font-bold text-white transition-colors hover:border-brand/50 hover:bg-bg-hover"
-        >
-          <Settings2 className="h-3.5 w-3.5 text-brand" />
-          <span>{marginMode === 'cross' ? 'Cross' : 'Isolated'}</span>
-          <span className="tabular text-brand">· {leverage}x</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <div className="flex items-center rounded-lg border border-line bg-bg-input p-0.5 text-[11px]">
+            {(['cross', 'isolated'] as MarginMode[]).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setMarginMode(mode)}
+                className={`rounded-md px-2 py-1 font-bold capitalize transition-colors ${
+                  marginMode === mode
+                    ? 'bg-bg-card text-white shadow-sm'
+                    : 'text-muted hover:text-white'
+                }`}
+              >
+                {mode === 'cross' ? 'Cross' : 'Iso'}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setMarginOpen(true)}
+            title="Margin Mode Info & Details"
+            className="flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2 py-1 text-xs font-bold text-brand transition-colors hover:border-brand/50 hover:bg-bg-hover"
+          >
+            <Settings2 className="h-3 w-3" />
+            <span className="tabular">{effectiveLeverage}x</span>
+          </button>
+        </div>
 
         <div className="grid grid-cols-2 gap-0.5 rounded-lg border border-line bg-bg-input p-0.5 text-[11px]">
           <button
@@ -419,40 +652,101 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
         </div>
       </div>
 
+      {/* Funding Rate + 8h Countdown + Mark vs Index Price bar */}
+      {!isSimpleMode && (
+        <div className="flex items-center justify-between gap-2 border-b border-line/70 bg-bg-elevate/60 px-3 py-1.5 text-[10px]">
+          <div className="flex items-center gap-2 truncate">
+            <span className="text-muted">
+              Mark{' '}
+              <strong className="tabular text-white">
+                {prefix}
+                {formatPrice(livePrice, coin.symbol)}
+              </strong>
+            </span>
+            <span className="text-muted">
+              Index{' '}
+              <strong className="tabular text-cyan-600 dark:text-cyan-300">
+                {prefix}
+                {formatPrice(indexPrice, coin.symbol)}
+              </strong>
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <span className="tabular font-semibold text-amber-500">
+              {fundingRate >= 0 ? '+' : ''}
+              {(fundingRate * 100).toFixed(4)}%
+            </span>
+            <span className="tabular text-muted">/ {countdown}</span>
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-col gap-2.5 p-3">
-        {/* Limit / Market tabs */}
-        <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-bg-input p-1">
-          {(['limit', 'market'] as FuturesOrderType[]).map((t) => {
-            const active = orderType === t;
+        {/* Order type tabs */}
+        <div
+          className={`grid gap-1 rounded-xl border border-line bg-bg-input p-1 ${
+            isSimpleMode ? 'grid-cols-2' : 'grid-cols-4'
+          }`}
+        >
+          {orderTypes.map((t) => {
+            const active = orderType === t.id;
             return (
               <button
-                key={t}
+                key={t.id}
                 type="button"
-                onClick={() => setOrderType(t)}
-                className={`rounded-lg py-1.5 text-xs font-bold capitalize transition-colors ${
+                onClick={() => setOrderType(t.id)}
+                className={`rounded-lg py-1.5 text-[11px] font-bold transition-colors ${
                   active
                     ? 'border border-line bg-bg-card text-white shadow-sm'
                     : 'text-muted hover:text-white'
                 }`}
               >
-                {t}
+                {t.label}
               </button>
             );
           })}
         </div>
 
-        {/* Leverage slider & presets */}
+        {/* Leverage slider & instrument-capped presets */}
         <LeverageSlider
-          leverage={leverage}
+          leverage={effectiveLeverage}
           onChange={setLeverage}
           entryPrice={orderPrice}
           side={previewSide}
           symbol={coin.symbol}
           quote={coin.quote}
+          maxLeverage={maxLeverage}
           showLiqPreview={false}
         />
 
-        {/* Entry Limit Price (Limit mode) or Market Execution Price banner */}
+        {/* Trigger Price input for Stop / Trigger orders */}
+        {isConditional && (
+          <div className="rounded-xl border border-line bg-bg-input px-3 py-2 focus-within:border-brand">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-muted">
+                {orderType === 'stop' ? 'Stop Trigger' : 'Trigger Price'} ({coin.quote})
+              </span>
+              <button
+                type="button"
+                onClick={() => handleFillLast('trigger')}
+                className="rounded border border-line bg-bg-card px-1.5 py-0.5 text-[10px] font-bold text-muted transition-colors hover:border-brand/50 hover:text-white"
+              >
+                Last
+              </button>
+            </div>
+            <input
+              type="number"
+              step="any"
+              min="0"
+              value={triggerPriceInput}
+              onChange={(e) => setTriggerPriceInput(e.target.value)}
+              placeholder={formatPrice(livePrice, coin.symbol)}
+              className="tabular mt-1 w-full bg-transparent text-sm font-bold text-white placeholder:text-muted focus:outline-none"
+            />
+          </div>
+        )}
+
+        {/* Entry Limit Price, Conditional Exec Price, or Market Execution Price banner */}
         {orderType === 'limit' ? (
           <div className="rounded-xl border border-line bg-bg-input px-3 py-2 focus-within:border-brand">
             <div className="flex items-center justify-between gap-2">
@@ -469,7 +763,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
                 </button>
                 <button
                   type="button"
-                  onClick={handleFillLast}
+                  onClick={() => handleFillLast('limit')}
                   className="rounded border border-line bg-bg-card px-1.5 py-0.5 text-[10px] font-bold text-muted transition-colors hover:border-brand/50 hover:text-white"
                 >
                   Last
@@ -486,6 +780,40 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
               className="tabular mt-1 w-full bg-transparent text-sm font-bold text-white placeholder:text-muted focus:outline-none"
             />
           </div>
+        ) : isConditional ? (
+          <div className="rounded-xl border border-line bg-bg-input px-3 py-2 focus-within:border-brand">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-muted">
+                Exec Price ({coin.quote})
+              </span>
+              <button
+                type="button"
+                onClick={() => setExecAtMarketOnTrigger((v) => !v)}
+                className={`rounded border px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
+                  execAtMarketOnTrigger
+                    ? 'border-brand/50 bg-brand/15 text-brand'
+                    : 'border-line bg-bg-card text-muted hover:text-white'
+                }`}
+              >
+                {execAtMarketOnTrigger ? 'Market' : 'Limit'}
+              </button>
+            </div>
+            {execAtMarketOnTrigger ? (
+              <div className="mt-1 text-xs font-semibold text-white">
+                Executes at Market upon trigger
+              </div>
+            ) : (
+              <input
+                type="number"
+                step="any"
+                min="0"
+                value={limitPriceInput}
+                onChange={(e) => setLimitPriceInput(e.target.value)}
+                placeholder={formatPrice(livePrice, coin.symbol)}
+                className="tabular mt-1 w-full bg-transparent text-sm font-bold text-white placeholder:text-muted focus:outline-none"
+              />
+            )}
+          </div>
         ) : (
           <div className="flex items-center justify-between rounded-xl border border-line bg-bg-elevate px-3 py-2 text-xs">
             <span className="text-muted">Market Price</span>
@@ -499,9 +827,13 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
         {/* Margin input */}
         <div className="rounded-xl border border-line bg-bg-input px-3 py-2 focus-within:border-brand">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-muted">Margin (USDT)</span>
+            <span className="text-[11px] font-medium text-muted">
+              {reduceOnly ? 'Close Margin (USDT)' : 'Margin (USDT)'}
+            </span>
             <span className="tabular text-[11px] font-medium text-muted">
-              Max {freeUsableMargin.toFixed(2)}
+              {reduceOnly && oppositePosition
+                ? `Pos ${oppositePosition.margin.toFixed(2)}`
+                : `Max ${freeUsableMargin.toFixed(2)}`}
             </span>
           </div>
           <input
@@ -551,6 +883,36 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
           </div>
         </div>
 
+        {/* Reduce-Only checkbox (Pro mode) */}
+        {!isSimpleMode && (
+          <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-line/80 bg-bg-elevate/70 px-3 py-1.5 text-[11px]">
+            <span className="flex items-center gap-2 font-semibold text-white">
+              <input
+                type="checkbox"
+                checked={reduceOnly}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setReduceOnly(next);
+                  if (next && activePositionsForSymbol.length > 0) {
+                    const hasOpp = activePositionsForSymbol.some((p) => p.side !== previewSide);
+                    if (!hasOpp) {
+                      setPreviewSide(activePositionsForSymbol[0].side === 'long' ? 'short' : 'long');
+                    }
+                  }
+                }}
+                className="h-3.5 w-3.5 rounded border-line accent-brand"
+              />
+              Reduce-Only
+            </span>
+            <span className="flex items-center gap-1 text-[10px] text-muted">
+              <Info className="h-3 w-3" />
+              {oppositePosition
+                ? `Closes ${oppositePosition.side === 'long' ? 'Long' : 'Short'}`
+                : 'Close only'}
+            </span>
+          </label>
+        )}
+
         {/* Optional inline TP / SL */}
         <div className="grid grid-cols-2 gap-1.5">
           <div className="rounded-xl border border-line bg-bg-input px-2.5 py-1.5 focus-within:border-bull">
@@ -579,7 +941,15 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
           </div>
         </div>
 
-        {/* Live Pre-Trade Preview */}
+        {/* Strict Pre-Trade Validation Alert */}
+        {validationError && (
+          <div className="flex items-center gap-2 rounded-xl border border-bear/40 bg-bear/10 px-3 py-2 text-[11px] font-semibold text-bear">
+            <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+            <span>{validationError}</span>
+          </div>
+        )}
+
+        {/* Live Pre-Trade Risk Preview Card */}
         <div className="space-y-1.5 rounded-xl border border-line bg-bg-elevate p-2.5 text-[11px]">
           <div className="flex items-center justify-between">
             <span className="text-muted">Position Size (USDT)</span>
@@ -599,18 +969,51 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
               {estLiqPrice > 0 ? `${prefix}${formatPrice(estLiqPrice, coin.symbol)}` : '—'}
             </span>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted">Est. Margin Ratio</span>
-            <span className="tabular font-semibold text-white">
-              {estMarginRatio.toFixed(2)}%
-            </span>
-          </div>
+          {!isSimpleMode && (
+            <>
+              <div className="flex items-center justify-between">
+                <span className="text-muted">Initial Margin Ratio</span>
+                <span className="tabular font-semibold text-white">
+                  {initialMarginRatioPct.toFixed(2)}%
+                  {margin > 0 && (
+                    <span className="ml-1 text-[10px] text-muted">
+                      (Acct {estAccountMarginRatio.toFixed(2)}%)
+                    </span>
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted">Maint. Margin (MMR 0.5%)</span>
+                <span className="tabular font-semibold text-white">
+                  {maintenanceMarginUsdt.toFixed(2)} USDT
+                </span>
+              </div>
+            </>
+          )}
           <div className="flex items-center justify-between">
             <span className="text-muted">
-              Est. Fee ({orderType === 'limit' ? 'Maker' : 'Taker'})
+              Est. Fee ({isMakerOrder ? 'Maker' : 'Taker'})
             </span>
             <span className="tabular font-semibold text-white">{estFee.toFixed(4)} USDT</span>
           </div>
+          {!isSimpleMode && (
+            <div className="flex items-center justify-between border-t border-line/60 pt-1.5">
+              <span className="text-muted">Est. TP / SL PnL</span>
+              <span className="tabular font-semibold">
+                <span className={estTpSlPreview.tpPnl !== null && estTpSlPreview.tpPnl >= 0 ? 'text-bull' : estTpSlPreview.tpPnl !== null ? 'text-bear' : 'text-muted'}>
+                  {estTpSlPreview.tpPnl !== null
+                    ? `${estTpSlPreview.tpPnl >= 0 ? '+' : ''}${estTpSlPreview.tpPnl.toFixed(2)}`
+                    : '—'}
+                </span>
+                <span className="mx-1 text-muted">/</span>
+                <span className={estTpSlPreview.slPnl !== null && estTpSlPreview.slPnl >= 0 ? 'text-bull' : estTpSlPreview.slPnl !== null ? 'text-bear' : 'text-muted'}>
+                  {estTpSlPreview.slPnl !== null
+                    ? `${estTpSlPreview.slPnl >= 0 ? '+' : ''}${estTpSlPreview.slPnl.toFixed(2)}`
+                    : '—'}
+                </span>
+              </span>
+            </div>
+          )}
           <div className="flex items-center justify-between border-t border-line/70 pt-1.5">
             <span className="flex items-center gap-1 text-muted">
               <Wallet className="h-3 w-3 text-brand" /> Available
@@ -625,40 +1028,88 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            disabled={!canSubmit}
+            disabled={!canSubmitSide('long')}
             onMouseEnter={() => setPreviewSide('long')}
             onFocus={() => setPreviewSide('long')}
             onClick={() => void handleSubmit('long')}
             className="rounded-xl bg-bull py-2.5 text-xs font-bold text-onBrand transition-opacity hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {orderType === 'limit' ? 'Limit Long' : 'Open Long'}
+            {reduceOnly
+              ? 'Reduce Short (Long)'
+              : orderType === 'market'
+                ? 'Open Long'
+                : `${orderType.charAt(0).toUpperCase() + orderType.slice(1)} Long`}
           </button>
           <button
             type="button"
-            disabled={!canSubmit}
+            disabled={!canSubmitSide('short')}
             onMouseEnter={() => setPreviewSide('short')}
             onFocus={() => setPreviewSide('short')}
             onClick={() => void handleSubmit('short')}
             className="rounded-xl bg-bear py-2.5 text-xs font-bold text-onBrand transition-opacity hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {orderType === 'limit' ? 'Limit Short' : 'Open Short'}
+            {reduceOnly
+              ? 'Reduce Long (Short)'
+              : orderType === 'market'
+                ? 'Open Short'
+                : `${orderType.charAt(0).toUpperCase() + orderType.slice(1)} Short`}
           </button>
         </div>
 
-        {/* Pending Limit Orders List */}
-        {pendingOrders.length > 0 && (
+        {/* Open Orders quick list (from FuturesContext or legacy props) */}
+        {(openContextOrdersForSymbol.length > 0 || legacyPendingOrders.length > 0) && (
           <div className="rounded-xl border border-line bg-bg-elevate p-2.5">
             <div className="mb-1.5 flex items-center justify-between text-[11px]">
               <span className="flex items-center gap-1 font-bold text-white">
                 <Clock className="h-3 w-3 text-brand" />
-                Pending Limit Orders
+                Open {coin.base} Orders
               </span>
               <span className="tabular rounded bg-brand/15 px-1.5 py-0.5 text-[10px] font-bold text-brand">
-                {pendingOrders.length}
+                {openContextOrdersForSymbol.length + legacyPendingOrders.length}
               </span>
             </div>
             <div className="thin-scroll max-h-40 space-y-1.5 overflow-y-auto">
-              {pendingOrders.map((order) => (
+              {openContextOrdersForSymbol.map((order) => (
+                <div
+                  key={order.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-line/80 bg-bg-card px-2.5 py-1.5 text-[11px]"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`font-bold ${
+                          order.side === 'long' ? 'text-bull' : 'text-bear'
+                        }`}
+                      >
+                        {order.side === 'long' ? 'Long' : 'Short'}
+                      </span>
+                      <span className="rounded border border-line bg-bg-elevate px-1 py-0.2 text-[9px] font-bold uppercase text-muted">
+                        {order.type}
+                      </span>
+                      {order.reduceOnly && (
+                        <span className="rounded border border-amber-500/35 bg-amber-500/10 px-1 text-[9px] font-semibold text-amber-500">
+                          RO
+                        </span>
+                      )}
+                      <span className="tabular text-[10px] text-muted">{order.leverage}x</span>
+                    </div>
+                    <div className="tabular truncate text-[10px] text-muted">
+                      @ {quotePrefix(order.quote)}
+                      {formatPrice(order.triggerPrice ?? order.price, order.symbol)} ·{' '}
+                      {order.margin.toFixed(2)} USDT
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => cancelFuturesOrder(order.id)}
+                    aria-label={`Cancel ${order.base} ${order.type} order`}
+                    className="flex shrink-0 items-center gap-0.5 rounded-md border border-line bg-bg-elevate px-1.5 py-1 text-[10px] font-semibold text-muted transition-colors hover:border-bear/50 hover:text-bear"
+                  >
+                    <X className="h-3 w-3" /> Cancel
+                  </button>
+                </div>
+              ))}
+              {legacyPendingOrders.map((order) => (
                 <div
                   key={order.id}
                   className="flex items-center justify-between gap-2 rounded-lg border border-line/80 bg-bg-card px-2.5 py-1.5 text-[11px]"
@@ -682,7 +1133,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
                   </div>
                   <button
                     type="button"
-                    onClick={() => handleCancelOrder(order.id)}
+                    onClick={() => handleCancelLegacyOrder(order.id)}
                     aria-label={`Cancel ${order.base} limit order`}
                     className="flex shrink-0 items-center gap-0.5 rounded-md border border-line bg-bg-elevate px-1.5 py-1 text-[10px] font-semibold text-muted transition-colors hover:border-bear/50 hover:text-bear"
                   >
