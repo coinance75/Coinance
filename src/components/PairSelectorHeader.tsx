@@ -5,6 +5,8 @@ import { COINS } from '@/data/coins';
 import { formatCompact, formatPct, formatPrice, quotePrefix } from '@/utils/format';
 import { CoinIcon } from '@/components/CoinIcon';
 import { PriceFlash } from '@/components/PriceFlash';
+import { useActiveTopOfBook, useSymbolPrice } from '@/hooks/useMarketStore';
+import { marketStore } from '@/realtime/marketStore';
 
 type DrawerCategoryFilter = 'All' | MarketCategory;
 
@@ -41,7 +43,7 @@ const CATEGORY_BADGE: Record<MarketCategory, { label: string; cls: string }> = {
 
 interface PairSelectorHeaderProps {
   current: Coin;
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
   onSelect: (coin: Coin) => void;
   coins?: Coin[];
   marketLabel?: string;
@@ -50,6 +52,7 @@ interface PairSelectorHeaderProps {
 
 interface DrawerRowProps {
   coin: Coin;
+  fallbackTicker?: TickerPrice;
   active: boolean;
   isFuturesList: boolean;
   onPick: (coin: Coin) => void;
@@ -57,11 +60,16 @@ interface DrawerRowProps {
 
 const DrawerRow = memo(function DrawerRow({
   coin,
+  fallbackTicker,
   active,
   isFuturesList,
   onPick,
 }: DrawerRowProps) {
-  const up = coin.changePct24h >= 0;
+  const liveTp = useSymbolPrice(coin.symbol);
+  const tp = liveTp ?? fallbackTicker;
+  const livePrice = tp?.price ?? coin.price;
+  const changePct24h = tp?.changePct24h ?? coin.changePct24h;
+  const up = changePct24h >= 0;
   const prefix = quotePrefix(coin.quote);
   const badge = CATEGORY_BADGE[coin.category];
 
@@ -97,7 +105,7 @@ const DrawerRow = memo(function DrawerRow({
       </div>
       <div className="tabular text-right text-xs font-semibold text-white">
         {prefix}
-        {formatPrice(coin.price, coin.symbol)}
+        {formatPrice(livePrice, coin.symbol)}
       </div>
       <div className="text-right">
         <span
@@ -105,7 +113,7 @@ const DrawerRow = memo(function DrawerRow({
             up ? 'bg-bull/15 text-bull' : 'bg-bear/15 text-bear'
           }`}
         >
-          {formatPct(coin.changePct24h)}
+          {formatPct(changePct24h)}
         </span>
       </div>
     </button>
@@ -137,8 +145,10 @@ export const PairSelectorHeader = memo(function PairSelectorHeader({
     }
   }, [availableCategories, categoryFilter]);
 
-  const tp = prices[current.symbol];
-  const livePrice = tp?.price ?? current.price;
+  const activeTop = useActiveTopOfBook(current.symbol);
+  const activeTicker = useSymbolPrice(current.symbol);
+  const tp = activeTicker ?? prices?.[current.symbol];
+  const livePrice = activeTop.price > 0 ? activeTop.price : (tp?.price ?? current.price);
   const changePct = tp?.changePct24h ?? current.changePct24h;
   const high24h = tp?.high24h ?? current.high24h;
   const low24h = tp?.low24h ?? current.low24h;
@@ -156,19 +166,6 @@ export const PairSelectorHeader = memo(function PairSelectorHeader({
     if (!open) return [];
     const q = query.trim().toLowerCase();
     return coins
-      .map((c) => {
-        const p = prices[c.symbol];
-        return p
-          ? {
-              ...c,
-              price: p.price,
-              changePct24h: p.changePct24h,
-              high24h: p.high24h ?? c.high24h,
-              low24h: p.low24h ?? c.low24h,
-              volume24h: p.volume24h ?? c.volume24h,
-            }
-          : c;
-      })
       .filter((c) => {
         if (categoryFilter !== 'All' && c.category !== categoryFilter) return false;
         return (
@@ -179,8 +176,12 @@ export const PairSelectorHeader = memo(function PairSelectorHeader({
           `${c.base}/${c.quote}`.toLowerCase().includes(q)
         );
       })
-      .sort((a, b) => b.volume24h - a.volume24h);
-  }, [open, coins, prices, query, categoryFilter]);
+      .sort((a, b) => {
+        const volA = marketStore.getSymbolPrice(a.symbol)?.volume24h ?? a.volume24h;
+        const volB = marketStore.getSymbolPrice(b.symbol)?.volume24h ?? b.volume24h;
+        return volB - volA;
+      });
+  }, [open, coins, query, categoryFilter]);
 
   const handleSelect = useCallback(
     (coin: Coin) => {
@@ -413,6 +414,7 @@ export const PairSelectorHeader = memo(function PairSelectorHeader({
                   <DrawerRow
                     key={c.symbol}
                     coin={c}
+                    fallbackTicker={prices?.[c.symbol]}
                     active={c.symbol === current.symbol}
                     isFuturesList={isFuturesList}
                     onPick={handleSelect}

@@ -7,11 +7,13 @@ import { useAuth } from '@/context/AuthContext';
 import { useWallet } from '@/context/WalletContext';
 import { CoinIcon } from '@/components/CoinIcon';
 import { formatPrice } from '@/utils/format';
+import { useSymbolPrice } from '@/hooks/useMarketStore';
+import { marketStore } from '@/realtime/marketStore';
 
 interface CardBuyModalProps {
   open: boolean;
   onClose: () => void;
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
 }
 
 type FiatCurrency = 'INR' | 'USD' | 'EUR';
@@ -58,11 +60,20 @@ export function CardBuyModal({ open, onClose, prices }: CardBuyModalProps) {
   const spend = parseFloat(spendInput) || 0;
   const provider = PROVIDERS.find((p) => p.id === providerId) ?? PROVIDERS[0];
 
+  const quoteSymbol = open && crypto !== 'USDT' ? `${crypto}USDT` : '';
+  const liveTicker = useSymbolPrice(quoteSymbol);
+
   const cryptoUsdPrice = useMemo(() => {
     if (crypto === 'USDT') return 1;
     const sym = `${crypto}USDT`;
-    return prices[sym]?.price ?? COIN_BY_SYMBOL[sym]?.price ?? 1;
-  }, [crypto, prices]);
+    return (
+      liveTicker?.price ??
+      marketStore.getSymbolPrice(sym)?.price ??
+      prices?.[sym]?.price ??
+      COIN_BY_SYMBOL[sym]?.price ??
+      1
+    );
+  }, [crypto, liveTicker, prices]);
 
   const quote = useMemo(() => {
     const feeFiat = spend * provider.feePct;

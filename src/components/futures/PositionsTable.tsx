@@ -16,9 +16,10 @@ import { useFutures, type PositionMetrics } from '@/context/FuturesContext';
 import { formatPrice, formatPct, quotePrefix } from '@/utils/format';
 import { TpSlModal } from '@/components/futures/TpSlModal';
 import { CoinIcon } from '@/components/CoinIcon';
+import { useSymbolPrice } from '@/hooks/useMarketStore';
 
 interface PositionsTableProps {
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
   hideHeader?: boolean;
 }
 
@@ -56,10 +57,11 @@ export const PositionsTable = memo(function PositionsTable({
   const [levTarget, setLevTarget] = useState<FuturesPosition | null>(null);
   const [marginTarget, setMarginTarget] = useState<FuturesPosition | null>(null);
 
+  const tpslTicker = useSymbolPrice(tpslTarget?.symbol ?? '');
   const tpslMark = useMemo(() => {
     if (!tpslTarget) return 0;
-    return prices[tpslTarget.symbol]?.price ?? tpslTarget.entryPrice;
-  }, [tpslTarget, prices]);
+    return tpslTicker?.price ?? prices?.[tpslTarget.symbol]?.price ?? tpslTarget.entryPrice;
+  }, [tpslTarget, tpslTicker, prices]);
 
   const handleOpenTpSl = useCallback((pos: FuturesPosition) => setTpslTarget(pos), []);
   const handleOpenLev = useCallback((pos: FuturesPosition) => setLevTarget(pos), []);
@@ -123,42 +125,36 @@ export const PositionsTable = memo(function PositionsTable({
             </tr>
           </thead>
           <tbody>
-            {positions.map((pos) => {
-              const mark = prices[pos.symbol]?.price ?? pos.entryPrice;
-              return (
-                <PositionDesktopRow
-                  key={pos.id}
-                  pos={pos}
-                  mark={mark}
-                  computeMetrics={computeMetrics}
-                  onOpenTpSl={handleOpenTpSl}
-                  onOpenLev={handleOpenLev}
-                  onOpenMargin={handleOpenMargin}
-                  onClose={handleClosePos}
-                />
-              );
-            })}
+            {positions.map((pos) => (
+              <PositionRow
+                key={pos.id}
+                pos={pos}
+                fallbackPrice={prices?.[pos.symbol]?.price}
+                computeMetrics={computeMetrics}
+                onOpenTpSl={handleOpenTpSl}
+                onOpenLev={handleOpenLev}
+                onOpenMargin={handleOpenMargin}
+                onClose={handleClosePos}
+              />
+            ))}
           </tbody>
         </table>
       </div>
 
       {/* Mobile dense cards */}
       <div className="flex flex-col gap-2 p-2.5 md:hidden">
-        {positions.map((pos) => {
-          const mark = prices[pos.symbol]?.price ?? pos.entryPrice;
-          return (
-            <PositionMobileCard
-              key={pos.id}
-              pos={pos}
-              mark={mark}
-              computeMetrics={computeMetrics}
-              onOpenTpSl={handleOpenTpSl}
-              onOpenLev={handleOpenLev}
-              onOpenMargin={handleOpenMargin}
-              onClose={handleClosePos}
-            />
-          );
-        })}
+        {positions.map((pos) => (
+          <PositionMobileCard
+            key={pos.id}
+            pos={pos}
+            fallbackPrice={prices?.[pos.symbol]?.price}
+            computeMetrics={computeMetrics}
+            onOpenTpSl={handleOpenTpSl}
+            onOpenLev={handleOpenLev}
+            onOpenMargin={handleOpenMargin}
+            onClose={handleClosePos}
+          />
+        ))}
       </div>
 
       <TpSlModal
@@ -191,7 +187,7 @@ export const PositionsTable = memo(function PositionsTable({
 
 interface RowProps {
   pos: FuturesPosition;
-  mark: number;
+  fallbackPrice?: number;
   computeMetrics: (pos: FuturesPosition, markPrice: number) => PositionMetrics;
   onOpenTpSl: (pos: FuturesPosition) => void;
   onOpenLev: (pos: FuturesPosition) => void;
@@ -199,15 +195,17 @@ interface RowProps {
   onClose: (id: string, mark: number) => void;
 }
 
-const PositionDesktopRow = memo(function PositionDesktopRow({
+const PositionRow = memo(function PositionRow({
   pos,
-  mark,
+  fallbackPrice,
   computeMetrics,
   onOpenTpSl,
   onOpenLev,
   onOpenMargin,
   onClose,
 }: RowProps) {
+  const ticker = useSymbolPrice(pos.symbol);
+  const mark = ticker?.price ?? fallbackPrice ?? pos.entryPrice;
   const metrics = useMemo(() => computeMetrics(pos, mark), [computeMetrics, pos, mark]);
   const pnlPositive = metrics.pnl >= 0;
   const quote = resolveQuote(pos.symbol);
@@ -352,13 +350,15 @@ const PositionDesktopRow = memo(function PositionDesktopRow({
 
 const PositionMobileCard = memo(function PositionMobileCard({
   pos,
-  mark,
+  fallbackPrice,
   computeMetrics,
   onOpenTpSl,
   onOpenLev,
   onOpenMargin,
   onClose,
 }: RowProps) {
+  const ticker = useSymbolPrice(pos.symbol);
+  const mark = ticker?.price ?? fallbackPrice ?? pos.entryPrice;
   const metrics = useMemo(() => computeMetrics(pos, mark), [computeMetrics, pos, mark]);
   const pnlPositive = metrics.pnl >= 0;
   const quote = resolveQuote(pos.symbol);

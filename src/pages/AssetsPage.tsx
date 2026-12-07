@@ -26,9 +26,10 @@ import { CoinIcon } from '@/components/CoinIcon';
 import { DepositModal } from '@/components/wallet/DepositModal';
 import { WithdrawModal } from '@/components/wallet/WithdrawModal';
 import { TransferModal } from '@/components/wallet/TransferModal';
+import { useMarketPricesMap } from '@/hooks/useMarketStore';
 
 interface AssetsPageProps {
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
 }
 
 const WALLET_META: Record<
@@ -100,21 +101,40 @@ const TX_TYPE_META: Record<
   },
 };
 
-function assetUnitPriceUsdt(asset: string, prices: Record<string, TickerPrice>): number {
+function assetUnitPriceUsdt(
+  asset: string,
+  marketPrices: Map<string, TickerPrice>,
+  prices?: Record<string, TickerPrice>,
+): number {
   if (asset === 'USDT') return 1;
   const sym = `${asset}USDT`;
-  return prices[sym]?.price ?? COIN_BY_SYMBOL[sym]?.price ?? 0;
+  return (
+    marketPrices.get(sym)?.price ??
+    prices?.[sym]?.price ??
+    COIN_BY_SYMBOL[sym]?.price ??
+    0
+  );
 }
 
-function assetChangePct24h(asset: string, prices: Record<string, TickerPrice>): number {
+function assetChangePct24h(
+  asset: string,
+  marketPrices: Map<string, TickerPrice>,
+  prices?: Record<string, TickerPrice>,
+): number {
   if (asset === 'USDT') return 0;
   const sym = `${asset}USDT`;
-  return prices[sym]?.changePct24h ?? COIN_BY_SYMBOL[sym]?.changePct24h ?? 0;
+  return (
+    marketPrices.get(sym)?.changePct24h ??
+    prices?.[sym]?.changePct24h ??
+    COIN_BY_SYMBOL[sym]?.changePct24h ??
+    0
+  );
 }
 
 export function AssetsPage({ prices }: AssetsPageProps) {
   const { user, profile } = useAuth();
   const { wallets, transactions, getBalance, getLocked, convert, loading } = useWallet();
+  const marketPrices = useMarketPricesMap();
   const [hideBalance, setHideBalance] = useState(false);
   const [currency, setCurrency] = useState<CurrencyDisplay>('USDT');
   const [query, setQuery] = useState('');
@@ -134,12 +154,12 @@ export function AssetsPage({ prices }: AssetsPageProps) {
     let totalDeltaUsdt = 0;
 
     for (const w of wallets) {
-      const unitPrice = assetUnitPriceUsdt(w.asset, prices);
+      const unitPrice = assetUnitPriceUsdt(w.asset, marketPrices, prices);
       const val = (w.balance + w.locked) * unitPrice;
       totals[w.walletType] += val;
       totalLockedUsdt += w.locked * unitPrice;
 
-      const pct = assetChangePct24h(w.asset, prices);
+      const pct = assetChangePct24h(w.asset, marketPrices, prices);
       if (pct !== 0 && val > 0) {
         const prevVal = val / (1 + pct / 100);
         totalDeltaUsdt += val - prevVal;
@@ -156,7 +176,7 @@ export function AssetsPage({ prices }: AssetsPageProps) {
       totalDeltaUsdt,
       deltaPct,
     };
-  }, [wallets, prices]);
+  }, [wallets, marketPrices, prices]);
 
   const liveWalletTotals = portfolioStats.totals;
   const liveTotalUsdt = portfolioStats.totalUsdt;
@@ -169,14 +189,14 @@ export function AssetsPage({ prices }: AssetsPageProps) {
     let list = Array.from(map.entries()).map(([asset, total]) => ({
       asset,
       total,
-      usdtValue: total * assetUnitPriceUsdt(asset, prices),
-      changePct24h: assetChangePct24h(asset, prices),
+      usdtValue: total * assetUnitPriceUsdt(asset, marketPrices, prices),
+      changePct24h: assetChangePct24h(asset, marketPrices, prices),
     }));
     if (hideZero) list = list.filter((r) => r.total > 0);
     const q = query.trim().toLowerCase();
     if (q) list = list.filter((r) => r.asset.toLowerCase().includes(q));
     return list.sort((a, b) => b.usdtValue - a.usdtValue);
-  }, [wallets, prices, hideZero, query]);
+  }, [wallets, marketPrices, prices, hideZero, query]);
 
   const fmt = (usdt: number): string => {
     const v = convert(usdt, currency);

@@ -3,10 +3,11 @@ import { AlertCircle, Check, Wallet } from 'lucide-react';
 import type { Coin, OrderSide, OrderType, TickerPrice } from '@/types';
 import { useOrders } from '@/context/OrdersContext';
 import { formatPrice, quotePrefix } from '@/utils/format';
+import { useActiveTopOfBook, useSymbolPrice } from '@/hooks/useMarketStore';
 
 interface OrderPanelProps {
   coin: Coin;
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
   externalPrice?: number;
   bestBid?: number;
   bestAsk?: number;
@@ -69,8 +70,10 @@ export const OrderPanel = memo(function OrderPanel({
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const tp = prices[coin.symbol];
-  const livePrice = tp?.price ?? coin.price;
+  const ticker = useSymbolPrice(coin.symbol);
+  const topOfBook = useActiveTopOfBook(coin.symbol);
+  const tp = ticker ?? prices?.[coin.symbol];
+  const livePrice = topOfBook.price > 0 ? topOfBook.price : (tp?.price ?? coin.price);
   const prefix = quotePrefix(coin.quote);
   const dec = priceDecimals(livePrice, coin.symbol);
 
@@ -99,10 +102,19 @@ export const OrderPanel = memo(function OrderPanel({
     };
   }, []);
 
-  const bboPrice =
-    side === 'buy'
-      ? (bestAsk && bestAsk > 0 ? bestAsk : livePrice)
-      : (bestBid && bestBid > 0 ? bestBid : livePrice);
+  const effBestBid =
+    bestBid && bestBid > 0
+      ? bestBid
+      : topOfBook.bestBid > 0
+        ? topOfBook.bestBid
+        : livePrice;
+  const effBestAsk =
+    bestAsk && bestAsk > 0
+      ? bestAsk
+      : topOfBook.bestAsk > 0
+        ? topOfBook.bestAsk
+        : livePrice;
+  const bboPrice = side === 'buy' ? effBestAsk : effBestBid;
 
   const effPrice = type === 'market' ? livePrice : parseFloat(price) || 0;
   const effStop = parseFloat(stopPrice) || 0;
