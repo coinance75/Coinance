@@ -1,7 +1,32 @@
 import type { ReactNode } from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Coins, TrendingUp, Wallet, Users, ShieldAlert, Clock, X } from 'lucide-react';
-import type { Coin, CopyTrader, FuturesTab, PositionSide, TickerPrice, Timeframe } from '@/types';
+import {
+  Coins,
+  TrendingUp,
+  Wallet,
+  Users,
+  ShieldAlert,
+  Clock,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+  Check,
+  History,
+  ListChecks,
+  Receipt,
+  Sparkles,
+  Sliders,
+} from 'lucide-react';
+import type {
+  Coin,
+  CopyTrader,
+  FuturesFillRecord,
+  FuturesOrder,
+  FuturesTab,
+  TickerPrice,
+  Timeframe,
+} from '@/types';
 import type { ChartPriceLineSpec } from '@/realtime/types';
 import { FUTURES_COINS } from '@/data/coins';
 import { useCandles } from '@/hooks/useCandles';
@@ -11,16 +36,19 @@ import {
   useMarketPricesMap,
   useSymbolPrice,
 } from '@/hooks/useMarketStore';
-import { useFutures } from '@/context/FuturesContext';
-import { formatPrice, quotePrefix } from '@/utils/format';
+import { useFutures, type AmendFuturesOrderPatch } from '@/context/FuturesContext';
+import { useTheme } from '@/context/ThemeContext';
+import {
+  computeIndexPrice,
+  formatFundingCountdown,
+  formatPrice,
+  quotePrefix,
+} from '@/utils/format';
 import { PairSelectorHeader } from '@/components/PairSelectorHeader';
 import { CandleChart } from '@/components/CandleChart';
 import { OrderBook } from '@/components/OrderBook';
 import { StreamStatusBadge } from '@/components/StreamStatusBadge';
-import {
-  FuturesOrderPanel,
-  type PendingFuturesLimitOrder,
-} from '@/components/futures/FuturesOrderPanel';
+import { FuturesOrderPanel } from '@/components/futures/FuturesOrderPanel';
 import { PositionsTable } from '@/components/futures/PositionsTable';
 import { CopyTraderGrid } from '@/components/futures/CopyTraderGrid';
 import { CopyModal } from '@/components/futures/CopyModal';
@@ -32,29 +60,75 @@ interface FuturesPageProps {
   onSelectCoin: (coin: Coin) => void;
 }
 
+type BottomWorkspaceTab = 'positions' | 'open-orders' | 'order-history' | 'trade-history' | 'fills';
+
 const TABS: { id: FuturesTab; label: string; icon: typeof Coins }[] = [
   { id: 'trading', label: 'Trading', icon: TrendingUp },
   { id: 'positions', label: 'Positions', icon: Coins },
   { id: 'copy', label: 'Copy Trading', icon: Users },
 ];
 
+function formatTimeShort(ts: number): string {
+  const d = new Date(ts);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+
 export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPageProps) {
   const coin = useMemo(
     () => FUTURES_COINS.find((c) => c.symbol === selectedSymbol) ?? FUTURES_COINS[0],
     [selectedSymbol],
   );
+  const coinIndex = useMemo(
+    () => Math.max(0, FUTURES_COINS.findIndex((c) => c.symbol === coin.symbol)),
+    [coin.symbol],
+  );
+
+  const { workspaceMode, setWorkspaceMode } = useTheme();
+  const isSimpleMode = workspaceMode === 'simple';
 
   const [tab, setTab] = useState<FuturesTab>('trading');
-  const [bottomTab, setBottomTab] = useState<'positions' | 'orders'>('positions');
+  const [bottomTab, setBottomTab] = useState<BottomWorkspaceTab>('positions');
   const [timeframe, setTimeframe] = useState<Timeframe>('15m');
   const [copyTarget, setCopyTarget] = useState<CopyTrader | null>(null);
   const [selectedPrice, setSelectedPrice] = useState<{ price: number; nonce: number } | null>(null);
-  const [pendingOrders, setPendingOrders] = useState<PendingFuturesLimitOrder[]>([]);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const executingOrderIdsRef = useRef<Set<string>>(new Set());
-  const pendingTpSlRef = useRef<
-    Array<{ symbol: string; side: PositionSide; tp: number; sl: number; ts: number }>
-  >([]);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const stepPair = useCallback(
+    (delta: number) => {
+      if (FUTURES_COINS.length === 0) return;
+      const nextIdx = (coinIndex + delta + FUTURES_COINS.length) % FUTURES_COINS.length;
+      onSelectCoin(FUTURES_COINS[nextIdx]);
+    },
+    [coinIndex, onSelectCoin],
+  );
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    if (e.touches.length !== 1) return;
+    swipeStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, []);
+
+  const handleTouchEnd = useCallback(
+    (e: React.TouchEvent) => {
+      if (!swipeStartRef.current || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - swipeStartRef.current.x;
+      const dy = e.changedTouches[0].clientY - swipeStartRef.current.y;
+      swipeStartRef.current = null;
+      if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        stepPair(dx < 0 ? 1 : -1);
+      }
+    },
+    [stepPair],
+  );
 
   const symbolPrice = useSymbolPrice(coin.symbol);
   const topOfBook = useActiveTopOfBook(coin.symbol);
@@ -76,6 +150,14 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
       ? topOfBook.price
       : (symbolPrice?.price ?? fallbackTp?.price ?? (candleLive > 0 ? candleLive : coin.price));
 
+  const indexPrice = useMemo(
+    () => computeIndexPrice(coin.symbol, livePrice),
+    [coin.symbol, livePrice],
+  );
+  const fundingRate = coin.fundingRate ?? 0.0001;
+  const fundingCountdown = formatFundingCountdown(nowMs);
+  const prefix = quotePrefix(coin.quote);
+
   const {
     book,
     spread,
@@ -93,12 +175,44 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
     futuresBalance,
     availableMargin,
     positions,
+    futuresOrders,
+    futuresFills,
     copies,
     addCopy,
-    openPosition,
-    updateTPSL,
+    cancelFuturesOrder,
+    amendFuturesOrder,
+    cancelAllFuturesOrders,
+    matchFuturesOrders,
     computeMetrics,
   } = useFutures();
+
+  const openOrders = useMemo(
+    () => futuresOrders.filter((o) => o.status === 'open'),
+    [futuresOrders],
+  );
+  const orderHistory = useMemo(
+    () => futuresOrders.filter((o) => o.status !== 'open'),
+    [futuresOrders],
+  );
+  const tradeHistory = useMemo(
+    () => futuresFills.filter((f) => f.action !== 'open'),
+    [futuresFills],
+  );
+
+  // Match open futures orders (limit, stop, trigger) on live markPrice ticks
+  useEffect(() => {
+    if (openOrders.length === 0) return;
+    const symbols = new Set(openOrders.map((o) => o.symbol));
+    for (const sym of symbols) {
+      const mp =
+        sym === coin.symbol
+          ? livePrice
+          : (pricesMap.get(sym)?.price ?? prices?.[sym]?.price);
+      if (mp && mp > 0) {
+        matchFuturesOrders(sym, mp);
+      }
+    }
+  }, [openOrders, coin.symbol, livePrice, pricesMap, prices, matchFuturesOrders]);
 
   const { totalPnl, accountMarginRatio } = useMemo(() => {
     if (positions.length === 0) {
@@ -124,78 +238,8 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
 
   const equity = futuresBalance + totalPnl;
 
-  // Attach pending TP/SL from auto-filled limit orders
-  useEffect(() => {
-    if (pendingTpSlRef.current.length === 0 || positions.length === 0) return;
-    const remaining: typeof pendingTpSlRef.current = [];
-    for (const item of pendingTpSlRef.current) {
-      const match = positions.find(
-        (p) =>
-          p.symbol === item.symbol &&
-          p.side === item.side &&
-          p.tp === 0 &&
-          p.sl === 0 &&
-          Math.abs(p.openedAt - item.ts) < 30_000,
-      );
-      if (match) {
-        updateTPSL(match.id, item.tp, item.sl);
-      } else {
-        remaining.push(item);
-      }
-    }
-    pendingTpSlRef.current = remaining;
-  }, [positions, updateTPSL]);
-
-  // Auto-execute pending futures limit orders when live price crosses limitPrice
-  useEffect(() => {
-    if (pendingOrders.length === 0) return;
-    for (const order of pendingOrders) {
-      if (executingOrderIdsRef.current.has(order.id)) continue;
-      const symPrice =
-        pricesMap.get(order.symbol)?.price ?? prices?.[order.symbol]?.price;
-      if (!symPrice || symPrice <= 0) continue;
-
-      const crossed =
-        order.side === 'long' ? symPrice <= order.limitPrice : symPrice >= order.limitPrice;
-      if (!crossed) continue;
-
-      executingOrderIdsRef.current.add(order.id);
-      setPendingOrders((prev) => prev.filter((o) => o.id !== order.id));
-
-      if (order.tp > 0 || order.sl > 0) {
-        pendingTpSlRef.current.push({
-          symbol: order.symbol,
-          side: order.side,
-          tp: order.tp,
-          sl: order.sl,
-          ts: Date.now(),
-        });
-      }
-
-      void openPosition({
-        symbol: order.symbol,
-        base: order.base,
-        side: order.side,
-        marginMode: order.marginMode,
-        leverage: order.leverage,
-        margin: order.margin,
-        entryPrice: order.limitPrice,
-      }).finally(() => {
-        executingOrderIdsRef.current.delete(order.id);
-      });
-    }
-  }, [pendingOrders, pricesMap, prices, openPosition]);
-
   const handlePriceClick = useCallback((price: number) => {
     setSelectedPrice({ price, nonce: Date.now() });
-  }, []);
-
-  const handleQueueLimitOrder = useCallback((order: PendingFuturesLimitOrder) => {
-    setPendingOrders((prev) => [order, ...prev]);
-  }, []);
-
-  const handleCancelLimitOrder = useCallback((id: string) => {
-    setPendingOrders((prev) => prev.filter((o) => o.id !== id));
   }, []);
 
   const bestBid = topOfBook.bestBid > 0 ? topOfBook.bestBid : book.bids[0]?.price;
@@ -262,15 +306,27 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
       }
     }
 
-    for (const order of pendingOrders) {
+    for (const order of openOrders) {
       if (order.symbol !== coin.symbol) continue;
-      if (!Number.isFinite(order.limitPrice) || order.limitPrice <= 0) continue;
+      const linePrice =
+        order.type === 'stop' || order.type === 'trigger'
+          ? (order.triggerPrice ?? order.price)
+          : order.price;
+      if (!Number.isFinite(linePrice) || linePrice <= 0) continue;
       const isLong = order.side === 'long';
+      const typeTag =
+        order.type === 'limit' ? 'Limit' : order.type === 'stop' ? 'Stop' : 'Trigger';
+      const roTag = order.reduceOnly ? 'RO ' : '';
       lines.push({
-        id: `fut-limit-${order.id}`,
-        price: order.limitPrice,
-        title: `Limit ${isLong ? 'Long' : 'Short'} ${order.leverage}x`,
-        color: isLong ? '#0ECB81' : '#F6465D',
+        id: `fut-order-${order.id}`,
+        price: linePrice,
+        title: `${roTag}${typeTag} ${isLong ? 'Long' : 'Short'} ${order.leverage}x`,
+        color:
+          order.type === 'stop' || order.type === 'trigger'
+            ? '#F59E0B'
+            : isLong
+              ? '#0ECB81'
+              : '#F6465D',
         lineStyle: 'dashed',
         lineWidth: 1,
         axisLabelVisible: true,
@@ -278,7 +334,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
       });
       if (Number.isFinite(order.tp) && order.tp > 0) {
         lines.push({
-          id: `fut-limit-tp-${order.id}`,
+          id: `fut-order-tp-${order.id}`,
           price: order.tp,
           title: 'Order TP',
           color: '#0ECB81',
@@ -290,7 +346,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
       }
       if (Number.isFinite(order.sl) && order.sl > 0) {
         lines.push({
-          id: `fut-limit-sl-${order.id}`,
+          id: `fut-order-sl-${order.id}`,
           price: order.sl,
           title: 'Order SL',
           color: '#F6465D',
@@ -302,7 +358,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
       }
     }
     return lines;
-  }, [positions, pendingOrders, coin.symbol, computeMetrics]);
+  }, [positions, openOrders, coin.symbol, computeMetrics]);
 
   return (
     <div className="mx-auto max-w-[1600px] px-2 pb-nav pt-2 safe-left safe-right md:px-4 md:pt-3">
@@ -330,8 +386,8 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
         <MarginRatioSummaryCard ratio={accountMarginRatio} positionsCount={positions.length} />
       </div>
 
-      {/* Sub-tabs */}
-      <div className="mb-2.5 flex items-center justify-between gap-2">
+      {/* Sub-tabs + Pro/Simple Workspace Toggle */}
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="okx-panel flex items-center gap-1 overflow-x-auto rounded-xl p-1 no-scrollbar">
           {TABS.map((t) => {
             const active = tab === t.id;
@@ -371,12 +427,45 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
 
         <div className="flex items-center gap-2 text-[11px] text-muted">
           <StreamStatusBadge compact className="md:hidden" />
+
+          {/* Pro / Simple Workspace Mode Toggle */}
+          <div
+            className="okx-panel flex items-center rounded-xl p-0.5"
+            role="group"
+            aria-label="Workspace Mode"
+          >
+            <button
+              type="button"
+              onClick={() => setWorkspaceMode('pro')}
+              className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                !isSimpleMode
+                  ? 'bg-brand text-onBrand shadow-sm'
+                  : 'text-muted hover:text-white'
+              }`}
+            >
+              <Sliders className="h-3 w-3" />
+              Pro
+            </button>
+            <button
+              type="button"
+              onClick={() => setWorkspaceMode('simple')}
+              className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                isSimpleMode
+                  ? 'bg-brand text-onBrand shadow-sm'
+                  : 'text-muted hover:text-white'
+              }`}
+            >
+              <Sparkles className="h-3 w-3" />
+              Simple
+            </button>
+          </div>
+
           <span className="tabular hidden sm:inline">
             Wallet: <strong className="text-white">{futuresBalance.toFixed(2)} USDT</strong>
           </span>
-          {pendingOrders.length > 0 && (
+          {openOrders.length > 0 && (
             <span className="tabular hidden rounded-md border border-brand/30 bg-brand/10 px-2 py-0.5 font-semibold text-brand sm:inline-flex">
-              {pendingOrders.length} pending limit
+              {openOrders.length} open orders
             </span>
           )}
         </div>
@@ -384,19 +473,100 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
 
       {tab === 'trading' && (
         <div className="page-fade-in">
-          <PairSelectorHeader
-            current={coin}
-            prices={prices}
-            onSelect={onSelectCoin}
-            coins={FUTURES_COINS}
-            marketLabel="USDT-M & Commodity Perps"
-            markPrice={livePrice}
-          />
+          {/* Swipeable Pair Header + Prev/Next Pair Controls + Live Funding / Mark vs Index Pill */}
+          <div
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className="space-y-2"
+          >
+            <div className="flex items-stretch gap-1.5">
+              <button
+                type="button"
+                onClick={() => stepPair(-1)}
+                aria-label="Previous futures contract"
+                title="Previous contract"
+                className="okx-panel flex shrink-0 items-center justify-center rounded-xl px-2 text-muted transition-colors hover:border-brand/50 hover:text-white active:scale-95"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <div className="min-w-0 flex-1">
+                <PairSelectorHeader
+                  current={coin}
+                  prices={prices}
+                  onSelect={onSelectCoin}
+                  coins={FUTURES_COINS}
+                  marketLabel="USDT-M, FX & Commodity Perps"
+                  markPrice={livePrice}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => stepPair(1)}
+                aria-label="Next futures contract"
+                title="Next contract"
+                className="okx-panel flex shrink-0 items-center justify-center rounded-xl px-2 text-muted transition-colors hover:border-brand/50 hover:text-white active:scale-95"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
 
-          {/* Single-instance responsive 3-col layout: [Chart + Positions/Open Orders | OrderBook | FuturesOrderPanel] */}
-          <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_292px_336px] lg:items-start">
+            {/* Perpetual Contract Telemetry Ribbon: Mark vs Index, Funding + 1s Countdown, Max Lev, Session */}
+            <div className="okx-panel flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-[11px]">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                <div className="inline-flex items-center gap-1.5 rounded-lg border border-cyan/30 bg-cyan/10 px-2 py-0.5">
+                  <span className="text-[10px] font-medium text-muted">Mark</span>
+                  <span className="tabular font-bold text-cyan-600 dark:text-cyan-300">
+                    {prefix}
+                    {formatPrice(livePrice, coin.symbol)}
+                  </span>
+                  <span className="text-muted/60">/</span>
+                  <span className="text-[10px] font-medium text-muted">Index</span>
+                  <span className="tabular font-bold text-white">
+                    {prefix}
+                    {formatPrice(indexPrice, coin.symbol)}
+                  </span>
+                </div>
+
+                <div className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-0.5">
+                  <span className="text-[10px] font-medium text-muted">Funding (8h)</span>
+                  <span className="tabular font-bold text-amber-500">
+                    {fundingRate >= 0 ? '+' : ''}
+                    {(fundingRate * 100).toFixed(4)}%
+                  </span>
+                  <span className="text-muted/60">·</span>
+                  <span className="tabular font-semibold text-white">{fundingCountdown}</span>
+                </div>
+
+                <span className="tabular rounded-md border border-brand/30 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                  Max {coin.maxLeverage}x
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 text-[10px] text-muted">
+                <span className="hidden sm:inline">{coin.tradingHours}</span>
+                <span className="tabular rounded border border-line bg-bg-elevate px-1.5 py-0.5 font-medium">
+                  {coinIndex + 1}/{FUTURES_COINS.length} · Swipe on mobile
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Responsive Layout: 3-col in Pro mode, streamlined 2-col in Simple mode */}
+          <div
+            className={
+              isSimpleMode
+                ? 'mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-[minmax(0,1fr)_356px] lg:items-start'
+                : 'mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_292px_336px] lg:items-start'
+            }
+          >
             {/* Chart */}
-            <div className="okx-panel overflow-hidden rounded-2xl p-1 sm:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1">
+            <div
+              className={
+                isSimpleMode
+                  ? 'okx-panel overflow-hidden rounded-2xl p-1 lg:col-start-1 lg:row-start-1'
+                  : 'okx-panel overflow-hidden rounded-2xl p-1 sm:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1'
+              }
+            >
               <CandleChart
                 candles={candles}
                 timeframe={timeframe}
@@ -409,90 +579,121 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
               />
             </div>
 
-            {/* OrderBook */}
-            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-              <OrderBook
-                book={book}
-                spread={spread}
-                spreadPct={spreadPct}
-                midPrice={livePrice}
-                base={coin.base}
-                quote={coin.quote}
-                symbol={coin.symbol}
-                trades={trades}
-                onPriceClick={handlePriceClick}
-                seqId={seqId}
-                syncState={syncState}
-                gapsDetected={gapsDetected}
-                resyncCount={resyncCount}
-                onForceResync={forceResync}
-              />
-            </div>
+            {/* OrderBook (Pro mode) */}
+            {!isSimpleMode && (
+              <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                <OrderBook
+                  book={book}
+                  spread={spread}
+                  spreadPct={spreadPct}
+                  midPrice={livePrice}
+                  base={coin.base}
+                  quote={coin.quote}
+                  symbol={coin.symbol}
+                  trades={trades}
+                  onPriceClick={handlePriceClick}
+                  seqId={seqId}
+                  syncState={syncState}
+                  gapsDetected={gapsDetected}
+                  resyncCount={resyncCount}
+                  onForceResync={forceResync}
+                />
+              </div>
+            )}
 
             {/* Futures Order Panel */}
-            <div className="lg:sticky lg:top-20 lg:col-start-3 lg:row-span-2 lg:row-start-1">
+            <div
+              className={
+                isSimpleMode
+                  ? 'lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1'
+                  : 'lg:sticky lg:top-20 lg:col-start-3 lg:row-span-2 lg:row-start-1'
+              }
+            >
               <FuturesOrderPanel
                 coin={coin}
                 prices={prices}
                 bestBid={bestBid}
                 bestAsk={bestAsk}
                 selectedPrice={selectedPrice}
-                pendingOrders={pendingOrders}
-                onQueueLimitOrder={handleQueueLimitOrder}
-                onCancelLimitOrder={handleCancelLimitOrder}
               />
             </div>
 
-            {/* Positions / Open Orders below Chart */}
-            <div className="sm:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-2">
+            {/* Bottom Workspace Panel: Open Positions | Open Orders | Order History | Trade History | Fills */}
+            <div
+              className={
+                isSimpleMode
+                  ? 'lg:col-start-1 lg:row-start-2'
+                  : 'sm:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-2'
+              }
+            >
               <div className="okx-panel overflow-hidden rounded-2xl">
-                <div className="flex items-center justify-between border-b border-line px-3.5 py-2">
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
+                  <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                    <WorkspaceTabButton
+                      active={bottomTab === 'positions'}
+                      label="Open Positions"
+                      count={positions.length}
+                      highlightCount
                       onClick={() => setBottomTab('positions')}
-                      className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
-                        bottomTab === 'positions'
-                          ? 'bg-bg-elevate text-white border border-line'
-                          : 'text-muted hover:text-white'
-                      }`}
-                    >
-                      Positions
-                      <span className="tabular rounded bg-brand/15 px-1.5 py-0.5 text-[10px] font-bold text-brand">
-                        {positions.length}
-                      </span>
-                    </button>
+                    />
+                    <WorkspaceTabButton
+                      active={bottomTab === 'open-orders'}
+                      label="Open Orders"
+                      count={openOrders.length}
+                      onClick={() => setBottomTab('open-orders')}
+                    />
+                    <WorkspaceTabButton
+                      active={bottomTab === 'order-history'}
+                      label="Order History"
+                      count={orderHistory.length}
+                      onClick={() => setBottomTab('order-history')}
+                    />
+                    <WorkspaceTabButton
+                      active={bottomTab === 'trade-history'}
+                      label="Trade History"
+                      count={tradeHistory.length}
+                      onClick={() => setBottomTab('trade-history')}
+                    />
+                    <WorkspaceTabButton
+                      active={bottomTab === 'fills'}
+                      label="Fills"
+                      count={futuresFills.length}
+                      onClick={() => setBottomTab('fills')}
+                    />
+                  </div>
+
+                  {bottomTab === 'open-orders' && openOrders.length > 0 ? (
                     <button
                       type="button"
-                      onClick={() => setBottomTab('orders')}
-                      className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
-                        bottomTab === 'orders'
-                          ? 'bg-bg-elevate text-white border border-line'
-                          : 'text-muted hover:text-white'
-                      }`}
+                      onClick={() => cancelAllFuturesOrders()}
+                      className="rounded-lg border border-bear/35 bg-bear/10 px-2.5 py-1 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-onBrand"
                     >
-                      Open Orders
-                      <span className="tabular rounded bg-bg-elevate px-1.5 py-0.5 text-[10px] font-bold text-muted">
-                        {pendingOrders.length}
-                      </span>
+                      Cancel All ({openOrders.length})
                     </button>
-                  </div>
-                  <span className="hidden text-[11px] text-muted sm:inline">
-                    {bottomTab === 'positions' ? 'MMR 0.50%' : 'Auto-fills on price cross'}
-                  </span>
+                  ) : (
+                    <span className="hidden text-[11px] text-muted sm:inline">
+                      {bottomTab === 'positions'
+                        ? 'MMR 0.50%'
+                        : bottomTab === 'open-orders'
+                          ? 'Live mark-price matching'
+                          : 'Session ledger'}
+                    </span>
+                  )}
                 </div>
 
-                {bottomTab === 'positions' ? (
-                  <div className="p-0">
-                    <PositionsTable prices={prices} hideHeader />
-                  </div>
-                ) : (
+                {bottomTab === 'positions' && <PositionsTable prices={prices} hideHeader />}
+                {bottomTab === 'open-orders' && (
                   <OpenFuturesOrdersPanel
-                    orders={pendingOrders}
+                    orders={openOrders}
                     prices={prices}
-                    onCancel={handleCancelLimitOrder}
+                    onCancel={cancelFuturesOrder}
+                    onAmend={amendFuturesOrder}
+                    onCancelAll={() => cancelAllFuturesOrders()}
                   />
                 )}
+                {bottomTab === 'order-history' && <OrderHistoryPanel orders={orderHistory} />}
+                {bottomTab === 'trade-history' && <TradeHistoryPanel fills={tradeHistory} />}
+                {bottomTab === 'fills' && <FillsPanel fills={futuresFills} />}
               </div>
             </div>
           </div>
@@ -502,21 +703,29 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
       {tab === 'positions' && (
         <div className="page-fade-in flex flex-col gap-3">
           <PositionsTable prices={prices} />
-          {pendingOrders.length > 0 && (
-            <div className="okx-panel overflow-hidden rounded-2xl">
-              <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-white">
-                  Pending Limit Orders ({pendingOrders.length})
-                </h3>
-                <span className="text-[11px] text-muted">Auto-executes when price crosses</span>
-              </div>
-              <OpenFuturesOrdersPanel
-                orders={pendingOrders}
-                prices={prices}
-                onCancel={handleCancelLimitOrder}
-              />
+          <div className="okx-panel overflow-hidden rounded-2xl">
+            <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-white">
+                Open Futures Orders ({openOrders.length})
+              </h3>
+              {openOrders.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => cancelAllFuturesOrders()}
+                  className="rounded-lg border border-bear/35 bg-bear/10 px-2.5 py-1 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-onBrand"
+                >
+                  Cancel All
+                </button>
+              )}
             </div>
-          )}
+            <OpenFuturesOrdersPanel
+              orders={openOrders}
+              prices={prices}
+              onCancel={cancelFuturesOrder}
+              onAmend={amendFuturesOrder}
+              onCancelAll={() => cancelAllFuturesOrders()}
+            />
+          </div>
         </div>
       )}
 
@@ -545,6 +754,43 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
         }
       />
     </div>
+  );
+}
+
+function WorkspaceTabButton({
+  active,
+  label,
+  count,
+  highlightCount = false,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  count: number;
+  highlightCount?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+        active
+          ? 'border border-line bg-bg-elevate text-white'
+          : 'border border-transparent text-muted hover:text-white'
+      }`}
+    >
+      <span>{label}</span>
+      <span
+        className={`tabular rounded px-1.5 py-0.5 text-[10px] font-bold ${
+          highlightCount || (active && count > 0)
+            ? 'bg-brand/15 text-brand'
+            : 'bg-bg-elevate text-muted'
+        }`}
+      >
+        {count}
+      </span>
+    </button>
   );
 }
 
@@ -622,65 +868,180 @@ const OpenFuturesOrderRow = memo(function OpenFuturesOrderRow({
   order,
   fallbackPrice,
   onCancel,
+  onAmend,
 }: {
-  order: PendingFuturesLimitOrder;
+  order: FuturesOrder;
   fallbackPrice?: number;
   onCancel: (id: string) => void;
+  onAmend: (id: string, patch: AmendFuturesOrderPatch) => { ok: boolean; error?: string };
 }) {
   const ticker = useSymbolPrice(order.symbol);
-  const mark = ticker?.price ?? fallbackPrice ?? order.limitPrice;
+  const mark = ticker?.price ?? fallbackPrice ?? order.price;
   const prefix = quotePrefix(order.quote);
 
+  const [editing, setEditing] = useState(false);
+  const [priceDraft, setPriceDraft] = useState('');
+  const [triggerDraft, setTriggerDraft] = useState('');
+  const [marginDraft, setMarginDraft] = useState('');
+  const [amendErr, setAmendErr] = useState<string | null>(null);
+
+  const startEdit = () => {
+    setPriceDraft(String(order.price));
+    setTriggerDraft(order.triggerPrice ? String(order.triggerPrice) : '');
+    setMarginDraft(String(order.margin));
+    setAmendErr(null);
+    setEditing(true);
+  };
+
+  const saveEdit = () => {
+    const patch: AmendFuturesOrderPatch = {
+      price: parseFloat(priceDraft) || 0,
+      margin: parseFloat(marginDraft) || 0,
+      ...(order.type === 'stop' || order.type === 'trigger'
+        ? { triggerPrice: parseFloat(triggerDraft) || 0 }
+        : {}),
+    };
+    const res = onAmend(order.id, patch);
+    if (res.ok) {
+      setEditing(false);
+      setAmendErr(null);
+    } else {
+      setAmendErr(res.error ?? 'Failed to amend order');
+    }
+  };
+
   return (
-    <tr className="border-b border-line/55 last:border-b-0 hover:bg-bg-hover/60">
-      <td className="px-3.5 py-2.5">
-        <div className="flex items-center gap-1.5">
-          <span className="font-display font-bold text-white">
-            {order.base}/{order.quote}
-          </span>
-          <span
-            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-              order.side === 'long'
-                ? 'bg-bull/15 text-bull'
-                : 'bg-bear/15 text-bear'
-            }`}
-          >
-            {order.side === 'long' ? 'Long' : 'Short'}
-          </span>
-          <span className="rounded border border-line bg-bg-elevate px-1 py-0.5 text-[10px] text-muted">
-            {order.marginMode === 'cross' ? 'Cross' : 'Iso'}
-          </span>
-        </div>
-      </td>
-      <td className="tabular px-2.5 py-2.5 text-right font-bold text-white">
-        {prefix}
-        {formatPrice(order.limitPrice, order.symbol)}
-      </td>
-      <td className="tabular px-2.5 py-2.5 text-right text-muted">
-        {prefix}
-        {formatPrice(mark, order.symbol)}
-      </td>
-      <td className="tabular px-2.5 py-2.5 text-right">
-        <span className="font-semibold text-white">{order.margin.toFixed(2)} USDT</span>
-        <span className="ml-1 text-brand">{order.leverage}x</span>
-      </td>
-      <td className="tabular px-2.5 py-2.5 text-right text-[11px] text-muted">
-        {order.tp > 0 || order.sl > 0
-          ? `${order.tp > 0 ? formatPrice(order.tp, order.symbol) : '—'} / ${
-              order.sl > 0 ? formatPrice(order.sl, order.symbol) : '—'
-            }`
-          : '—'}
-      </td>
-      <td className="px-3.5 py-2.5 text-right">
-        <button
-          type="button"
-          onClick={() => onCancel(order.id)}
-          className="inline-flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2.5 py-1 text-[11px] font-semibold text-muted transition-colors hover:border-bear/50 hover:text-bear"
-        >
-          <X className="h-3 w-3" /> Cancel
-        </button>
-      </td>
-    </tr>
+    <>
+      <tr className="border-b border-line/55 last:border-b-0 hover:bg-bg-hover/60">
+        <td className="px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-display font-bold text-white">
+              {order.base}/{order.quote}
+            </span>
+            <span
+              className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                order.side === 'long' ? 'bg-bull/15 text-bull' : 'bg-bear/15 text-bear'
+              }`}
+            >
+              {order.side === 'long' ? 'Long' : 'Short'}
+            </span>
+            <span className="rounded border border-line bg-bg-elevate px-1 py-0.5 text-[10px] font-bold uppercase text-muted">
+              {order.type}
+            </span>
+            <span className="rounded border border-line bg-bg-elevate px-1 py-0.5 text-[10px] text-muted">
+              {order.marginMode === 'cross' ? 'Cross' : 'Iso'}
+            </span>
+            {order.reduceOnly && (
+              <span className="rounded border border-amber-500/35 bg-amber-500/10 px-1 py-0.5 text-[9px] font-bold text-amber-500">
+                Reduce-Only
+              </span>
+            )}
+          </div>
+        </td>
+        <td className="tabular px-2.5 py-2.5 text-right font-bold text-white">
+          {prefix}
+          {formatPrice(order.price, order.symbol)}
+          {order.triggerPrice ? (
+            <div className="text-[10px] font-medium text-amber-500">
+              Trig {prefix}
+              {formatPrice(order.triggerPrice, order.symbol)}
+            </div>
+          ) : null}
+        </td>
+        <td className="tabular px-2.5 py-2.5 text-right text-muted">
+          {prefix}
+          {formatPrice(mark, order.symbol)}
+        </td>
+        <td className="tabular px-2.5 py-2.5 text-right">
+          <span className="font-semibold text-white">{order.margin.toFixed(2)} USDT</span>
+          <span className="ml-1 text-brand">{order.leverage}x</span>
+        </td>
+        <td className="tabular px-2.5 py-2.5 text-right text-[11px] text-muted">
+          {order.tp > 0 || order.sl > 0
+            ? `${order.tp > 0 ? formatPrice(order.tp, order.symbol) : '—'} / ${
+                order.sl > 0 ? formatPrice(order.sl, order.symbol) : '—'
+              }`
+            : '—'}
+        </td>
+        <td className="px-3.5 py-2.5 text-right">
+          <div className="flex items-center justify-end gap-1">
+            <button
+              type="button"
+              onClick={() => (editing ? setEditing(false) : startEdit())}
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:border-brand/50 hover:text-brand"
+            >
+              <Pencil className="h-3 w-3" /> Amend
+            </button>
+            <button
+              type="button"
+              onClick={() => onCancel(order.id)}
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2 py-1 text-[11px] font-semibold text-muted transition-colors hover:border-bear/50 hover:text-bear"
+            >
+              <X className="h-3 w-3" /> Cancel
+            </button>
+          </div>
+        </td>
+      </tr>
+      {editing && (
+        <tr className="border-b border-line/55 bg-bg-elevate/55">
+          <td colSpan={6} className="px-3.5 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-1 text-muted">
+                  Price:
+                  <input
+                    type="number"
+                    step="any"
+                    value={priceDraft}
+                    onChange={(e) => setPriceDraft(e.target.value)}
+                    className="tabular w-24 rounded border border-line bg-bg-input px-2 py-1 font-bold text-white focus:border-brand focus:outline-none"
+                  />
+                </label>
+                {(order.type === 'stop' || order.type === 'trigger') && (
+                  <label className="flex items-center gap-1 text-muted">
+                    Trigger:
+                    <input
+                      type="number"
+                      step="any"
+                      value={triggerDraft}
+                      onChange={(e) => setTriggerDraft(e.target.value)}
+                      className="tabular w-24 rounded border border-line bg-bg-input px-2 py-1 font-bold text-white focus:border-brand focus:outline-none"
+                    />
+                  </label>
+                )}
+                <label className="flex items-center gap-1 text-muted">
+                  Margin:
+                  <input
+                    type="number"
+                    step="any"
+                    value={marginDraft}
+                    onChange={(e) => setMarginDraft(e.target.value)}
+                    className="tabular w-20 rounded border border-line bg-bg-input px-2 py-1 font-bold text-white focus:border-brand focus:outline-none"
+                  />
+                </label>
+                {amendErr && <span className="font-semibold text-bear">{amendErr}</span>}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setEditing(false)}
+                  className="rounded-lg border border-line bg-bg-card px-2.5 py-1 font-semibold text-muted hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={saveEdit}
+                  className="inline-flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1 font-bold text-onBrand"
+                >
+                  <Check className="h-3 w-3" /> Save
+                </button>
+              </div>
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
   );
 });
 
@@ -688,18 +1049,22 @@ const OpenFuturesOrdersPanel = memo(function OpenFuturesOrdersPanel({
   orders,
   prices,
   onCancel,
+  onAmend,
+  onCancelAll,
 }: {
-  orders: PendingFuturesLimitOrder[];
+  orders: FuturesOrder[];
   prices?: Record<string, TickerPrice>;
   onCancel: (id: string) => void;
+  onAmend: (id: string, patch: AmendFuturesOrderPatch) => { ok: boolean; error?: string };
+  onCancelAll: () => void;
 }) {
   if (orders.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-1.5 py-10 text-center text-muted">
         <Clock className="h-5 w-5 text-brand/80" />
-        <div className="text-xs font-semibold text-white">No open futures limit orders</div>
+        <div className="text-xs font-semibold text-white">No open futures orders</div>
         <div className="text-[11px] text-muted">
-          Switch the order ticket to Limit to queue an entry order.
+          Queue a Limit, Stop, or Trigger order to manage it here with Amend or Cancel All.
         </div>
       </div>
     );
@@ -710,12 +1075,20 @@ const OpenFuturesOrdersPanel = memo(function OpenFuturesOrdersPanel({
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-line/80 bg-bg-elevate/60 text-[11px] font-medium text-muted">
-            <th className="px-3.5 py-2 text-left font-medium">Contract</th>
-            <th className="px-2.5 py-2 text-right font-medium">Limit Price</th>
+            <th className="px-3.5 py-2 text-left font-medium">Contract / Type</th>
+            <th className="px-2.5 py-2 text-right font-medium">Price / Trigger</th>
             <th className="px-2.5 py-2 text-right font-medium">Mark Price</th>
             <th className="px-2.5 py-2 text-right font-medium">Margin / Lev</th>
             <th className="px-2.5 py-2 text-right font-medium">TP / SL</th>
-            <th className="px-3.5 py-2 text-right font-medium">Action</th>
+            <th className="px-3.5 py-2 text-right font-medium">
+              <button
+                type="button"
+                onClick={onCancelAll}
+                className="text-[10px] font-bold text-bear hover:underline"
+              >
+                Cancel All
+              </button>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -725,8 +1098,276 @@ const OpenFuturesOrdersPanel = memo(function OpenFuturesOrdersPanel({
               order={order}
               fallbackPrice={prices?.[order.symbol]?.price}
               onCancel={onCancel}
+              onAmend={onAmend}
             />
           ))}
+        </tbody>
+      </table>
+    </div>
+  );
+});
+
+const OrderHistoryPanel = memo(function OrderHistoryPanel({
+  orders,
+}: {
+  orders: FuturesOrder[];
+}) {
+  if (orders.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-1.5 py-10 text-center text-muted">
+        <ListChecks className="h-5 w-5 text-brand/80" />
+        <div className="text-xs font-semibold text-white">No futures order history</div>
+        <div className="text-[11px] text-muted">
+          Filled, triggered, and canceled futures orders will appear here.
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-xs">
+        <thead>
+          <tr className="border-b border-line/80 bg-bg-elevate/60 text-[11px] font-medium text-muted">
+            <th className="px-3.5 py-2 text-left font-medium">Time</th>
+            <th className="px-2.5 py-2 text-left font-medium">Contract</th>
+            <th className="px-2.5 py-2 text-left font-medium">Type / Side</th>
+            <th className="px-2.5 py-2 text-right font-medium">Exec Price</th>
+            <th className="px-2.5 py-2 text-right font-medium">Margin / Lev</th>
+            <th className="px-2.5 py-2 text-right font-medium">Est. Fee</th>
+            <th className="px-3.5 py-2 text-right font-medium">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {orders.map((o) => {
+            const prefix = quotePrefix(o.quote);
+            const statusCls =
+              o.status === 'filled'
+                ? 'border-bull/30 bg-bull/10 text-bull'
+                : o.status === 'triggered'
+                  ? 'border-amber-500/30 bg-amber-500/10 text-amber-500'
+                  : 'border-line bg-bg-elevate text-muted';
+            return (
+              <tr key={o.id} className="border-b border-line/55 last:border-b-0 hover:bg-bg-hover/60">
+                <td className="tabular px-3.5 py-2 text-[11px] text-muted">
+                  {formatTimeShort(o.updatedAt)}
+                </td>
+                <td className="px-2.5 py-2 font-display font-bold text-white">
+                  {o.base}/{o.quote}
+                </td>
+                <td className="px-2.5 py-2">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                        o.side === 'long' ? 'bg-bull/15 text-bull' : 'bg-bear/15 text-bear'
+                      }`}
+                    >
+                      {o.side === 'long' ? 'Long' : 'Short'}
+                    </span>
+                    <span className="text-[11px] uppercase text-muted">{o.type}</span>
+                    {o.reduceOnly && (
+                      <span className="rounded border border-amber-500/30 px-1 text-[9px] font-semibold text-amber-500">
+                        RO
+                      </span>
+                    )}
+                  </div>
+                </td>
+                <td className="tabular px-2.5 py-2 text-right font-semibold text-white">
+                  {prefix}
+                  {formatPrice(o.price, o.symbol)}
+                </td>
+                <td className="tabular px-2.5 py-2 text-right">
+                  <span className="text-white">{o.margin.toFixed(2)}</span>{' '}
+                  <span className="text-brand">{o.leverage}x</span>
+                </td>
+                <td className="tabular px-2.5 py-2 text-right text-muted">
+                  {o.fee.toFixed(4)} USDT
+                </td>
+                <td className="px-3.5 py-2 text-right">
+                  <span
+                    className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${statusCls}`}
+                  >
+                    {o.status}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+});
+
+const TradeHistoryPanel = memo(function TradeHistoryPanel({
+  fills,
+}: {
+  fills: FuturesFillRecord[];
+}) {
+  const totalRealized = useMemo(
+    () => fills.reduce((s, f) => s + f.realizedPnl, 0),
+    [fills],
+  );
+
+  if (fills.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-1.5 py-10 text-center text-muted">
+        <History className="h-5 w-5 text-brand/80" />
+        <div className="text-xs font-semibold text-white">No realized trade history</div>
+        <div className="text-[11px] text-muted">
+          Closed, partially closed, reversed, and liquidated positions appear here.
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between border-b border-line/70 bg-bg-elevate/40 px-3.5 py-1.5 text-[11px]">
+        <span className="text-muted">Closed & Settled Trades ({fills.length})</span>
+        <span className="tabular font-bold">
+          Net Realized PnL:{' '}
+          <span className={totalRealized >= 0 ? 'text-bull' : 'text-bear'}>
+            {totalRealized >= 0 ? '+' : ''}
+            {totalRealized.toFixed(2)} USDT
+          </span>
+        </span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-line/80 bg-bg-elevate/60 text-[11px] font-medium text-muted">
+              <th className="px-3.5 py-2 text-left font-medium">Time</th>
+              <th className="px-2.5 py-2 text-left font-medium">Contract</th>
+              <th className="px-2.5 py-2 text-left font-medium">Action</th>
+              <th className="px-2.5 py-2 text-right font-medium">Exit Price</th>
+              <th className="px-2.5 py-2 text-right font-medium">Notional</th>
+              <th className="px-2.5 py-2 text-right font-medium">Fee</th>
+              <th className="px-3.5 py-2 text-right font-medium">Realized PnL</th>
+            </tr>
+          </thead>
+          <tbody>
+            {fills.map((f) => {
+              const prefix = quotePrefix(f.quote);
+              const pnlPos = f.realizedPnl >= 0;
+              return (
+                <tr key={f.id} className="border-b border-line/55 last:border-b-0 hover:bg-bg-hover/60">
+                  <td className="tabular px-3.5 py-2 text-[11px] text-muted">
+                    {formatTimeShort(f.createdAt)}
+                  </td>
+                  <td className="px-2.5 py-2 font-display font-bold text-white">
+                    {f.base}/{f.quote}{' '}
+                    <span className={f.side === 'long' ? 'text-bull' : 'text-bear'}>
+                      {f.side === 'long' ? 'L' : 'S'}
+                    </span>
+                  </td>
+                  <td className="px-2.5 py-2">
+                    <span className="rounded border border-line bg-bg-elevate px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                      {f.action}
+                    </span>
+                  </td>
+                  <td className="tabular px-2.5 py-2 text-right font-semibold text-white">
+                    {prefix}
+                    {formatPrice(f.price, f.symbol)}
+                  </td>
+                  <td className="tabular px-2.5 py-2 text-right text-white">
+                    {f.notional.toFixed(2)} USDT
+                  </td>
+                  <td className="tabular px-2.5 py-2 text-right text-muted">
+                    {f.fee.toFixed(4)}
+                  </td>
+                  <td
+                    className={`tabular px-3.5 py-2 text-right font-bold ${
+                      pnlPos ? 'text-bull' : 'text-bear'
+                    }`}
+                  >
+                    {pnlPos ? '+' : ''}
+                    {f.realizedPnl.toFixed(2)} USDT
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+});
+
+const FillsPanel = memo(function FillsPanel({ fills }: { fills: FuturesFillRecord[] }) {
+  if (fills.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-1.5 py-10 text-center text-muted">
+        <Receipt className="h-5 w-5 text-brand/80" />
+        <div className="text-xs font-semibold text-white">No execution fills yet</div>
+        <div className="text-[11px] text-muted">
+          Every open, partial-close, close, reverse, and liquidation fill is logged here.
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-xs">
+        <thead>
+          <tr className="border-b border-line/80 bg-bg-elevate/60 text-[11px] font-medium text-muted">
+            <th className="px-3.5 py-2 text-left font-medium">Time</th>
+            <th className="px-2.5 py-2 text-left font-medium">Contract</th>
+            <th className="px-2.5 py-2 text-left font-medium">Action / Type</th>
+            <th className="px-2.5 py-2 text-right font-medium">Fill Price</th>
+            <th className="px-2.5 py-2 text-right font-medium">Qty</th>
+            <th className="px-2.5 py-2 text-right font-medium">Fee</th>
+            <th className="px-3.5 py-2 text-right font-medium">Realized PnL</th>
+          </tr>
+        </thead>
+        <tbody>
+          {fills.map((f) => {
+            const prefix = quotePrefix(f.quote);
+            const pnlPos = f.realizedPnl >= 0;
+            return (
+              <tr key={f.id} className="border-b border-line/55 last:border-b-0 hover:bg-bg-hover/60">
+                <td className="tabular px-3.5 py-2 text-[11px] text-muted">
+                  {formatTimeShort(f.createdAt)}
+                </td>
+                <td className="px-2.5 py-2 font-display font-bold text-white">
+                  {f.base}/{f.quote}{' '}
+                  <span className={f.side === 'long' ? 'text-bull' : 'text-bear'}>
+                    {f.side === 'long' ? 'Long' : 'Short'}
+                  </span>
+                </td>
+                <td className="px-2.5 py-2">
+                  <span className="rounded border border-line bg-bg-elevate px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                    {f.action}
+                  </span>
+                  <span className="ml-1 text-[10px] uppercase text-muted">{f.type}</span>
+                </td>
+                <td className="tabular px-2.5 py-2 text-right font-semibold text-white">
+                  {prefix}
+                  {formatPrice(f.price, f.symbol)}
+                </td>
+                <td className="tabular px-2.5 py-2 text-right text-white">
+                  {f.qty.toFixed(4)} {f.base}
+                </td>
+                <td className="tabular px-2.5 py-2 text-right text-muted">
+                  {f.fee.toFixed(4)} USDT
+                </td>
+                <td
+                  className={`tabular px-3.5 py-2 text-right font-semibold ${
+                    f.realizedPnl === 0
+                      ? 'text-muted'
+                      : pnlPos
+                        ? 'text-bull'
+                        : 'text-bear'
+                  }`}
+                >
+                  {f.realizedPnl === 0
+                    ? '—'
+                    : `${pnlPos ? '+' : ''}${f.realizedPnl.toFixed(2)} USDT`}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

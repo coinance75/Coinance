@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   TrendingUp,
   TrendingDown,
@@ -9,6 +9,9 @@ import {
   X,
   AlertCircle,
   Loader2,
+  ArrowLeftRight,
+  Scissors,
+  Check,
 } from 'lucide-react';
 import type { FuturesPosition, TickerPrice } from '@/types';
 import { COIN_BY_SYMBOL } from '@/data/coins';
@@ -24,13 +27,27 @@ interface PositionsTableProps {
 }
 
 const MAINTENANCE_MARGIN_RATE = 0.005;
-const LEV_CHIPS = [1, 5, 10, 20, 50, 75, 100, 125];
+const LEV_CHIPS = [1, 2, 3, 5, 10, 20, 30, 50, 75, 100, 125];
+const PARTIAL_RATIOS = [0.25, 0.5, 0.75, 1];
 
 function resolveQuote(symbol: string): string {
   return (
     COIN_BY_SYMBOL[symbol]?.quote ??
     (symbol.endsWith('USD') && !symbol.endsWith('USDT') ? 'USD' : 'USDT')
   );
+}
+
+function resolveMaxLeverage(symbol: string): number {
+  return Math.max(1, Math.min(125, COIN_BY_SYMBOL[symbol]?.maxLeverage ?? 125));
+}
+
+function buildLeverageChips(maxLev: number): number[] {
+  const filtered = LEV_CHIPS.filter((c) => c <= maxLev);
+  if (!filtered.includes(maxLev)) filtered.push(maxLev);
+  if (filtered.length <= 8) return filtered;
+  const preferred = [1, 5, 10, 20, 30, 50, 75, 100, 125].filter((c) => c <= maxLev);
+  if (!preferred.includes(maxLev)) preferred.push(maxLev);
+  return preferred.slice(-8);
 }
 
 function estimateLiqPrice(pos: FuturesPosition, nextMargin: number): number {
@@ -47,6 +64,9 @@ export const PositionsTable = memo(function PositionsTable({
     positions,
     availableMargin,
     closePosition,
+    partialClosePosition,
+    reversePosition,
+    placeFuturesOrder,
     computeMetrics,
     updateTPSL,
     adjustPositionLeverage,
@@ -56,6 +76,23 @@ export const PositionsTable = memo(function PositionsTable({
   const [tpslTarget, setTpslTarget] = useState<FuturesPosition | null>(null);
   const [levTarget, setLevTarget] = useState<FuturesPosition | null>(null);
   const [marginTarget, setMarginTarget] = useState<FuturesPosition | null>(null);
+  const [partialTarget, setPartialTarget] = useState<FuturesPosition | null>(null);
+  const [limitCloseTargetId, setLimitCloseTargetId] = useState<string | null>(null);
+  const [reversingId, setReversingId] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback((kind: 'ok' | 'err', msg: string) => {
+    setToast({ kind, msg });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const tpslTicker = useSymbolPrice(tpslTarget?.symbol ?? '');
   const tpslMark = useMemo(() => {
@@ -63,15 +100,83 @@ export const PositionsTable = memo(function PositionsTable({
     return tpslTicker?.price ?? prices?.[tpslTarget.symbol]?.price ?? tpslTarget.entryPrice;
   }, [tpslTarget, tpslTicker, prices]);
 
+  const partialTicker = useSymbolPrice(partialTarget?.symbol ?? '');
+  const partialMark = useMemo(() => {
+    if (!partialTarget) return 0;
+    return partialTicker?.price ?? prices?.[partialTarget.symbol]?.price ?? partialTarget.entryPrice;
+  }, [partialTarget, partialTicker, prices]);
+
   const handleOpenTpSl = useCallback((pos: FuturesPosition) => setTpslTarget(pos), []);
   const handleOpenLev = useCallback((pos: FuturesPosition) => setLevTarget(pos), []);
   const handleOpenMargin = useCallback((pos: FuturesPosition) => setMarginTarget(pos), []);
+  const handleOpenPartial = useCallback((pos: FuturesPosition) => setPartialTarget(pos), []);
+  const handleToggleLimitClose = useCallback((id: string | null) => {
+    setLimitCloseTargetId((prev) => (prev === id ? null : id));
+  }, []);
+
   const handleClosePos = useCallback(
-    (id: string, mark: number) => {
-      void closePosition(id, mark);
+    async (id: string, mark: number) => {
+      const res = await closePosition(id, mark);
+      if (res.ok) {
+        const pnl = res.realizedPnl ?? 0;
+        showToast(
+          'ok',
+          `Closed position @ Market (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT)`,
+        );
+      } else {
+        showToast('err', res.error ?? 'Failed to close position');
+      }
     },
-    [closePosition],
+    [closePosition, showToast],
   );
+
+  const handleReversePos = useCallback(
+    async (pos: FuturesPosition, mark: number) => {
+      setReversingId(pos.id);
+      const res = await reversePosition(pos.id, mark);
+      setReversingId(null);
+      if (res.ok) {
+        showToast(
+          'ok',
+          `Reversed ${pos.base} to ${pos.side === 'long' ? 'Short' : 'Long'} @ ${pos.leverage}x`,
+        );
+      } else {
+        showToast('err', res.error ?? 'Failed to reverse position');
+      }
+    },
+    [reversePosition, showToast],
+  );
+
+  const handleSubmitLimitClose = useCallback(
+    async (pos: FuturesPosition, limitPrice: number) => {
+      const quote = resolveQuote(pos.symbol);
+      const res = await placeFuturesOrder({
+        symbol: pos.symbol,
+        base: pos.base,
+        quote,
+        side: pos.side === 'long' ? 'short' : 'long',
+        type: 'limit',
+        marginMode: pos.marginMode,
+        leverage: pos.leverage,
+        margin: pos.margin,
+        price: limitPrice,
+        reduceOnly: true,
+        maxLeverage: resolveMaxLeverage(pos.symbol),
+      });
+      if (res.ok) {
+        setLimitCloseTargetId(null);
+        showToast(
+          'ok',
+          `Reduce-only Limit Close queued @ ${quotePrefix(quote)}${formatPrice(limitPrice, pos.symbol)}`,
+        );
+      } else {
+        showToast('err', res.error ?? 'Failed to submit limit close');
+      }
+      return res;
+    },
+    [placeFuturesOrder, showToast],
+  );
+
   const handleSaveTpSl = useCallback(
     (tp: number, sl: number) => {
       if (tpslTarget) updateTPSL(tpslTarget.id, tp, sl);
@@ -131,9 +236,15 @@ export const PositionsTable = memo(function PositionsTable({
                 pos={pos}
                 fallbackPrice={prices?.[pos.symbol]?.price}
                 computeMetrics={computeMetrics}
+                limitOpen={limitCloseTargetId === pos.id}
+                reversing={reversingId === pos.id}
                 onOpenTpSl={handleOpenTpSl}
                 onOpenLev={handleOpenLev}
                 onOpenMargin={handleOpenMargin}
+                onOpenPartial={handleOpenPartial}
+                onToggleLimitClose={handleToggleLimitClose}
+                onSubmitLimitClose={handleSubmitLimitClose}
+                onReverse={handleReversePos}
                 onClose={handleClosePos}
               />
             ))}
@@ -149,9 +260,15 @@ export const PositionsTable = memo(function PositionsTable({
             pos={pos}
             fallbackPrice={prices?.[pos.symbol]?.price}
             computeMetrics={computeMetrics}
+            limitOpen={limitCloseTargetId === pos.id}
+            reversing={reversingId === pos.id}
             onOpenTpSl={handleOpenTpSl}
             onOpenLev={handleOpenLev}
             onOpenMargin={handleOpenMargin}
+            onOpenPartial={handleOpenPartial}
+            onToggleLimitClose={handleToggleLimitClose}
+            onSubmitLimitClose={handleSubmitLimitClose}
+            onReverse={handleReversePos}
             onClose={handleClosePos}
           />
         ))}
@@ -169,7 +286,7 @@ export const PositionsTable = memo(function PositionsTable({
           position={levTarget}
           availableMargin={availableMargin}
           onClose={() => setLevTarget(null)}
-          onConfirm={(newLev) => adjustPositionLeverage(levTarget.id, newLev)}
+          onConfirm={(newLev, maxLev) => adjustPositionLeverage(levTarget.id, newLev, maxLev)}
         />
       )}
 
@@ -181,6 +298,42 @@ export const PositionsTable = memo(function PositionsTable({
           onConfirm={(delta) => adjustPositionMargin(marginTarget.id, delta)}
         />
       )}
+
+      {partialTarget && (
+        <PartialCloseModal
+          position={partialTarget}
+          markPrice={partialMark}
+          onClose={() => setPartialTarget(null)}
+          onConfirm={async (ratio) => {
+            const res = await partialClosePosition(partialTarget.id, ratio, partialMark);
+            if (res.ok) {
+              const pnl = res.realizedPnl ?? 0;
+              showToast(
+                'ok',
+                `Closed ${Math.round(ratio * 100)}% ${partialTarget.base} (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT)`,
+              );
+            }
+            return res;
+          }}
+        />
+      )}
+
+      {toast && (
+        <div
+          className={`modal-panel-in fixed bottom-16 right-4 z-40 flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold shadow-lg md:bottom-4 ${
+            toast.kind === 'ok'
+              ? 'border-bull/45 bg-bg-card text-bull'
+              : 'border-bear/45 bg-bg-card text-bear'
+          }`}
+        >
+          {toast.kind === 'ok' ? (
+            <Check className="h-4 w-4 shrink-0" />
+          ) : (
+            <AlertCircle className="h-4 w-4 shrink-0" />
+          )}
+          <span>{toast.msg}</span>
+        </div>
+      )}
     </div>
   );
 });
@@ -189,9 +342,15 @@ interface RowProps {
   pos: FuturesPosition;
   fallbackPrice?: number;
   computeMetrics: (pos: FuturesPosition, markPrice: number) => PositionMetrics;
+  limitOpen: boolean;
+  reversing: boolean;
   onOpenTpSl: (pos: FuturesPosition) => void;
   onOpenLev: (pos: FuturesPosition) => void;
   onOpenMargin: (pos: FuturesPosition) => void;
+  onOpenPartial: (pos: FuturesPosition) => void;
+  onToggleLimitClose: (id: string | null) => void;
+  onSubmitLimitClose: (pos: FuturesPosition, limitPrice: number) => Promise<{ ok: boolean; error?: string }>;
+  onReverse: (pos: FuturesPosition, mark: number) => void;
   onClose: (id: string, mark: number) => void;
 }
 
@@ -199,9 +358,15 @@ const PositionRow = memo(function PositionRow({
   pos,
   fallbackPrice,
   computeMetrics,
+  limitOpen,
+  reversing,
   onOpenTpSl,
   onOpenLev,
   onOpenMargin,
+  onOpenPartial,
+  onToggleLimitClose,
+  onSubmitLimitClose,
+  onReverse,
   onClose,
 }: RowProps) {
   const ticker = useSymbolPrice(pos.symbol);
@@ -212,139 +377,187 @@ const PositionRow = memo(function PositionRow({
   const prefix = quotePrefix(quote);
 
   return (
-    <tr className="border-b border-line/55 transition-colors last:border-b-0 hover:bg-bg-hover/65">
-      <td className="px-3.5 py-2.5">
-        <div className="flex items-center gap-2">
-          <CoinIcon base={pos.base} size={24} />
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-display text-xs font-bold text-white">
-                {pos.base}
-                <span className="font-sans font-normal text-muted">/{quote}</span>
-              </span>
-              <span
-                className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                  pos.side === 'long' ? 'bg-bull/15 text-bull' : 'bg-bear/15 text-bear'
-                }`}
-              >
-                {pos.side === 'long' ? (
-                  <>
-                    <TrendingUp className="h-2.5 w-2.5" /> Long
-                  </>
-                ) : (
-                  <>
-                    <TrendingDown className="h-2.5 w-2.5" /> Short
-                  </>
-                )}
-              </span>
-            </div>
-            <div className="mt-1 flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => onOpenLev(pos)}
-                title="Adjust leverage"
-                className="tabular inline-flex items-center gap-1 rounded border border-brand/35 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand transition-colors hover:bg-brand/20"
-              >
-                {pos.leverage}x
-                <SlidersHorizontal className="h-2.5 w-2.5" />
-              </button>
-              <span className="rounded border border-line bg-bg-elevate px-1.5 py-0.5 text-[10px] font-medium text-muted">
-                {pos.marginMode === 'cross' ? 'Cross' : 'Isolated'}
-              </span>
-              {(pos.tp > 0 || pos.sl > 0) && (
-                <span className="tabular rounded border border-bull/30 bg-bull/10 px-1 py-0.5 text-[9px] font-semibold text-bull">
-                  TP/SL
+    <>
+      <tr className="border-b border-line/55 transition-colors last:border-b-0 hover:bg-bg-hover/65">
+        <td className="px-3.5 py-2.5">
+          <div className="flex items-center gap-2">
+            <CoinIcon base={pos.base} size={24} />
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-display text-xs font-bold text-white">
+                  {pos.base}
+                  <span className="font-sans font-normal text-muted">/{quote}</span>
                 </span>
-              )}
+                <span
+                  className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                    pos.side === 'long' ? 'bg-bull/15 text-bull' : 'bg-bear/15 text-bear'
+                  }`}
+                >
+                  {pos.side === 'long' ? (
+                    <>
+                      <TrendingUp className="h-2.5 w-2.5" /> Long
+                    </>
+                  ) : (
+                    <>
+                      <TrendingDown className="h-2.5 w-2.5" /> Short
+                    </>
+                  )}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => onOpenLev(pos)}
+                  title="Adjust leverage"
+                  className="tabular inline-flex items-center gap-1 rounded border border-brand/35 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand transition-colors hover:bg-brand/20"
+                >
+                  {pos.leverage}x
+                  <SlidersHorizontal className="h-2.5 w-2.5" />
+                </button>
+                <span className="rounded border border-line bg-bg-elevate px-1.5 py-0.5 text-[10px] font-medium text-muted">
+                  {pos.marginMode === 'cross' ? 'Cross' : 'Isolated'}
+                </span>
+                {(pos.tp > 0 || pos.sl > 0) && (
+                  <span className="tabular rounded border border-bull/30 bg-bull/10 px-1 py-0.5 text-[9px] font-semibold text-bull">
+                    TP/SL
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      </td>
+        </td>
 
-      <td className="tabular px-2.5 py-2.5 text-right">
-        <div className="font-semibold text-white">{pos.size.toFixed(2)} USDT</div>
-        <div className="flex items-center justify-end gap-1 text-[11px] text-muted">
-          <span>Margin: {pos.margin.toFixed(2)}</span>
-          {pos.marginMode === 'isolated' && (
+        <td className="tabular px-2.5 py-2.5 text-right">
+          <div className="font-semibold text-white">{pos.size.toFixed(2)} USDT</div>
+          <div className="flex items-center justify-end gap-1 text-[11px] text-muted">
+            <span>Margin: {pos.margin.toFixed(2)}</span>
+            {pos.marginMode === 'isolated' && (
+              <button
+                type="button"
+                onClick={() => onOpenMargin(pos)}
+                title="Add or reduce isolated margin"
+                className="text-brand transition-colors hover:text-brand-300"
+              >
+                <PlusCircle className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+        </td>
+
+        <td className="tabular px-2.5 py-2.5 text-right font-medium text-white">
+          {prefix}
+          {formatPrice(pos.entryPrice, pos.symbol)}
+        </td>
+
+        <td className="tabular px-2.5 py-2.5 text-right font-medium text-white">
+          {prefix}
+          {formatPrice(mark, pos.symbol)}
+        </td>
+
+        <td className="tabular px-2.5 py-2.5 text-right font-semibold text-bear">
+          {prefix}
+          {formatPrice(metrics.liquidationPrice, pos.symbol)}
+        </td>
+
+        <td className="tabular px-2.5 py-2.5 text-right">
+          <MarginRatioBar ratio={metrics.marginRatio} />
+        </td>
+
+        <td
+          className={`tabular px-2.5 py-2.5 text-right font-semibold ${
+            pnlPositive ? 'text-bull' : 'text-bear'
+          }`}
+        >
+          <div>
+            {pnlPositive ? '+' : ''}
+            {metrics.pnl.toFixed(2)} USDT
+          </div>
+          <div className="text-[11px] opacity-85">{formatPct(metrics.roe)}</div>
+        </td>
+
+        <td className="px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-end gap-1">
             <button
               type="button"
-              onClick={() => onOpenMargin(pos)}
-              title="Add or reduce isolated margin"
-              className="text-brand transition-colors hover:text-brand-300"
-            >
-              <PlusCircle className="h-3 w-3" />
-            </button>
-          )}
-        </div>
-      </td>
-
-      <td className="tabular px-2.5 py-2.5 text-right font-medium text-white">
-        {prefix}
-        {formatPrice(pos.entryPrice, pos.symbol)}
-      </td>
-
-      <td className="tabular px-2.5 py-2.5 text-right font-medium text-white">
-        {prefix}
-        {formatPrice(mark, pos.symbol)}
-      </td>
-
-      <td className="tabular px-2.5 py-2.5 text-right font-semibold text-bear">
-        {prefix}
-        {formatPrice(metrics.liquidationPrice, pos.symbol)}
-      </td>
-
-      <td className="tabular px-2.5 py-2.5 text-right">
-        <MarginRatioBar ratio={metrics.marginRatio} />
-      </td>
-
-      <td
-        className={`tabular px-2.5 py-2.5 text-right font-semibold ${
-          pnlPositive ? 'text-bull' : 'text-bear'
-        }`}
-      >
-        <div>
-          {pnlPositive ? '+' : ''}
-          {metrics.pnl.toFixed(2)} USDT
-        </div>
-        <div className="text-[11px] opacity-85">{formatPct(metrics.roe)}</div>
-      </td>
-
-      <td className="px-3.5 py-2.5">
-        <div className="flex items-center justify-end gap-1">
-          <button
-            type="button"
-            onClick={() => onOpenLev(pos)}
-            className="rounded-lg border border-line bg-bg-elevate px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:border-brand/50 hover:bg-bg-hover"
-          >
-            Lev
-          </button>
-          {pos.marginMode === 'isolated' && (
-            <button
-              type="button"
-              onClick={() => onOpenMargin(pos)}
+              onClick={() => onOpenLev(pos)}
               className="rounded-lg border border-line bg-bg-elevate px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:border-brand/50 hover:bg-bg-hover"
             >
-              Margin
+              Lev
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => onOpenTpSl(pos)}
-            className="flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:border-brand/50 hover:bg-bg-hover"
-          >
-            <Target className="h-3 w-3 text-brand" />
-            TP/SL
-          </button>
-          <button
-            type="button"
-            onClick={() => onClose(pos.id, mark)}
-            className="rounded-lg border border-bear/35 bg-bear/10 px-2.5 py-1 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-onBrand"
-          >
-            Close
-          </button>
-        </div>
-      </td>
-    </tr>
+            {pos.marginMode === 'isolated' && (
+              <button
+                type="button"
+                onClick={() => onOpenMargin(pos)}
+                className="rounded-lg border border-line bg-bg-elevate px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:border-brand/50 hover:bg-bg-hover"
+              >
+                Margin
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onOpenTpSl(pos)}
+              className="flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:border-brand/50 hover:bg-bg-hover"
+            >
+              <Target className="h-3 w-3 text-brand" />
+              TP/SL
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenPartial(pos)}
+              title="Partial close (25% / 50% / 75%)"
+              className="flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:border-brand/50 hover:bg-bg-hover"
+            >
+              <Scissors className="h-3 w-3 text-muted" />
+              Partial
+            </button>
+            <button
+              type="button"
+              onClick={() => onReverse(pos, mark)}
+              disabled={reversing}
+              title="Reverse position direction at market"
+              className="flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:border-brand/50 hover:bg-bg-hover disabled:opacity-45"
+            >
+              {reversing ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <ArrowLeftRight className="h-3 w-3 text-brand" />
+              )}
+              Reverse
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleLimitClose(pos.id)}
+              className={`rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                limitOpen
+                  ? 'border-brand bg-brand/15 text-brand'
+                  : 'border-line bg-bg-elevate text-white hover:border-brand/50 hover:bg-bg-hover'
+              }`}
+            >
+              Limit
+            </button>
+            <button
+              type="button"
+              onClick={() => onClose(pos.id, mark)}
+              className="rounded-lg border border-bear/35 bg-bear/10 px-2.5 py-1 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-onBrand"
+            >
+              Market
+            </button>
+          </div>
+        </td>
+      </tr>
+      {limitOpen && (
+        <tr className="border-b border-line/55 bg-bg-elevate/50">
+          <td colSpan={8} className="px-3.5 py-2">
+            <CloseLimitInlineBar
+              pos={pos}
+              markPrice={mark}
+              onCancel={() => onToggleLimitClose(null)}
+              onSubmit={(limitPrice) => onSubmitLimitClose(pos, limitPrice)}
+            />
+          </td>
+        </tr>
+      )}
+    </>
   );
 });
 
@@ -352,9 +565,15 @@ const PositionMobileCard = memo(function PositionMobileCard({
   pos,
   fallbackPrice,
   computeMetrics,
+  limitOpen,
+  reversing,
   onOpenTpSl,
   onOpenLev,
   onOpenMargin,
+  onOpenPartial,
+  onToggleLimitClose,
+  onSubmitLimitClose,
+  onReverse,
   onClose,
 }: RowProps) {
   const ticker = useSymbolPrice(pos.symbol);
@@ -424,11 +643,11 @@ const PositionMobileCard = memo(function PositionMobileCard({
         <MarginRatioBar ratio={metrics.marginRatio} />
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+      <div className="mt-2.5 grid grid-cols-3 gap-1.5">
         <button
           type="button"
           onClick={() => onOpenLev(pos)}
-          className="flex-1 rounded-lg border border-line bg-bg-card py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-brand/50"
+          className="rounded-lg border border-line bg-bg-card py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-brand/50"
         >
           Leverage
         </button>
@@ -436,7 +655,7 @@ const PositionMobileCard = memo(function PositionMobileCard({
           <button
             type="button"
             onClick={() => onOpenMargin(pos)}
-            className="flex-1 rounded-lg border border-line bg-bg-card py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-brand/50"
+            className="rounded-lg border border-line bg-bg-card py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-brand/50"
           >
             ± Margin
           </button>
@@ -444,21 +663,157 @@ const PositionMobileCard = memo(function PositionMobileCard({
         <button
           type="button"
           onClick={() => onOpenTpSl(pos)}
-          className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-line bg-bg-card py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-brand/50"
+          className="flex items-center justify-center gap-1 rounded-lg border border-line bg-bg-card py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-brand/50"
         >
           <Target className="h-3 w-3 text-brand" /> TP/SL
         </button>
         <button
           type="button"
-          onClick={() => onClose(pos.id, mark)}
-          className="flex-1 rounded-lg border border-bear/35 bg-bear/10 py-1.5 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-onBrand"
+          onClick={() => onOpenPartial(pos)}
+          className="flex items-center justify-center gap-1 rounded-lg border border-line bg-bg-card py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-brand/50"
         >
-          Close
+          <Scissors className="h-3 w-3 text-muted" /> Partial
+        </button>
+        <button
+          type="button"
+          onClick={() => onReverse(pos, mark)}
+          disabled={reversing}
+          className="flex items-center justify-center gap-1 rounded-lg border border-line bg-bg-card py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-brand/50 disabled:opacity-45"
+        >
+          {reversing ? (
+            <Loader2 className="h-3 w-3 animate-spin" />
+          ) : (
+            <ArrowLeftRight className="h-3 w-3 text-brand" />
+          )}
+          Reverse
+        </button>
+        <button
+          type="button"
+          onClick={() => onToggleLimitClose(pos.id)}
+          className={`rounded-lg border py-1.5 text-[11px] font-semibold transition-colors ${
+            limitOpen
+              ? 'border-brand bg-brand/15 text-brand'
+              : 'border-line bg-bg-card text-white hover:border-brand/50'
+          }`}
+        >
+          Close @ Limit
+        </button>
+        <button
+          type="button"
+          onClick={() => onClose(pos.id, mark)}
+          className="col-span-3 rounded-lg border border-bear/35 bg-bear/10 py-1.5 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-onBrand"
+        >
+          Close @ Market
         </button>
       </div>
+
+      {limitOpen && (
+        <div className="mt-2.5">
+          <CloseLimitInlineBar
+            pos={pos}
+            markPrice={mark}
+            onCancel={() => onToggleLimitClose(null)}
+            onSubmit={(limitPrice) => onSubmitLimitClose(pos, limitPrice)}
+          />
+        </div>
+      )}
     </div>
   );
 });
+
+function CloseLimitInlineBar({
+  pos,
+  markPrice,
+  onCancel,
+  onSubmit,
+}: {
+  pos: FuturesPosition;
+  markPrice: number;
+  onCancel: () => void;
+  onSubmit: (limitPrice: number) => Promise<{ ok: boolean; error?: string }>;
+}) {
+  const [priceInput, setPriceInput] = useState(() =>
+    String(Number(markPrice.toPrecision(7))),
+  );
+  const [submitting, setSubmitting] = useState(false);
+
+  const parsedPrice = parseFloat(priceInput) || 0;
+  const dir = pos.side === 'long' ? 1 : -1;
+  const estPnl = parsedPrice > 0 ? (parsedPrice - pos.entryPrice) * pos.qty * dir : 0;
+  const quote = resolveQuote(pos.symbol);
+  const prefix = quotePrefix(quote);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (parsedPrice <= 0 || submitting) return;
+    setSubmitting(true);
+    await onSubmit(parsedPrice);
+    setSubmitting(false);
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand/35 bg-bg-card px-3 py-2 text-[11px]"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-bold text-white">
+          Reduce-Only Limit Close ({pos.side === 'long' ? 'Sell' : 'Buy'} {pos.qty.toFixed(4)} {pos.base})
+        </span>
+        <div className="flex items-center gap-1 rounded-lg border border-line bg-bg-input px-2 py-1 focus-within:border-brand">
+          <span className="text-muted">{prefix}</span>
+          <input
+            type="number"
+            step="any"
+            min="0"
+            value={priceInput}
+            onChange={(e) => setPriceInput(e.target.value)}
+            className="tabular w-24 bg-transparent font-bold text-white focus:outline-none"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => setPriceInput(String(Number(markPrice.toPrecision(7))))}
+          className="rounded border border-line bg-bg-elevate px-1.5 py-0.5 text-[10px] font-semibold text-muted hover:text-white"
+        >
+          Mark
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            setPriceInput(
+              String(Number((markPrice * (pos.side === 'long' ? 1.005 : 0.995)).toPrecision(7))),
+            )
+          }
+          className="rounded border border-line bg-bg-elevate px-1.5 py-0.5 text-[10px] font-semibold text-bull hover:border-bull/50"
+        >
+          {pos.side === 'long' ? '+0.5%' : '-0.5%'}
+        </button>
+        <span className={`tabular font-semibold ${estPnl >= 0 ? 'text-bull' : 'text-bear'}`}>
+          Est. PnL: {estPnl >= 0 ? '+' : ''}
+          {estPnl.toFixed(2)} USDT
+        </span>
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-lg border border-line bg-bg-elevate px-2.5 py-1 text-[11px] font-semibold text-muted hover:text-white"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={parsedPrice <= 0 || submitting}
+          className="rounded-lg bg-brand px-3 py-1 text-[11px] font-bold text-onBrand transition-opacity hover:opacity-90 disabled:opacity-45"
+        >
+          {submitting ? 'Placing...' : 'Place Limit Close'}
+        </button>
+      </div>
+    </form>
+  );
+}
 
 const Stat = memo(function Stat({
   label,
@@ -494,6 +849,180 @@ const MarginRatioBar = memo(function MarginRatioBar({ ratio }: { ratio: number }
   );
 });
 
+function PartialCloseModal({
+  position,
+  markPrice,
+  onClose,
+  onConfirm,
+}: {
+  position: FuturesPosition;
+  markPrice: number;
+  onClose: () => void;
+  onConfirm: (ratio: number) => Promise<{ ok: boolean; error?: string }>;
+}) {
+  const [ratio, setRatio] = useState(0.5);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const quote = resolveQuote(position.symbol);
+  const prefix = quotePrefix(quote);
+  const dir = position.side === 'long' ? 1 : -1;
+  const closeQty = position.qty * ratio;
+  const closeNotional = position.size * ratio;
+  const closeMargin = position.margin * ratio;
+  const estPnl = (markPrice - position.entryPrice) * closeQty * dir;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting || ratio <= 0 || ratio > 1) return;
+    setSubmitting(true);
+    setError(null);
+    const res = await onConfirm(ratio);
+    setSubmitting(false);
+    if (res.ok) {
+      onClose();
+    } else {
+      setError(res.error ?? 'Failed to partial close position');
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 safe-top safe-bottom"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Partial Close Position"
+    >
+      <div className="modal-fade-in absolute inset-0 bg-black/65" onClick={onClose} />
+      <form
+        onSubmit={handleSubmit}
+        className="modal-panel-in okx-panel-elevated relative w-full max-w-md overflow-hidden rounded-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+          <div>
+            <h3 className="font-display text-sm font-bold text-white">
+              Partial Close · {position.base}/{quote}
+            </h3>
+            <p className="text-[11px] text-muted">
+              {position.side === 'long' ? 'Long' : 'Short'} {position.leverage}x · Mark{' '}
+              {prefix}
+              {formatPrice(markPrice, position.symbol)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close partial close modal"
+            className="rounded-lg border border-line bg-bg-elevate p-1.5 text-muted transition-colors hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="space-y-3.5 p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted">Close Percentage</span>
+            <span className="tabular text-base font-bold text-brand">
+              {Math.round(ratio * 100)}%
+            </span>
+          </div>
+
+          <input
+            type="range"
+            min={5}
+            max={100}
+            step={5}
+            value={Math.round(ratio * 100)}
+            onChange={(e) => {
+              setRatio(Number(e.target.value) / 100);
+              setError(null);
+            }}
+            className="w-full cursor-pointer"
+            style={{ accentColor: '#FB5577' }}
+          />
+
+          <div className="grid grid-cols-4 gap-1.5">
+            {PARTIAL_RATIOS.map((r) => {
+              const active = Math.abs(ratio - r) < 0.01;
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => {
+                    setRatio(r);
+                    setError(null);
+                  }}
+                  className={`tabular rounded-lg border py-1.5 text-xs font-bold transition-colors ${
+                    active
+                      ? 'border-brand bg-brand text-onBrand'
+                      : 'border-line bg-bg-elevate text-muted hover:border-brand/45 hover:text-white'
+                  }`}
+                >
+                  {r === 1 ? '100%' : `${Math.round(r * 100)}%`}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-line bg-bg-elevate p-3 text-xs">
+            <div className="flex justify-between">
+              <span className="text-muted">Close Qty</span>
+              <span className="tabular font-semibold text-white">
+                {closeQty.toFixed(4)} {position.base}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted">Close Notional</span>
+              <span className="tabular font-semibold text-white">
+                {closeNotional.toFixed(2)} USDT
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted">Released Margin</span>
+              <span className="tabular font-semibold text-white">
+                {closeMargin.toFixed(2)} USDT
+              </span>
+            </div>
+            <div className="flex justify-between border-t border-line/70 pt-2">
+              <span className="text-muted">Est. Realized PnL</span>
+              <span
+                className={`tabular font-bold ${estPnl >= 0 ? 'text-bull' : 'text-bear'}`}
+              >
+                {estPnl >= 0 ? '+' : ''}
+                {estPnl.toFixed(2)} USDT
+              </span>
+            </div>
+          </div>
+
+          {error && (
+            <div className="flex items-center gap-2 rounded-xl border border-bear/35 bg-bear/10 px-3 py-2 text-xs font-medium text-bear">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-bear py-2.5 text-xs font-bold text-onBrand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            Close {Math.round(ratio * 100)}% @ Market
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 function AdjustLeverageModal({
   position,
   availableMargin,
@@ -503,9 +1032,11 @@ function AdjustLeverageModal({
   position: FuturesPosition;
   availableMargin: number;
   onClose: () => void;
-  onConfirm: (newLev: number) => Promise<{ ok: boolean; error?: string }>;
+  onConfirm: (newLev: number, maxLev: number) => Promise<{ ok: boolean; error?: string }>;
 }) {
-  const [nextLev, setNextLev] = useState(position.leverage);
+  const maxLev = resolveMaxLeverage(position.symbol);
+  const chips = useMemo(() => buildLeverageChips(maxLev), [maxLev]);
+  const [nextLev, setNextLev] = useState(() => Math.min(position.leverage, maxLev));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -530,7 +1061,7 @@ function AdjustLeverageModal({
     if (insufficient || submitting) return;
     setSubmitting(true);
     setError(null);
-    const res = await onConfirm(nextLev);
+    const res = await onConfirm(nextLev, maxLev);
     setSubmitting(false);
     if (res.ok) {
       onClose();
@@ -557,7 +1088,8 @@ function AdjustLeverageModal({
               Adjust Leverage · {position.base}/{quote}
             </h3>
             <p className="text-[11px] text-muted">
-              {position.side === 'long' ? 'Long' : 'Short'} · Current {position.leverage}x
+              {position.side === 'long' ? 'Long' : 'Short'} · Current {position.leverage}x · Max{' '}
+              {maxLev}x
             </p>
           </div>
           <button
@@ -572,18 +1104,18 @@ function AdjustLeverageModal({
 
         <div className="space-y-3.5 p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted">Target Leverage</span>
+            <span className="text-xs font-medium text-muted">Target Leverage (1x–{maxLev}x)</span>
             <span className="tabular text-base font-bold text-brand">{nextLev}x</span>
           </div>
 
           <input
             type="range"
             min={1}
-            max={125}
+            max={maxLev}
             step={1}
             value={nextLev}
             onChange={(e) => {
-              setNextLev(Number(e.target.value));
+              setNextLev(Math.min(maxLev, Math.max(1, Number(e.target.value))));
               setError(null);
             }}
             className="w-full cursor-pointer"
@@ -591,7 +1123,7 @@ function AdjustLeverageModal({
           />
 
           <div className="grid grid-cols-4 gap-1.5">
-            {LEV_CHIPS.map((l) => (
+            {chips.map((l) => (
               <button
                 key={l}
                 type="button"
