@@ -75,7 +75,7 @@ export function DesktopNav({
   onEnterAdmin,
   onSignOut,
 }: DesktopNavProps) {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, workspaceMode, toggleWorkspaceMode } = useTheme();
   const [notifOpen, setNotifOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
@@ -125,7 +125,10 @@ export function DesktopNav({
 
   return (
     <header className="glass-header sticky top-0 z-40 hidden md:block backdrop-blur-2xl safe-top">
-      <div ref={navRef} className="mx-auto flex h-16 max-w-7xl items-center gap-5 px-6">
+      <div
+        ref={navRef}
+        className="mx-auto flex h-16 max-w-7xl items-center gap-2.5 px-4 safe-left safe-right lg:gap-4 lg:px-6 xl:gap-5"
+      >
         <button
           type="button"
           onClick={handleGoHome}
@@ -140,13 +143,13 @@ export function DesktopNav({
         </button>
 
         {/* Primary Exchange Navigation */}
-        <nav className="flex items-center gap-1">
+        <nav className="flex min-w-0 items-center gap-0.5 lg:gap-1">
           {/* Buy Crypto dropdown (inspired by KoinPro) */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setOpenDropdown((d) => (d === 'buy' ? null : 'buy'))}
-              className={`flex items-center gap-1 rounded-xl px-3 py-2 text-sm font-medium transition-all hover:bg-bg-hover/70 ${
+              className={`flex items-center gap-1 whitespace-nowrap rounded-xl px-2.5 py-2 text-sm font-medium transition-all hover:bg-bg-hover/70 lg:px-3 ${
                 openDropdown === 'buy' ? 'bg-bg-hover/70 text-white' : 'text-muted hover:text-white'
               }`}
             >
@@ -256,7 +259,7 @@ export function DesktopNav({
               closeAll();
               onNavigate('markets');
             }}
-            className={`relative rounded-xl px-3 py-2 text-sm font-medium transition-all hover:bg-bg-hover/70 ${
+            className={`relative whitespace-nowrap rounded-xl px-2.5 py-2 text-sm font-medium transition-all hover:bg-bg-hover/70 lg:px-3 ${
               page === 'markets' ? 'text-brand' : 'text-muted hover:text-white'
             }`}
           >
@@ -272,7 +275,7 @@ export function DesktopNav({
             <button
               type="button"
               onClick={() => setOpenDropdown((d) => (d === 'trade' ? null : 'trade'))}
-              className={`relative flex items-center gap-1 rounded-xl px-3 py-2 text-sm font-medium transition-all hover:bg-bg-hover/70 ${
+              className={`relative flex items-center gap-1 whitespace-nowrap rounded-xl px-2.5 py-2 text-sm font-medium transition-all hover:bg-bg-hover/70 lg:px-3 ${
                 page === 'trade' || page === 'futures' ? 'text-brand' : 'text-muted hover:text-white'
               }`}
             >
@@ -371,7 +374,7 @@ export function DesktopNav({
               closeAll();
               onNavigate('assets');
             }}
-            className={`relative rounded-xl px-3 py-2 text-sm font-medium transition-all hover:bg-bg-hover/70 ${
+            className={`relative whitespace-nowrap rounded-xl px-2.5 py-2 text-sm font-medium transition-all hover:bg-bg-hover/70 lg:px-3 ${
               page === 'assets' ? 'text-brand' : 'text-muted hover:text-white'
             }`}
           >
@@ -384,7 +387,7 @@ export function DesktopNav({
         </nav>
 
         {/* Right utilities */}
-        <div className="relative ml-auto flex items-center gap-2">
+        <div className="relative ml-auto flex shrink-0 items-center gap-1.5 lg:gap-2">
           <div className="relative hidden xl:block">
             <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
@@ -413,6 +416,42 @@ export function DesktopNav({
           {/* Stream Telemetry Badge (full on lg+, compact on md) */}
           <StreamStatusBadge className="hidden lg:inline-flex" />
           <StreamStatusBadge compact className="inline-flex lg:hidden" />
+
+          {/* Workspace Mode toggle (Pro | Simple) */}
+          <div
+            role="group"
+            aria-label="Workspace mode"
+            className="glass-panel flex h-9 shrink-0 items-center rounded-xl p-0.5 text-[11px] font-semibold"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                if (workspaceMode !== 'pro') toggleWorkspaceMode();
+              }}
+              aria-pressed={workspaceMode === 'pro'}
+              className={`rounded-lg px-2 py-1 transition-all ${
+                workspaceMode === 'pro'
+                  ? 'bg-brand text-onBrand shadow-sm'
+                  : 'text-muted hover:text-white'
+              }`}
+            >
+              Pro
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (workspaceMode !== 'simple') toggleWorkspaceMode();
+              }}
+              aria-pressed={workspaceMode === 'simple'}
+              className={`rounded-lg px-2 py-1 transition-all ${
+                workspaceMode === 'simple'
+                  ? 'bg-brand text-onBrand shadow-sm'
+                  : 'text-muted hover:text-white'
+              }`}
+            >
+              Simple
+            </button>
+          </div>
 
           {/* Theme toggle (Light / Dark) */}
           <button
@@ -657,7 +696,7 @@ export function DesktopNav({
             )}
           </AnimatePresence>
 
-          {/* Quick Menu popover */}
+          {/* Quick Menu / Slide-out popover */}
           <AnimatePresence>
             {menuOpen && (
               <motion.div
@@ -665,7 +704,7 @@ export function DesktopNav({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 4, scale: 0.98 }}
                 transition={{ duration: 0.15 }}
-                className="glass-panel-elevated absolute right-0 top-12 z-50 w-56 rounded-2xl p-1.5"
+                className="glass-panel-elevated thin-scroll absolute right-0 top-12 z-50 max-h-[calc(100vh-5rem)] w-64 overflow-y-auto rounded-2xl p-1.5"
               >
                 {NAV_ITEMS.map((item) => {
                   const Icon = item.icon;
@@ -699,6 +738,69 @@ export function DesktopNav({
                     Fee Schedule
                   </button>
                 )}
+                <div className="my-1 border-t border-line/60" />
+
+                {/* Workspace Mode & Theme controls inside menu */}
+                <div className="space-y-1.5 px-2 py-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-muted">Workspace</span>
+                    <div
+                      role="group"
+                      aria-label="Menu workspace mode"
+                      className="flex items-center rounded-lg border border-line bg-bg-elevate p-0.5 text-[10px] font-semibold"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (workspaceMode !== 'pro') toggleWorkspaceMode();
+                        }}
+                        aria-pressed={workspaceMode === 'pro'}
+                        className={`rounded-md px-2 py-0.5 transition-colors ${
+                          workspaceMode === 'pro'
+                            ? 'bg-brand text-onBrand'
+                            : 'text-muted hover:text-white'
+                        }`}
+                      >
+                        Pro
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (workspaceMode !== 'simple') toggleWorkspaceMode();
+                        }}
+                        aria-pressed={workspaceMode === 'simple'}
+                        className={`rounded-md px-2 py-0.5 transition-colors ${
+                          workspaceMode === 'simple'
+                            ? 'bg-brand text-onBrand'
+                            : 'text-muted hover:text-white'
+                        }`}
+                      >
+                        Simple
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-muted">Appearance</span>
+                    <button
+                      type="button"
+                      onClick={toggleTheme}
+                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2 py-1 text-[10px] font-semibold text-white transition-colors hover:border-brand/40"
+                    >
+                      {theme === 'dark' ? (
+                        <>
+                          <Sun className="h-3 w-3 text-brand" />
+                          Light
+                        </>
+                      ) : (
+                        <>
+                          <Moon className="h-3 w-3 text-brand" />
+                          Dark
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
                 <div className="my-1 border-t border-line/60" />
                 {isLoggedIn ? (
                   <>

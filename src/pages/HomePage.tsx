@@ -57,7 +57,7 @@ export const HomePage = memo(function HomePage({
   onOpenDownload,
   onAdminLoginClick,
 }: HomePageProps) {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, workspaceMode, toggleWorkspaceMode } = useTheme();
 
   const handleGoHome = useCallback(() => onNavigate('home'), [onNavigate]);
   const handleDeposit = useCallback(
@@ -83,30 +83,64 @@ export const HomePage = memo(function HomePage({
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 pb-nav pt-4 md:px-6 md:pt-6">
-      {/* Mobile brand header with Theme toggle & Auth */}
-      <div className="flex items-center justify-between md:hidden">
+      {/* Mobile brand header with Workspace Mode, Theme toggle & Auth */}
+      <div className="flex items-center justify-between gap-1.5 md:hidden">
         <button
           type="button"
           onClick={handleGoHome}
           aria-label="Go to Coinance Home"
-          className="flex items-center rounded-xl py-1 pr-2 active:scale-[0.98]"
+          className="flex min-w-0 shrink items-center rounded-xl py-1 pr-1 active:scale-[0.98]"
         >
-          <CoinanceLogo size="md" markClassName="shadow-glow" />
+          <CoinanceLogo size="sm" markClassName="shadow-glow" />
         </button>
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <StreamStatusBadge compact />
+          <div
+            role="group"
+            aria-label="Workspace mode"
+            className="flex h-8 items-center rounded-xl border border-line bg-bg-card p-0.5 text-[10px] font-semibold sm:h-9"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                if (workspaceMode !== 'pro') toggleWorkspaceMode();
+              }}
+              aria-pressed={workspaceMode === 'pro'}
+              className={`rounded-lg px-1.5 py-1 transition-colors ${
+                workspaceMode === 'pro'
+                  ? 'bg-brand text-onBrand shadow-sm'
+                  : 'text-muted hover:text-white'
+              }`}
+            >
+              Pro
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (workspaceMode !== 'simple') toggleWorkspaceMode();
+              }}
+              aria-pressed={workspaceMode === 'simple'}
+              className={`rounded-lg px-1.5 py-1 transition-colors ${
+                workspaceMode === 'simple'
+                  ? 'bg-brand text-onBrand shadow-sm'
+                  : 'text-muted hover:text-white'
+              }`}
+            >
+              Simple
+            </button>
+          </div>
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-bg-card text-muted transition-colors hover:border-brand/45 hover:text-white"
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-bg-card text-muted transition-colors hover:border-brand/45 hover:text-white sm:h-9 sm:w-9"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
           <button
             type="button"
             onClick={handleMobileAccountClick}
-            className="rounded-xl bg-gradient-to-r from-brand to-brand-400 px-3.5 py-2 text-xs font-semibold text-onBrand shadow-glow transition-opacity hover:opacity-95 active:scale-[0.98]"
+            className="rounded-xl bg-gradient-to-r from-brand to-brand-400 px-2.5 py-1.5 text-[11px] font-semibold text-onBrand shadow-glow transition-opacity hover:opacity-95 active:scale-[0.98] sm:px-3.5 sm:py-2 sm:text-xs"
           >
             {isLoggedIn ? 'Account' : 'Log In'}
           </button>
