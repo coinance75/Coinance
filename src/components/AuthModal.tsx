@@ -20,6 +20,8 @@ import {
   Search,
   KeyRound,
   RefreshCw,
+  ShieldCheck,
+  ShieldAlert,
 } from 'lucide-react';
 import {
   COUNTRY_CODES,
@@ -29,6 +31,12 @@ import {
   validatePhoneDigits,
   type PhoneCountry,
 } from '@/context/AuthContext';
+import {
+  OTP_MAX_REQUESTS,
+  OTP_RESEND_COOLDOWN_SECONDS,
+  getLoginAntiPhishingCode,
+  getOtpRateLimitState,
+} from '@/utils/security';
 import { supabase } from '@/lib/supabase';
 import { AuthBrandPanel } from '@/components/auth/AuthBrandPanel';
 import { PasswordStrengthMeter } from '@/components/auth/PasswordStrengthMeter';
@@ -43,13 +51,13 @@ interface AuthModalProps {
 }
 
 type AuthChannel = 'email' | 'phone';
-type PhoneMethod = 'otp' | 'password';
+type AuthMethod = 'otp' | 'password';
 
 const REMEMBER_EMAIL_KEY = 'coinance.rememberEmail.v1';
 const LEGACY_REMEMBER_EMAIL_KEY = 'novax.rememberEmail.v1';
 const REMEMBER_PHONE_KEY = 'coinance.rememberPhone.v1';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const OTP_RESEND_SECONDS = 60;
+const OTP_RESEND_SECONDS = OTP_RESEND_COOLDOWN_SECONDS;
 
 interface RememberedPhone {
   dialCode: string;
@@ -92,7 +100,8 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
   const [authChannel, setAuthChannel] = useState<AuthChannel>(() =>
     !initialRememberedEmail && initialRememberedPhone ? 'phone' : 'email',
   );
-  const [phoneMethod, setPhoneMethod] = useState<PhoneMethod>('otp');
+  const [emailMethod, setEmailMethod] = useState<AuthMethod>('password');
+  const [phoneMethod, setPhoneMethod] = useState<AuthMethod>('otp');
 
   const [email, setEmail] = useState<string>(initialRememberedEmail);
   const [phoneCountry, setPhoneCountry] = useState<PhoneCountry>(() =>
@@ -128,11 +137,19 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
   const {
     signIn,
     signUp,
+    sendEmailOtp,
+    verifyEmailOtp,
     sendPhoneOtp,
     verifyPhoneOtp,
     signUpWithPhonePassword,
     signInWithPhonePassword,
+    antiPhishingCode,
   } = useAuth();
+
+  const loginAntiPhishing = useMemo(() => {
+    if (!open) return null;
+    return antiPhishingCode ?? getLoginAntiPhishingCode();
+  }, [open, antiPhishingCode]);
 
   useEffect(() => {
     if (!open) return;
@@ -218,9 +235,19 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
     setAuthChannel(nextChannel);
     setError(null);
     setSmsFallbackNotice(null);
+    setOtpSentTo(null);
+    setOtpCode('');
   };
 
-  const switchPhoneMethod = (nextMethod: PhoneMethod) => {
+  const switchEmailMethod = (nextMethod: AuthMethod) => {
+    setEmailMethod(nextMethod);
+    setError(null);
+    setSmsFallbackNotice(null);
+    setOtpSentTo(null);
+    setOtpCode('');
+  };
+
+  const switchPhoneMethod = (nextMethod: AuthMethod) => {
     setPhoneMethod(nextMethod);
     setError(null);
     setSmsFallbackNotice(null);
@@ -277,6 +304,88 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
     [optionalPhoneCountry, optionalPhoneDigits],
   );
 
+  const isOtpFlow =
+    (authChannel === 'email' && emailMethod === 'otp') ||
+    (authChannel === 'phone' && phoneMethod === 'otp');
+
+  const activeOtpTarget = useMemo(() => {
+    if (authChannel === 'email') {
+      const trimmed = email.trim().toLowerCase();
+      return EMAIL_REGEX.test(trimmed) ? trimmed : '';
+    }
+    return phoneValidation.valid ? phoneValidation.e164 : '';
+  }, [authChannel, email, phoneValidation]);
+
+  const otpRateLimit = useMemo(() => {
+    void otpCooldown;
+    void otpSentTo;
+    void loading;
+    if (!isOtpFlow || !activeOtpTarget) return null;
+    return getOtpRateLimitState(authChannel, activeOtpTarget);
+  }, [isOtpFlow, authChannel, activeOtpTarget, otpCooldown, otpSentTo, loading]);
+
+  useEffect(() => {
+    if (!isOtpFlow || !activeOtpTarget) {
+      setOtpCooldown(0);
+      return;
+    }
+    const state = getOtpRateLimitState(authChannel, activeOtpTarget);
+    setOtpCooldown(state.remainingCooldownSeconds);
+  }, [isOtpFlow, authChannel, activeOtpTarget]);
+
+  const handleSendEmailOtp = async () => {
+    setError(null);
+    setSmsFallbackNotice(null);
+
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      setError('Please enter a valid email address');
+      return;
+    }
+
+    if (mode === 'signup') {
+      if (displayName.trim().length < 2) {
+        setError('Display name must be at least 2 characters');
+        return;
+      }
+      if (!acceptedTerms) {
+        setError('Please accept the Terms of Service and Privacy Policy to continue');
+        return;
+      }
+    }
+
+    const preCheck = getOtpRateLimitState('email', trimmedEmail);
+    if (!preCheck.allowed) {
+      setOtpCooldown(preCheck.remainingCooldownSeconds);
+      setError(preCheck.reason ?? 'Please wait before requesting another verification code');
+      return;
+    }
+
+    setLoading(true);
+    const res = await sendEmailOtp(
+      trimmedEmail,
+      mode === 'signup'
+        ? {
+            displayName: displayName.trim(),
+            referralCode: referralCode.trim() || undefined,
+          }
+        : undefined,
+    );
+    setLoading(false);
+
+    if (res.ok) {
+      setOtpSentTo(trimmedEmail);
+      setOtpCooldown(res.rateLimit?.remainingCooldownSeconds || OTP_RESEND_SECONDS);
+      setOtpCode('');
+      return;
+    }
+
+    if (res.rateLimit) {
+      setOtpCooldown(res.rateLimit.remainingCooldownSeconds);
+    }
+    setError(res.error ?? 'Failed to send email verification code');
+  };
+
   const handleSendOtp = async () => {
     setError(null);
     setSmsFallbackNotice(null);
@@ -297,6 +406,13 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
       return;
     }
 
+    const preCheck = getOtpRateLimitState('phone', phoneValidation.e164);
+    if (!preCheck.allowed) {
+      setOtpCooldown(preCheck.remainingCooldownSeconds);
+      setError(preCheck.reason ?? 'Please wait before requesting another verification code');
+      return;
+    }
+
     setLoading(true);
     const res = await sendPhoneOtp(
       phoneValidation.e164,
@@ -311,9 +427,13 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
 
     if (res.ok) {
       setOtpSentTo(phoneValidation.e164);
-      setOtpCooldown(OTP_RESEND_SECONDS);
+      setOtpCooldown(res.rateLimit?.remainingCooldownSeconds || OTP_RESEND_SECONDS);
       setOtpCode('');
       return;
+    }
+
+    if (res.rateLimit) {
+      setOtpCooldown(res.rateLimit.remainingCooldownSeconds);
     }
 
     if (res.smsConfigured === false) {
@@ -402,6 +522,37 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
     }
 
     // ─── Email flows ───
+    if (emailMethod === 'otp') {
+      const trimmedEmail = email.trim().toLowerCase();
+      if (!EMAIL_REGEX.test(trimmedEmail)) {
+        setError('Please enter a valid email address');
+        return;
+      }
+      if (!otpSentTo) {
+        await handleSendEmailOtp();
+        return;
+      }
+      if (otpCode.trim().length !== 6) {
+        setError('Please enter the 6-digit email verification code');
+        return;
+      }
+      setLoading(true);
+      const res = await verifyEmailOtp(
+        otpSentTo,
+        otpCode,
+        mode === 'signup' ? displayName.trim() : undefined,
+      );
+      setLoading(false);
+      if (res.ok) {
+        persistRememberedEmail(trimmedEmail, rememberMe);
+        onClose();
+        resetForm(rememberMe);
+      } else {
+        setError(res.error ?? 'Invalid or expired email verification code');
+      }
+      return;
+    }
+
     if (mode === 'login') {
       setLoading(true);
       const res = await signIn(email, password);
@@ -478,11 +629,15 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
   };
 
   const primaryButtonLabel = (() => {
-    if (authChannel === 'phone' && phoneMethod === 'otp') {
+    if (isOtpFlow) {
       return otpSentTo ? 'Verify & Continue' : 'Send OTP Code';
     }
     return mode === 'login' ? 'Log In' : 'Create Account';
   })();
+
+  const isOtpSendLocked = Boolean(
+    isOtpFlow && !otpSentTo && otpRateLimit && !otpRateLimit.allowed,
+  );
 
   return (
     <AnimatePresence>
@@ -692,6 +847,18 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                     </div>
 
                     <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3.5">
+                      {mode === 'login' && loginAntiPhishing && (
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-bull/30 bg-bull/10 px-3 py-2 text-xs">
+                          <span className="inline-flex items-center gap-1.5 font-medium text-bull">
+                            <ShieldCheck className="h-4 w-4 shrink-0" />
+                            Anti-Phishing Code
+                          </span>
+                          <span className="rounded-md border border-bull/30 bg-bg-card px-2 py-0.5 font-mono text-xs font-bold tracking-wide text-white">
+                            {loginAntiPhishing}
+                          </span>
+                        </div>
+                      )}
+
                       {mode === 'signup' && (
                         <LabeledInput
                           id="auth-display-name"
@@ -707,6 +874,32 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
 
                       {authChannel === 'email' ? (
                         <>
+                          {/* Sub-mode toggle for Email: OTP Code vs Password */}
+                          <div className="flex items-center justify-between gap-2 rounded-xl border border-line/70 bg-bg-input/50 px-2.5 py-1.5">
+                            <span className="text-[11px] font-medium text-muted">Verification</span>
+                            <div className="flex items-center gap-1">
+                              {(
+                                [
+                                  { id: 'otp', label: 'OTP Code' },
+                                  { id: 'password', label: 'Password' },
+                                ] as const
+                              ).map((sub) => (
+                                <button
+                                  key={sub.id}
+                                  type="button"
+                                  onClick={() => switchEmailMethod(sub.id)}
+                                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                    emailMethod === sub.id
+                                      ? 'bg-brand/15 text-brand ring-1 ring-brand/30'
+                                      : 'text-muted hover:text-white'
+                                  }`}
+                                >
+                                  {sub.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
                           <LabeledInput
                             id="auth-email"
                             label="Email address"
@@ -714,47 +907,68 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                             type="email"
                             placeholder="trader@coinance.in"
                             value={email}
-                            onChange={setEmail}
+                            onChange={(val) => {
+                              setEmail(val);
+                              if (otpSentTo) setOtpSentTo(null);
+                            }}
                             autoComplete="email"
                             required
                           />
 
-                          {mode === 'signup' && (
-                            <PhoneField
-                              id="auth-optional-phone"
-                              label="Mobile number (optional)"
-                              country={optionalPhoneCountry}
-                              onCountryChange={setOptionalPhoneCountry}
-                              digits={optionalPhoneDigits}
-                              onDigitsChange={setOptionalPhoneDigits}
-                              optional
-                            />
-                          )}
+                          {emailMethod === 'otp' ? (
+                            otpSentTo && (
+                              <OtpVerificationCard
+                                inputId="auth-email-otp"
+                                target={otpSentTo}
+                                otpCode={otpCode}
+                                onOtpChange={setOtpCode}
+                                otpCooldown={otpCooldown}
+                                remainingAttempts={otpRateLimit?.remainingAttempts ?? OTP_MAX_REQUESTS}
+                                rateLocked={Boolean(otpRateLimit && otpRateLimit.attemptsUsed >= OTP_MAX_REQUESTS)}
+                                loading={loading}
+                                onResend={handleSendEmailOtp}
+                              />
+                            )
+                          ) : (
+                            <>
+                              {mode === 'signup' && (
+                                <PhoneField
+                                  id="auth-optional-phone"
+                                  label="Mobile number (optional)"
+                                  country={optionalPhoneCountry}
+                                  onCountryChange={setOptionalPhoneCountry}
+                                  digits={optionalPhoneDigits}
+                                  onDigitsChange={setOptionalPhoneDigits}
+                                  optional
+                                />
+                              )}
 
-                          <div>
-                            <LabeledInput
-                              id="auth-password"
-                              label="Password"
-                              icon={<Lock className="h-4 w-4 text-muted" />}
-                              type={showPassword ? 'text' : 'password'}
-                              placeholder={mode === 'signup' ? 'Create a strong password' : 'Enter your password'}
-                              value={password}
-                              onChange={setPassword}
-                              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                              required
-                              rightSlot={
-                                <button
-                                  type="button"
-                                  onClick={() => setShowPassword((prev) => !prev)}
-                                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                                  className="rounded-md p-1 text-muted transition-colors hover:text-white"
-                                >
-                                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                                </button>
-                              }
-                            />
-                            {mode === 'signup' && <PasswordStrengthMeter password={password} />}
-                          </div>
+                              <div>
+                                <LabeledInput
+                                  id="auth-password"
+                                  label="Password"
+                                  icon={<Lock className="h-4 w-4 text-muted" />}
+                                  type={showPassword ? 'text' : 'password'}
+                                  placeholder={mode === 'signup' ? 'Create a strong password' : 'Enter your password'}
+                                  value={password}
+                                  onChange={setPassword}
+                                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                                  required
+                                  rightSlot={
+                                    <button
+                                      type="button"
+                                      onClick={() => setShowPassword((prev) => !prev)}
+                                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                      className="rounded-md p-1 text-muted transition-colors hover:text-white"
+                                    >
+                                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                    </button>
+                                  }
+                                />
+                                {mode === 'signup' && <PasswordStrengthMeter password={password} />}
+                              </div>
+                            </>
+                          )}
                         </>
                       ) : (
                         <>
@@ -802,35 +1016,17 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
 
                           {phoneMethod === 'otp' ? (
                             otpSentTo && (
-                              <div className="flex flex-col gap-2 rounded-xl border border-brand/25 bg-brand/5 p-3">
-                                <div className="flex items-center justify-between gap-2 text-xs">
-                                  <span className="inline-flex items-center gap-1.5 font-medium text-white">
-                                    <KeyRound className="h-3.5 w-3.5 text-brand" />
-                                    OTP sent to <span className="tabular font-semibold">{otpSentTo}</span>
-                                  </span>
-                                  <button
-                                    type="button"
-                                    disabled={otpCooldown > 0 || loading}
-                                    onClick={handleSendOtp}
-                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand transition-colors hover:text-brand-400 disabled:text-muted"
-                                  >
-                                    <RefreshCw className="h-3 w-3" />
-                                    {otpCooldown > 0 ? `Resend (${otpCooldown}s)` : 'Resend OTP'}
-                                  </button>
-                                </div>
-                                <input
-                                  id="auth-phone-otp"
-                                  type="text"
-                                  inputMode="numeric"
-                                  autoComplete="one-time-code"
-                                  maxLength={6}
-                                  value={otpCode}
-                                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                                  placeholder="000000"
-                                  aria-label="6-digit OTP verification code"
-                                  className="tabular w-full rounded-xl border border-line bg-bg-input px-3.5 py-2.5 text-center text-base font-semibold tracking-[0.35em] text-white placeholder:tracking-[0.35em] placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
-                                />
-                              </div>
+                              <OtpVerificationCard
+                                inputId="auth-phone-otp"
+                                target={otpSentTo}
+                                otpCode={otpCode}
+                                onOtpChange={setOtpCode}
+                                otpCooldown={otpCooldown}
+                                remainingAttempts={otpRateLimit?.remainingAttempts ?? OTP_MAX_REQUESTS}
+                                rateLocked={Boolean(otpRateLimit && otpRateLimit.attemptsUsed >= OTP_MAX_REQUESTS)}
+                                loading={loading}
+                                onResend={handleSendOtp}
+                              />
                             )
                           ) : (
                             <div>
@@ -1001,11 +1197,21 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                         </div>
                       )}
 
+                      {isOtpFlow && otpRateLimit && !otpRateLimit.allowed && (
+                        <div className="flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs font-medium text-amber-300">
+                          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                          <span>
+                            {otpRateLimit.reason ??
+                              'OTP request rate limit reached. Please wait before requesting another code.'}
+                          </span>
+                        </div>
+                      )}
+
                       {error && <ErrorBanner message={error} />}
 
                       <button
                         type="submit"
-                        disabled={loading}
+                        disabled={loading || isOtpSendLocked}
                         className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-onBrand shadow-glow transition-all hover:bg-brand-400 active:scale-[0.99] disabled:opacity-60"
                       >
                         {loading && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -1305,6 +1511,68 @@ function LabeledInput({
           className="w-full bg-transparent text-sm text-white placeholder:text-muted focus:outline-none"
         />
         {rightSlot}
+      </div>
+    </div>
+  );
+}
+
+function OtpVerificationCard({
+  inputId,
+  target,
+  otpCode,
+  onOtpChange,
+  otpCooldown,
+  remainingAttempts,
+  rateLocked,
+  loading,
+  onResend,
+}: {
+  inputId: string;
+  target: string;
+  otpCode: string;
+  onOtpChange: (code: string) => void;
+  otpCooldown: number;
+  remainingAttempts: number;
+  rateLocked: boolean;
+  loading: boolean;
+  onResend: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-brand/25 bg-brand/5 p-3">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-white">
+          <KeyRound className="h-3.5 w-3.5 shrink-0 text-brand" />
+          <span className="truncate">
+            OTP sent to <span className="tabular font-semibold">{target}</span>
+          </span>
+        </span>
+        <button
+          type="button"
+          disabled={otpCooldown > 0 || rateLocked || loading}
+          onClick={onResend}
+          className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-brand transition-colors hover:text-brand-400 disabled:text-muted"
+        >
+          <RefreshCw className="h-3 w-3" />
+          {rateLocked ? 'Limit reached' : otpCooldown > 0 ? `Resend (${otpCooldown}s)` : 'Resend OTP'}
+        </button>
+      </div>
+      <input
+        id={inputId}
+        type="text"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={6}
+        value={otpCode}
+        onChange={(e) => onOtpChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
+        placeholder="000000"
+        aria-label="6-digit OTP verification code"
+        className="tabular w-full rounded-xl border border-line bg-bg-input px-3.5 py-2.5 text-center text-base font-semibold tracking-[0.35em] text-white placeholder:tracking-[0.35em] placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+      />
+      <div className="flex items-center justify-between text-[10px] text-muted">
+        <span>Enter the 6-digit verification code</span>
+        <span className="tabular">
+          {remainingAttempts}/{OTP_MAX_REQUESTS} sends left (10m)
+        </span>
       </div>
     </div>
   );
