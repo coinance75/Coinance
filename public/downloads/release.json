@@ -5,11 +5,20 @@
   "versionCode": 1,
   "apkFile": "coinance-latest.apk",
   "downloadPath": "/downloads/coinance-latest.apk",
+  "iosAppId": "in.coinance.exchange",
+  "iosBuildNumber": 1,
+  "testFlightStatus": "Pending App Store Connect Review",
+  "playStoreStatus": "Pending Play Console Review",
   "minAndroid": "Android 5.1 (API 22)+",
   "targetAndroid": "Android 14 (API 34)",
+  "minIos": "iOS 13.0+",
+  "capacitorVersion": "6.1.2",
+  "signingAlgorithm": "RSA-2048 · APK Signature Scheme v2/v3",
+  "sha256": null,
+  "signingNote": "Signed with Coinance release keystore (RSA 2048-bit). Verify SHA-256 checksum against the release manifest before sideloading.",
   "notes": [
     "OKX-inspired high-FPS Spot, Perpetual Futures (up to 125x), and Copy Trading terminals",
     "Unified Funding, Spot, and Futures wallets with live Binance WebSocket market streams",
-    "Safe-area optimized native Android & iOS Capacitor shell (in.coinance.exchange)"
+    "Safe-area optimized native Android & iOS Capacitor 6 container (in.coinance.exchange)"
   ]
 }
