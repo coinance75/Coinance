@@ -22,8 +22,8 @@ import { DownloadAppModal } from '@/components/DownloadAppModal';
 import { CardBuyModal } from '@/components/onramp/CardBuyModal';
 import { P2pModal } from '@/components/onramp/P2pModal';
 import { BankTransferModal } from '@/components/onramp/BankTransferModal';
-import { useLiveFeed } from '@/hooks/useLiveFeed';
 import { COINS } from '@/data/coins';
+import { marketStore } from '@/realtime/marketStore';
 
 const FEED_SYMBOLS = COINS.map((c) => c.symbol);
 const DEFAULT_SYMBOL = 'BTCUSDT';
@@ -97,9 +97,12 @@ function AppInner() {
   const [localAdminSession, setLocalAdminSession] = useState<boolean>(() =>
     readLocalAdminSession(),
   );
-  const { prices, source } = useLiveFeed(FEED_SYMBOLS);
   const { user, profile, signOut, isAdmin } = useAuth();
   const { getBalance } = useWallet();
+
+  useEffect(() => {
+    marketStore.ensureSymbols(FEED_SYMBOLS);
+  }, []);
 
   const isLoggedIn = Boolean(user);
   const showingAdminConsole = adminView === 'console' && (localAdminSession || isAdmin);
@@ -258,7 +261,6 @@ function AppInner() {
           isAdmin={isAdmin}
           displayName={profile?.displayName}
           searchQuery={marketSearch}
-          feedSource={source}
           onSearchChange={setMarketSearch}
           onOpenOnRamp={setOnRampMode}
           onOpenFees={handleOpenFees}
@@ -272,7 +274,6 @@ function AppInner() {
         <main key={page} className="page-fade-in">
           {page === 'home' && (
             <HomePage
-              prices={prices}
               onNavigate={navigate}
               onSelectCoin={handleSelectCoin}
               isLoggedIn={isLoggedIn}
@@ -286,7 +287,6 @@ function AppInner() {
           )}
           {page === 'markets' && (
             <MarketsPage
-              prices={prices}
               onSelectCoin={handleSelectCoin}
               externalQuery={marketSearch}
             />
@@ -294,18 +294,16 @@ function AppInner() {
           {page === 'trade' && (
             <TradePage
               selectedSymbol={selectedSymbol}
-              prices={prices}
               onSelectCoin={handleSwitchSymbol}
             />
           )}
           {page === 'futures' && (
             <FuturesPage
               selectedSymbol={selectedSymbol}
-              prices={prices}
               onSelectCoin={handleSwitchSymbol}
             />
           )}
-          {page === 'assets' && <AssetsPage prices={prices} />}
+          {page === 'assets' && <AssetsPage />}
         </main>
 
         <BottomNav
@@ -319,8 +317,8 @@ function AppInner() {
         <AuthModal open={authOpen} initialMode={authMode} onClose={handleCloseAuth} />
         <FeeScheduleModal open={feeModalOpen} onClose={handleCloseFees} />
         <DownloadAppModal open={downloadOpen} onClose={handleCloseDownload} />
-        <CardBuyModal open={onRampMode === 'card'} onClose={handleCloseOnRamp} prices={prices} />
-        <P2pModal open={onRampMode === 'p2p'} onClose={handleCloseOnRamp} prices={prices} />
+        <CardBuyModal open={onRampMode === 'card'} onClose={handleCloseOnRamp} />
+        <P2pModal open={onRampMode === 'p2p'} onClose={handleCloseOnRamp} />
         <BankTransferModal open={onRampMode === 'bank'} onClose={handleCloseOnRamp} />
         <ProfileDrawer
           open={profileOpen}

@@ -2,14 +2,21 @@ import type { ReactNode } from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Coins, TrendingUp, Wallet, Users, ShieldAlert, Clock, X } from 'lucide-react';
 import type { Coin, CopyTrader, FuturesTab, PositionSide, TickerPrice, Timeframe } from '@/types';
+import type { ChartPriceLineSpec } from '@/realtime/types';
 import { FUTURES_COINS } from '@/data/coins';
 import { useCandles } from '@/hooks/useCandles';
 import { useOrderBook } from '@/hooks/useOrderBook';
+import {
+  useActiveTopOfBook,
+  useMarketPricesMap,
+  useSymbolPrice,
+} from '@/hooks/useMarketStore';
 import { useFutures } from '@/context/FuturesContext';
 import { formatPrice, quotePrefix } from '@/utils/format';
 import { PairSelectorHeader } from '@/components/PairSelectorHeader';
 import { CandleChart } from '@/components/CandleChart';
 import { OrderBook } from '@/components/OrderBook';
+import { StreamStatusBadge } from '@/components/StreamStatusBadge';
 import {
   FuturesOrderPanel,
   type PendingFuturesLimitOrder,
@@ -21,7 +28,7 @@ import { ActiveCopies } from '@/components/futures/ActiveCopies';
 
 interface FuturesPageProps {
   selectedSymbol: string;
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
   onSelectCoin: (coin: Coin) => void;
 }
 
@@ -49,10 +56,38 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
     Array<{ symbol: string; side: PositionSide; tp: number; sl: number; ts: number }>
   >([]);
 
-  const tp = prices[coin.symbol];
-  const { candles, livePrice: candleLive } = useCandles(coin.symbol, timeframe, tp?.price);
-  const livePrice = tp?.price ?? candleLive ?? coin.price;
-  const { book, spread, spreadPct, trades } = useOrderBook(coin.symbol, livePrice);
+  const symbolPrice = useSymbolPrice(coin.symbol);
+  const topOfBook = useActiveTopOfBook(coin.symbol);
+  const pricesMap = useMarketPricesMap();
+  const fallbackTp = prices?.[coin.symbol];
+  const liveTickerPrice =
+    topOfBook.price > 0
+      ? topOfBook.price
+      : (symbolPrice?.price ?? fallbackTp?.price ?? coin.price);
+
+  const {
+    candles,
+    livePrice: candleLive,
+    indicators,
+  } = useCandles(coin.symbol, timeframe, liveTickerPrice);
+
+  const livePrice =
+    topOfBook.price > 0
+      ? topOfBook.price
+      : (symbolPrice?.price ?? fallbackTp?.price ?? (candleLive > 0 ? candleLive : coin.price));
+
+  const {
+    book,
+    spread,
+    spreadPct,
+    trades,
+    seqId,
+    syncState,
+    gapsDetected,
+    resyncCount,
+    depthCurve,
+    forceResync,
+  } = useOrderBook(coin.symbol, livePrice);
 
   const {
     futuresBalance,
@@ -73,7 +108,8 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
     let maintSum = 0;
     let maxPosRatio = 0;
     for (const p of positions) {
-      const mark = prices[p.symbol]?.price ?? p.entryPrice;
+      const mark =
+        pricesMap.get(p.symbol)?.price ?? prices?.[p.symbol]?.price ?? p.entryPrice;
       const metrics = computeMetrics(p, mark);
       pnlSum += metrics.pnl;
       maintSum += p.margin * 0.005;
@@ -84,7 +120,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
     const eq = Math.max(futuresBalance + pnlSum, 1e-6);
     const ratio = Math.min(Math.max(maintSum / eq, maxPosRatio), 1);
     return { totalPnl: pnlSum, accountMarginRatio: ratio };
-  }, [positions, prices, computeMetrics, futuresBalance]);
+  }, [positions, pricesMap, prices, computeMetrics, futuresBalance]);
 
   const equity = futuresBalance + totalPnl;
 
@@ -115,7 +151,8 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
     if (pendingOrders.length === 0) return;
     for (const order of pendingOrders) {
       if (executingOrderIdsRef.current.has(order.id)) continue;
-      const symPrice = prices[order.symbol]?.price;
+      const symPrice =
+        pricesMap.get(order.symbol)?.price ?? prices?.[order.symbol]?.price;
       if (!symPrice || symPrice <= 0) continue;
 
       const crossed =
@@ -147,7 +184,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
         executingOrderIdsRef.current.delete(order.id);
       });
     }
-  }, [pendingOrders, prices, openPosition]);
+  }, [pendingOrders, pricesMap, prices, openPosition]);
 
   const handlePriceClick = useCallback((price: number) => {
     setSelectedPrice({ price, nonce: Date.now() });
@@ -161,9 +198,111 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
     setPendingOrders((prev) => prev.filter((o) => o.id !== id));
   }, []);
 
-  const bestBid = book.bids[0]?.price;
-  const bestAsk = book.asks[0]?.price;
+  const bestBid = topOfBook.bestBid > 0 ? topOfBook.bestBid : book.bids[0]?.price;
+  const bestAsk = topOfBook.bestAsk > 0 ? topOfBook.bestAsk : book.asks[0]?.price;
   const activeTraderIds = useMemo(() => copies.map((c) => c.traderId), [copies]);
+
+  const priceLines = useMemo<ChartPriceLineSpec[]>(() => {
+    const lines: ChartPriceLineSpec[] = [];
+    for (const pos of positions) {
+      if (pos.symbol !== coin.symbol) continue;
+      const isLong = pos.side === 'long';
+
+      if (Number.isFinite(pos.entryPrice) && pos.entryPrice > 0) {
+        lines.push({
+          id: `pos-entry-${pos.id}`,
+          price: pos.entryPrice,
+          title: `${isLong ? 'Long' : 'Short'} ${pos.leverage}x Entry`,
+          color: isLong ? '#0ECB81' : '#F6465D',
+          lineStyle: 'solid',
+          lineWidth: 2,
+          axisLabelVisible: true,
+          kind: 'entry',
+        });
+      }
+
+      if (Number.isFinite(pos.tp) && pos.tp > 0) {
+        lines.push({
+          id: `pos-tp-${pos.id}`,
+          price: pos.tp,
+          title: 'TP',
+          color: '#0ECB81',
+          lineStyle: 'dashed',
+          lineWidth: 1,
+          axisLabelVisible: true,
+          kind: 'tp',
+        });
+      }
+
+      if (Number.isFinite(pos.sl) && pos.sl > 0) {
+        lines.push({
+          id: `pos-sl-${pos.id}`,
+          price: pos.sl,
+          title: 'SL',
+          color: '#F6465D',
+          lineStyle: 'dashed',
+          lineWidth: 1,
+          axisLabelVisible: true,
+          kind: 'sl',
+        });
+      }
+
+      const { liquidationPrice } = computeMetrics(pos, pos.entryPrice);
+      if (Number.isFinite(liquidationPrice) && liquidationPrice > 0) {
+        lines.push({
+          id: `pos-liq-${pos.id}`,
+          price: liquidationPrice,
+          title: 'Est. Liq',
+          color: '#F59E0B',
+          lineStyle: 'dashed',
+          lineWidth: 1,
+          axisLabelVisible: true,
+          kind: 'liquidation',
+        });
+      }
+    }
+
+    for (const order of pendingOrders) {
+      if (order.symbol !== coin.symbol) continue;
+      if (!Number.isFinite(order.limitPrice) || order.limitPrice <= 0) continue;
+      const isLong = order.side === 'long';
+      lines.push({
+        id: `fut-limit-${order.id}`,
+        price: order.limitPrice,
+        title: `Limit ${isLong ? 'Long' : 'Short'} ${order.leverage}x`,
+        color: isLong ? '#0ECB81' : '#F6465D',
+        lineStyle: 'dashed',
+        lineWidth: 1,
+        axisLabelVisible: true,
+        kind: 'order',
+      });
+      if (Number.isFinite(order.tp) && order.tp > 0) {
+        lines.push({
+          id: `fut-limit-tp-${order.id}`,
+          price: order.tp,
+          title: 'Order TP',
+          color: '#0ECB81',
+          lineStyle: 'dotted',
+          lineWidth: 1,
+          axisLabelVisible: true,
+          kind: 'tp',
+        });
+      }
+      if (Number.isFinite(order.sl) && order.sl > 0) {
+        lines.push({
+          id: `fut-limit-sl-${order.id}`,
+          price: order.sl,
+          title: 'Order SL',
+          color: '#F6465D',
+          lineStyle: 'dotted',
+          lineWidth: 1,
+          axisLabelVisible: true,
+          kind: 'sl',
+        });
+      }
+    }
+    return lines;
+  }, [positions, pendingOrders, coin.symbol, computeMetrics]);
 
   return (
     <div className="mx-auto max-w-[1600px] px-2 pb-nav pt-2 safe-left safe-right md:px-4 md:pt-3">
@@ -230,12 +369,13 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
           })}
         </div>
 
-        <div className="hidden items-center gap-2 text-[11px] text-muted sm:flex">
-          <span className="tabular">
+        <div className="flex items-center gap-2 text-[11px] text-muted">
+          <StreamStatusBadge compact className="md:hidden" />
+          <span className="tabular hidden sm:inline">
             Wallet: <strong className="text-white">{futuresBalance.toFixed(2)} USDT</strong>
           </span>
           {pendingOrders.length > 0 && (
-            <span className="tabular rounded-md border border-brand/30 bg-brand/10 px-2 py-0.5 font-semibold text-brand">
+            <span className="tabular hidden rounded-md border border-brand/30 bg-brand/10 px-2 py-0.5 font-semibold text-brand sm:inline-flex">
               {pendingOrders.length} pending limit
             </span>
           )}
@@ -262,6 +402,10 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
                 timeframe={timeframe}
                 onTimeframeChange={setTimeframe}
                 symbol={coin.symbol}
+                indicators={indicators}
+                depthCurve={depthCurve}
+                midPrice={livePrice}
+                priceLines={priceLines}
               />
             </div>
 
@@ -277,6 +421,11 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
                 symbol={coin.symbol}
                 trades={trades}
                 onPriceClick={handlePriceClick}
+                seqId={seqId}
+                syncState={syncState}
+                gapsDetected={gapsDetected}
+                resyncCount={resyncCount}
+                onForceResync={forceResync}
               />
             </div>
 
@@ -469,13 +618,79 @@ const MarginRatioSummaryCard = memo(function MarginRatioSummaryCard({
   );
 });
 
+const OpenFuturesOrderRow = memo(function OpenFuturesOrderRow({
+  order,
+  fallbackPrice,
+  onCancel,
+}: {
+  order: PendingFuturesLimitOrder;
+  fallbackPrice?: number;
+  onCancel: (id: string) => void;
+}) {
+  const ticker = useSymbolPrice(order.symbol);
+  const mark = ticker?.price ?? fallbackPrice ?? order.limitPrice;
+  const prefix = quotePrefix(order.quote);
+
+  return (
+    <tr className="border-b border-line/55 last:border-b-0 hover:bg-bg-hover/60">
+      <td className="px-3.5 py-2.5">
+        <div className="flex items-center gap-1.5">
+          <span className="font-display font-bold text-white">
+            {order.base}/{order.quote}
+          </span>
+          <span
+            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+              order.side === 'long'
+                ? 'bg-bull/15 text-bull'
+                : 'bg-bear/15 text-bear'
+            }`}
+          >
+            {order.side === 'long' ? 'Long' : 'Short'}
+          </span>
+          <span className="rounded border border-line bg-bg-elevate px-1 py-0.5 text-[10px] text-muted">
+            {order.marginMode === 'cross' ? 'Cross' : 'Iso'}
+          </span>
+        </div>
+      </td>
+      <td className="tabular px-2.5 py-2.5 text-right font-bold text-white">
+        {prefix}
+        {formatPrice(order.limitPrice, order.symbol)}
+      </td>
+      <td className="tabular px-2.5 py-2.5 text-right text-muted">
+        {prefix}
+        {formatPrice(mark, order.symbol)}
+      </td>
+      <td className="tabular px-2.5 py-2.5 text-right">
+        <span className="font-semibold text-white">{order.margin.toFixed(2)} USDT</span>
+        <span className="ml-1 text-brand">{order.leverage}x</span>
+      </td>
+      <td className="tabular px-2.5 py-2.5 text-right text-[11px] text-muted">
+        {order.tp > 0 || order.sl > 0
+          ? `${order.tp > 0 ? formatPrice(order.tp, order.symbol) : '—'} / ${
+              order.sl > 0 ? formatPrice(order.sl, order.symbol) : '—'
+            }`
+          : '—'}
+      </td>
+      <td className="px-3.5 py-2.5 text-right">
+        <button
+          type="button"
+          onClick={() => onCancel(order.id)}
+          className="inline-flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2.5 py-1 text-[11px] font-semibold text-muted transition-colors hover:border-bear/50 hover:text-bear"
+        >
+          <X className="h-3 w-3" /> Cancel
+        </button>
+      </td>
+    </tr>
+  );
+});
+
 const OpenFuturesOrdersPanel = memo(function OpenFuturesOrdersPanel({
   orders,
   prices,
   onCancel,
 }: {
   orders: PendingFuturesLimitOrder[];
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
   onCancel: (id: string) => void;
 }) {
   if (orders.length === 0) {
@@ -504,64 +719,14 @@ const OpenFuturesOrdersPanel = memo(function OpenFuturesOrdersPanel({
           </tr>
         </thead>
         <tbody>
-          {orders.map((order) => {
-            const mark = prices[order.symbol]?.price ?? order.limitPrice;
-            const prefix = quotePrefix(order.quote);
-            return (
-              <tr
-                key={order.id}
-                className="border-b border-line/55 last:border-b-0 hover:bg-bg-hover/60"
-              >
-                <td className="px-3.5 py-2.5">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-display font-bold text-white">
-                      {order.base}/{order.quote}
-                    </span>
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                        order.side === 'long'
-                          ? 'bg-bull/15 text-bull'
-                          : 'bg-bear/15 text-bear'
-                      }`}
-                    >
-                      {order.side === 'long' ? 'Long' : 'Short'}
-                    </span>
-                    <span className="rounded border border-line bg-bg-elevate px-1 py-0.5 text-[10px] text-muted">
-                      {order.marginMode === 'cross' ? 'Cross' : 'Iso'}
-                    </span>
-                  </div>
-                </td>
-                <td className="tabular px-2.5 py-2.5 text-right font-bold text-white">
-                  {prefix}
-                  {formatPrice(order.limitPrice, order.symbol)}
-                </td>
-                <td className="tabular px-2.5 py-2.5 text-right text-muted">
-                  {prefix}
-                  {formatPrice(mark, order.symbol)}
-                </td>
-                <td className="tabular px-2.5 py-2.5 text-right">
-                  <span className="font-semibold text-white">{order.margin.toFixed(2)} USDT</span>
-                  <span className="ml-1 text-brand">{order.leverage}x</span>
-                </td>
-                <td className="tabular px-2.5 py-2.5 text-right text-[11px] text-muted">
-                  {order.tp > 0 || order.sl > 0
-                    ? `${order.tp > 0 ? formatPrice(order.tp, order.symbol) : '—'} / ${
-                        order.sl > 0 ? formatPrice(order.sl, order.symbol) : '—'
-                      }`
-                    : '—'}
-                </td>
-                <td className="px-3.5 py-2.5 text-right">
-                  <button
-                    type="button"
-                    onClick={() => onCancel(order.id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2.5 py-1 text-[11px] font-semibold text-muted transition-colors hover:border-bear/50 hover:text-bear"
-                  >
-                    <X className="h-3 w-3" /> Cancel
-                  </button>
-                </td>
-              </tr>
-            );
-          })}
+          {orders.map((order) => (
+            <OpenFuturesOrderRow
+              key={order.id}
+              order={order}
+              fallbackPrice={prices?.[order.symbol]?.price}
+              onCancel={onCancel}
+            />
+          ))}
         </tbody>
       </table>
     </div>

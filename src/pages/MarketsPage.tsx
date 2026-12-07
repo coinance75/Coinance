@@ -1,17 +1,24 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Search, Star, StarOff, X } from 'lucide-react';
 import type { Coin, MarketCategory, MarketsFilter, SortDir, SortKey, TickerPrice } from '@/types';
 import { COINS, COIN_BY_SYMBOL, FUTURES_SYMBOLS, buildSparkline } from '@/data/coins';
 import { formatCompact, formatPct, formatPrice, quotePrefix } from '@/utils/format';
 import { Sparkline } from '@/components/Sparkline';
 import { CoinIcon } from '@/components/CoinIcon';
+import { VirtualList } from '@/components/VirtualList';
+import { StreamStatusBadge } from '@/components/StreamStatusBadge';
 import { useFavorites } from '@/hooks/useFavorites';
+import { useMarketPricesMap, useSymbolPrice } from '@/hooks/useMarketStore';
+import { marketStore } from '@/realtime/marketStore';
 
 interface MarketsPageProps {
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
   onSelectCoin: (coin: Coin) => void;
   externalQuery?: string;
 }
+
+const MARKET_ROW_HEIGHT = 60;
+const getCoinKey = (coin: Coin) => coin.symbol;
 
 const FILTERS: MarketsFilter[] = [
   'Favorites',
@@ -52,12 +59,13 @@ interface MarketRowProps {
   quote: string;
   name: string;
   category: MarketCategory;
-  price: number;
-  changePct24h: number;
-  high24h: number;
-  low24h: number;
-  volume24h: number;
+  defaultPrice: number;
+  defaultChangePct24h: number;
+  defaultHigh24h: number;
+  defaultLow24h: number;
+  defaultVolume24h: number;
   sparkSeed: number;
+  fallbackTicker?: TickerPrice;
   fav: boolean;
   isFuturesFilter: boolean;
   onSelectSymbol: (symbol: string) => void;
@@ -70,17 +78,26 @@ const MarketRow = memo(function MarketRow({
   quote,
   name,
   category,
-  price,
-  changePct24h,
-  high24h,
-  low24h,
-  volume24h,
+  defaultPrice,
+  defaultChangePct24h,
+  defaultHigh24h,
+  defaultLow24h,
+  defaultVolume24h,
   sparkSeed,
+  fallbackTicker,
   fav,
   isFuturesFilter,
   onSelectSymbol,
   onToggleFav,
 }: MarketRowProps) {
+  const live = useSymbolPrice(symbol);
+  const ticker = live ?? fallbackTicker;
+  const price = ticker?.price ?? defaultPrice;
+  const changePct24h = ticker?.changePct24h ?? defaultChangePct24h;
+  const high24h = ticker?.high24h ?? defaultHigh24h;
+  const low24h = ticker?.low24h ?? defaultLow24h;
+  const volume24h = ticker?.volume24h ?? defaultVolume24h;
+
   const up = changePct24h >= 0;
   const prefix = quotePrefix(quote);
   const badge = CATEGORY_BADGE[category];
@@ -97,7 +114,7 @@ const MarketRow = memo(function MarketRow({
           onSelectSymbol(symbol);
         }
       }}
-      className="group grid w-full cursor-pointer grid-cols-[1.6fr_1fr_1fr_0.8fr] items-center gap-2 border-b border-line/40 px-3 py-2.5 text-left transition-colors hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 md:grid-cols-[1.5fr_1fr_1fr_1.05fr_1fr_0.75fr] md:px-4"
+      className="group grid h-[60px] w-full cursor-pointer grid-cols-[1.6fr_1fr_1fr_0.8fr] items-center gap-2 border-b border-line/40 px-3 text-left transition-colors hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 md:grid-cols-[1.5fr_1fr_1fr_1.05fr_1fr_0.75fr] md:px-4"
     >
       {/* Name + favorite star + category badge */}
       <div className="flex min-w-0 items-center gap-2.5">
@@ -205,6 +222,36 @@ export const MarketsPage = memo(function MarketsPage({
   const [sortKey, setSortKey] = useState<SortKey>('volume24h');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const { has, toggle } = useFavorites();
+  const pricesMap = useMarketPricesMap();
+
+  const headerWrapRef = useRef<HTMLDivElement>(null);
+  const [layoutMetrics, setLayoutMetrics] = useState(() => ({
+    vw: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    vh: typeof window !== 'undefined' ? window.innerHeight : 800,
+    headerH: 180,
+  }));
+
+  useEffect(() => {
+    const updateMetrics = () => {
+      setLayoutMetrics({
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+        headerH: headerWrapRef.current?.offsetHeight ?? 180,
+      });
+    };
+    updateMetrics();
+    window.addEventListener('resize', updateMetrics);
+
+    let ro: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined' && headerWrapRef.current) {
+      ro = new ResizeObserver(updateMetrics);
+      ro.observe(headerWrapRef.current);
+    }
+    return () => {
+      window.removeEventListener('resize', updateMetrics);
+      ro?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     if (externalQuery !== undefined) {
@@ -212,10 +259,10 @@ export const MarketsPage = memo(function MarketsPage({
     }
   }, [externalQuery]);
 
-  const rows = useMemo(() => {
+  const { rows, gainersCount } = useMemo(() => {
     let list = COINS.map((c) => {
-      const tp = prices[c.symbol];
-      return tp
+      const tp = pricesMap.get(c.symbol) ?? prices?.[c.symbol];
+      const live: Coin = tp
         ? {
             ...c,
             price: tp.price,
@@ -225,20 +272,23 @@ export const MarketsPage = memo(function MarketsPage({
             volume24h: tp.volume24h ?? c.volume24h,
           }
         : c;
+      return { baseCoin: c, live };
     });
 
     if (filter === 'Favorites') {
-      list = list.filter((c) => has(c.symbol));
+      list = list.filter((item) => has(item.baseCoin.symbol));
     } else if (filter === 'Futures') {
-      list = list.filter((c) => c.category === 'Futures' || FUTURES_SYMBOLS.has(c.symbol));
+      list = list.filter(
+        (item) => item.baseCoin.category === 'Futures' || FUTURES_SYMBOLS.has(item.baseCoin.symbol),
+      );
     } else if (filter !== 'All') {
-      list = list.filter((c) => c.category === filter);
+      list = list.filter((item) => item.baseCoin.category === filter);
     }
 
     const q = query.trim().toLowerCase();
     if (q) {
       list = list.filter(
-        (c) =>
+        ({ baseCoin: c }) =>
           c.base.toLowerCase().includes(q) ||
           c.name.toLowerCase().includes(q) ||
           c.symbol.toLowerCase().includes(q) ||
@@ -247,18 +297,39 @@ export const MarketsPage = memo(function MarketsPage({
     }
 
     const dir = sortDir === 'asc' ? 1 : -1;
-    return [...list].sort((a, b) => {
-      if (sortKey === 'price') return (a.price - b.price) * dir;
-      if (sortKey === 'changePct24h') return (a.changePct24h - b.changePct24h) * dir;
-      return (a.volume24h - b.volume24h) * dir;
+    list.sort((a, b) => {
+      if (sortKey === 'price') return (a.live.price - b.live.price) * dir;
+      if (sortKey === 'changePct24h') return (a.live.changePct24h - b.live.changePct24h) * dir;
+      return (a.live.volume24h - b.live.volume24h) * dir;
     });
-  }, [prices, filter, query, sortKey, sortDir, has]);
 
-  const gainersCount = useMemo(
-    () => rows.filter((c) => c.changePct24h >= 0).length,
-    [rows],
-  );
+    let upCount = 0;
+    const orderedCoins: Coin[] = new Array(list.length);
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].live.changePct24h >= 0) upCount++;
+      orderedCoins[i] = list[i].baseCoin;
+    }
+
+    return { rows: orderedCoins, gainersCount: upCount };
+  }, [pricesMap, prices, filter, query, sortKey, sortDir, has]);
+
   const losersCount = rows.length - gainersCount;
+
+  const listHeight = useMemo(() => {
+    if (rows.length === 0) return 196;
+    const isDesktop = layoutMetrics.vw >= 768;
+    const reservedTop = (isDesktop ? 64 : 16) + layoutMetrics.headerH + 44;
+    const reservedBottom = isDesktop ? 36 : 96;
+    const maxAvailable = Math.max(
+      isDesktop ? 360 : 280,
+      layoutMetrics.vh - reservedTop - reservedBottom,
+    );
+    const maxListHeight = Math.min(
+      maxAvailable,
+      Math.round(layoutMetrics.vh * (isDesktop ? 0.72 : 0.64)),
+    );
+    return Math.min(rows.length * MARKET_ROW_HEIGHT, maxListHeight);
+  }, [rows.length, layoutMetrics]);
 
   const toggleSort = useCallback((key: SortKey) => {
     setSortKey((prevKey) => {
@@ -275,7 +346,7 @@ export const MarketsPage = memo(function MarketsPage({
     (symbol: string) => {
       const baseCoin = COIN_BY_SYMBOL[symbol];
       if (!baseCoin) return;
-      const tp = prices[symbol];
+      const tp = marketStore.getSymbolPrice(symbol) ?? prices?.[symbol];
       onSelectCoin(
         tp
           ? {
@@ -290,6 +361,41 @@ export const MarketsPage = memo(function MarketsPage({
       );
     },
     [onSelectCoin, prices],
+  );
+
+  const renderMarketRow = useCallback(
+    (coin: Coin) => (
+      <MarketRow
+        symbol={coin.symbol}
+        base={coin.base}
+        quote={coin.quote}
+        name={coin.name}
+        category={coin.category}
+        defaultPrice={coin.price}
+        defaultChangePct24h={coin.changePct24h}
+        defaultHigh24h={coin.high24h}
+        defaultLow24h={coin.low24h}
+        defaultVolume24h={coin.volume24h}
+        sparkSeed={coin.sparkSeed}
+        fallbackTicker={prices?.[coin.symbol]}
+        fav={has(coin.symbol)}
+        isFuturesFilter={filter === 'Futures'}
+        onSelectSymbol={handleSelectSymbol}
+        onToggleFav={toggle}
+      />
+    ),
+    [prices, has, filter, handleSelectSymbol, toggle],
+  );
+
+  const emptyState = useMemo(
+    () => (
+      <div className="flex h-full flex-col items-center justify-center gap-2 text-muted">
+        <StarOff className="h-6 w-6 text-brand/70" />
+        <div className="font-display text-sm font-semibold text-white">No markets found</div>
+        <div className="text-xs">Try a different category or search term.</div>
+      </div>
+    ),
+    [],
   );
 
   const SortHeader = ({ label, k }: { label: string; k: SortKey }) => (
@@ -308,75 +414,78 @@ export const MarketsPage = memo(function MarketsPage({
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 px-4 pb-nav pt-4 md:px-6 md:pt-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand">
-            Multi-Asset Markets
-          </span>
-          <h1 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-white md:text-3xl">
-            Markets
-          </h1>
-          <p className="mt-0.5 text-xs text-muted md:text-sm">
-            Crypto Major &amp; Minor, Metals &amp; Commodities, Forex &amp; Perpetual Futures
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="rounded-lg border border-line bg-bg-card px-3 py-1.5 text-xs">
-            <span className="text-muted">Pairs </span>
-            <span className="tabular font-semibold text-white">{rows.length}</span>
+      <div ref={headerWrapRef} className="space-y-4">
+        {/* Header */}
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand">
+              Multi-Asset Markets
+            </span>
+            <h1 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-white md:text-3xl">
+              Markets
+            </h1>
+            <p className="mt-0.5 text-xs text-muted md:text-sm">
+              Crypto Major &amp; Minor, Metals &amp; Commodities, Forex &amp; Perpetual Futures
+            </p>
           </div>
-          <div className="hidden items-center gap-2 rounded-lg border border-line bg-bg-card px-3 py-1.5 text-xs sm:flex">
-            <span className="tabular font-semibold text-bull">{gainersCount} Up</span>
-            <span className="text-line">·</span>
-            <span className="tabular font-semibold text-bear">{losersCount} Down</span>
+
+          <div className="flex items-center gap-2">
+            <StreamStatusBadge compact className="md:hidden" />
+            <div className="rounded-lg border border-line bg-bg-card px-3 py-1.5 text-xs">
+              <span className="text-muted">Pairs </span>
+              <span className="tabular font-semibold text-white">{rows.length}</span>
+            </div>
+            <div className="hidden items-center gap-2 rounded-lg border border-line bg-bg-card px-3 py-1.5 text-xs sm:flex">
+              <span className="tabular font-semibold text-bull">{gainersCount} Up</span>
+              <span className="text-line">·</span>
+              <span className="tabular font-semibold text-bear">{losersCount} Down</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Search + Category Filters */}
-      <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
-        <div className="relative flex-1 md:max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search symbol, name, or pair"
-            aria-label="Search markets"
-            className="h-10 w-full rounded-xl border border-line bg-bg-card pl-9 pr-9 text-sm text-white placeholder:text-muted transition-colors focus:border-brand focus:outline-none"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 rounded p-0.5 text-muted transition-colors hover:bg-bg-hover hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {FILTERS.map((f) => {
-            const active = filter === f;
-            return (
+        {/* Search + Category Filters */}
+        <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
+          <div className="relative flex-1 md:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search symbol, name, or pair"
+              aria-label="Search markets"
+              className="h-10 w-full rounded-xl border border-line bg-bg-card pl-9 pr-9 text-sm text-white placeholder:text-muted transition-colors focus:border-brand focus:outline-none"
+            />
+            {query && (
               <button
-                key={f}
                 type="button"
-                onClick={() => setFilter(f)}
-                className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? 'border-brand bg-brand text-onBrand'
-                    : 'border-line bg-bg-card text-muted hover:border-brand/40 hover:text-white'
-                }`}
+                onClick={() => setQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 rounded p-0.5 text-muted transition-colors hover:bg-bg-hover hover:text-white"
               >
-                {f === 'Favorites' && <Star className={`h-3 w-3 ${active ? 'fill-onBrand' : ''}`} />}
-                {f}
+                <X className="h-4 w-4" />
               </button>
-            );
-          })}
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {FILTERS.map((f) => {
+              const active = filter === f;
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setFilter(f)}
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'border-brand bg-brand text-onBrand'
+                      : 'border-line bg-bg-card text-muted hover:border-brand/40 hover:text-white'
+                  }`}
+                >
+                  {f === 'Favorites' && <Star className={`h-3 w-3 ${active ? 'fill-onBrand' : ''}`} />}
+                  {f}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -399,37 +508,16 @@ export const MarketsPage = memo(function MarketsPage({
           <div className="text-right">24h Trend</div>
         </div>
 
-        {/* Rows — zero AnimatePresence/motion layout thrashing */}
-        <div className="thin-scroll max-h-[62vh] overflow-y-auto md:max-h-[70vh]">
-          {rows.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-16 text-muted">
-              <StarOff className="h-6 w-6 text-brand/70" />
-              <div className="font-display text-sm font-semibold text-white">No markets found</div>
-              <div className="text-xs">Try a different category or search term.</div>
-            </div>
-          ) : (
-            rows.map((coin) => (
-              <MarketRow
-                key={coin.symbol}
-                symbol={coin.symbol}
-                base={coin.base}
-                quote={coin.quote}
-                name={coin.name}
-                category={coin.category}
-                price={coin.price}
-                changePct24h={coin.changePct24h}
-                high24h={coin.high24h}
-                low24h={coin.low24h}
-                volume24h={coin.volume24h}
-                sparkSeed={coin.sparkSeed}
-                fav={has(coin.symbol)}
-                isFuturesFilter={filter === 'Futures'}
-                onSelectSymbol={handleSelectSymbol}
-                onToggleFav={toggle}
-              />
-            ))
-          )}
-        </div>
+        {/* Virtualized rows — GPU translate3d + cell-level useSymbolPrice */}
+        <VirtualList<Coin>
+          items={rows}
+          itemHeight={MARKET_ROW_HEIGHT}
+          height={listHeight}
+          overscan={6}
+          getKey={getCoinKey}
+          renderItem={renderMarketRow}
+          emptyState={emptyState}
+        />
       </div>
     </div>
   );

@@ -1,18 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Coin, TickerPrice, Timeframe } from '@/types';
+import type { ChartPriceLineSpec } from '@/realtime/types';
 import { SPOT_COINS } from '@/data/coins';
 import { useCandles } from '@/hooks/useCandles';
 import { useOrderBook } from '@/hooks/useOrderBook';
+import { useActiveTopOfBook, useSymbolPrice } from '@/hooks/useMarketStore';
 import { useOrders } from '@/context/OrdersContext';
 import { PairSelectorHeader } from '@/components/PairSelectorHeader';
 import { CandleChart } from '@/components/CandleChart';
 import { OrderBook } from '@/components/OrderBook';
 import { OrderPanel } from '@/components/OrderPanel';
 import { OrdersHistory } from '@/components/OrdersHistory';
+import { StreamStatusBadge } from '@/components/StreamStatusBadge';
 
 interface TradePageProps {
   selectedSymbol: string;
-  prices: Record<string, TickerPrice>;
+  prices?: Record<string, TickerPrice>;
   onSelectCoin: (coin: Coin) => void;
 }
 
@@ -22,15 +25,85 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
   const [bookPriceClick, setBookPriceClick] = useState<number | undefined>(undefined);
   const priceResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const tp = prices[coin.symbol];
-  const { candles, livePrice: candleLive } = useCandles(coin.symbol, timeframe, tp?.price);
-  const livePrice = tp?.price ?? candleLive ?? coin.price;
+  const symbolPrice = useSymbolPrice(coin.symbol);
+  const topOfBook = useActiveTopOfBook(coin.symbol);
+  const fallbackTp = prices?.[coin.symbol];
+  const liveTickerPrice =
+    topOfBook.price > 0
+      ? topOfBook.price
+      : (symbolPrice?.price ?? fallbackTp?.price ?? coin.price);
 
-  const { book, spread, spreadPct, trades } = useOrderBook(coin.symbol, livePrice);
-  const { matchOrders } = useOrders();
+  const {
+    candles,
+    livePrice: candleLive,
+    indicators,
+  } = useCandles(coin.symbol, timeframe, liveTickerPrice);
 
-  const bestBid = book.bids[0]?.price;
-  const bestAsk = book.asks[0]?.price;
+  const livePrice =
+    topOfBook.price > 0
+      ? topOfBook.price
+      : (symbolPrice?.price ?? fallbackTp?.price ?? (candleLive > 0 ? candleLive : coin.price));
+
+  const {
+    book,
+    spread,
+    spreadPct,
+    trades,
+    seqId,
+    syncState,
+    gapsDetected,
+    resyncCount,
+    depthCurve,
+    forceResync,
+  } = useOrderBook(coin.symbol, livePrice);
+  const { orders, matchOrders } = useOrders();
+
+  const bestBid = topOfBook.bestBid > 0 ? topOfBook.bestBid : book.bids[0]?.price;
+  const bestAsk = topOfBook.bestAsk > 0 ? topOfBook.bestAsk : book.asks[0]?.price;
+
+  const priceLines = useMemo<ChartPriceLineSpec[]>(() => {
+    const lines: ChartPriceLineSpec[] = [];
+    for (const order of orders) {
+      if (
+        order.symbol !== coin.symbol ||
+        (order.status !== 'open' && order.status !== 'partial')
+      ) {
+        continue;
+      }
+      if (!Number.isFinite(order.price) || order.price <= 0) continue;
+
+      const isBuy = order.side === 'buy';
+      lines.push({
+        id: `spot-order-${order.id}`,
+        price: order.price,
+        title: `${isBuy ? 'Limit Buy' : 'Limit Sell'} ${order.amount}`,
+        color: isBuy ? '#0ECB81' : '#F6465D',
+        lineStyle: 'dashed',
+        lineWidth: 1,
+        axisLabelVisible: true,
+        kind: 'order',
+      });
+      if (
+        order.type === 'stop-limit' &&
+        order.stopPrice &&
+        Number.isFinite(order.stopPrice) &&
+        order.stopPrice > 0 &&
+        order.stopPrice !== order.price
+      ) {
+        lines.push({
+          id: `spot-stop-${order.id}`,
+          price: order.stopPrice,
+          title: `Stop ${isBuy ? 'Buy' : 'Sell'}`,
+          color: '#F59E0B',
+          lineStyle: 'dotted',
+          lineWidth: 1,
+          axisLabelVisible: true,
+          kind: 'order',
+        });
+      }
+    }
+    return lines;
+  }, [orders, coin.symbol]);
 
   // Simulated matching engine: check open orders against the latest price.
   useEffect(() => {
@@ -65,6 +138,14 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
 
   return (
     <div className="mx-auto max-w-[1600px] px-2 pb-nav pt-2 safe-left safe-right md:px-3 md:pt-3">
+      {/* Mobile terminal telemetry strip */}
+      <div className="mb-1.5 flex items-center justify-between px-1 md:hidden">
+        <span className="font-display text-xs font-bold uppercase tracking-wider text-muted">
+          Spot Terminal
+        </span>
+        <StreamStatusBadge compact />
+      </div>
+
       {/* Pair selector header */}
       <PairSelectorHeader
         current={coin}
@@ -82,6 +163,10 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
             timeframe={timeframe}
             onTimeframeChange={handleTimeframeChange}
             symbol={coin.symbol}
+            indicators={indicators}
+            depthCurve={depthCurve}
+            midPrice={livePrice}
+            priceLines={priceLines}
           />
           <OrdersHistory symbol={coin.symbol} />
         </div>
@@ -97,6 +182,11 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
             symbol={coin.symbol}
             trades={trades}
             onPriceClick={handlePriceClick}
+            seqId={seqId}
+            syncState={syncState}
+            gapsDetected={gapsDetected}
+            resyncCount={resyncCount}
+            onForceResync={forceResync}
           />
         </div>
 
@@ -119,6 +209,10 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
             timeframe={timeframe}
             onTimeframeChange={handleTimeframeChange}
             symbol={coin.symbol}
+            indicators={indicators}
+            depthCurve={depthCurve}
+            midPrice={livePrice}
+            priceLines={priceLines}
           />
           <OrdersHistory symbol={coin.symbol} />
         </div>
@@ -140,6 +234,11 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
             symbol={coin.symbol}
             trades={trades}
             onPriceClick={handlePriceClick}
+            seqId={seqId}
+            syncState={syncState}
+            gapsDetected={gapsDetected}
+            resyncCount={resyncCount}
+            onForceResync={forceResync}
           />
         </div>
       </div>
@@ -151,6 +250,10 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
           timeframe={timeframe}
           onTimeframeChange={handleTimeframeChange}
           symbol={coin.symbol}
+          indicators={indicators}
+          depthCurve={depthCurve}
+          midPrice={livePrice}
+          priceLines={priceLines}
         />
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:items-start">
           <OrderBook
@@ -163,6 +266,11 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
             symbol={coin.symbol}
             trades={trades}
             onPriceClick={handlePriceClick}
+            seqId={seqId}
+            syncState={syncState}
+            gapsDetected={gapsDetected}
+            resyncCount={resyncCount}
+            onForceResync={forceResync}
           />
           <OrderPanel
             coin={coin}
