@@ -1,13 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ArrowUp, AlertCircle, Loader2, Check, Clock, ChevronRight } from 'lucide-react';
+import {
+  X,
+  ArrowUp,
+  AlertCircle,
+  Loader2,
+  Check,
+  Clock,
+  ChevronRight,
+  ShieldCheck,
+  ShieldAlert,
+  Lock,
+  ExternalLink,
+} from 'lucide-react';
 import type { TxStatus } from '@/types';
 import { useWallet, type Network } from '@/context/WalletContext';
+import { useAuth } from '@/context/AuthContext';
+import { isAddressAllowed } from '@/utils/security';
 
 interface WithdrawModalProps {
   open: boolean;
   onClose: () => void;
   defaultAsset?: string;
+  onOpenProfileSecurity?: (section?: 'kyc' | 'whitelist') => void;
 }
 
 const SUPPORTED: { base: string; networks: Network[] }[] = [
@@ -17,14 +32,29 @@ const SUPPORTED: { base: string; networks: Network[] }[] = [
   { base: 'SOL', networks: ['SOL'] },
 ];
 
-export function WithdrawModal({ open, onClose, defaultAsset = 'USDT' }: WithdrawModalProps) {
+export function WithdrawModal({
+  open,
+  onClose,
+  defaultAsset = 'USDT',
+  onOpenProfileSecurity,
+}: WithdrawModalProps) {
   const [selectedBase, setSelectedBase] = useState(defaultAsset);
   const [network, setNetwork] = useState<Network>('TRC20');
   const [address, setAddress] = useState('');
   const [amount, setAmount] = useState('');
   const [loading, setLoading] = useState(false);
+  const [kycUpgrading, setKycUpgrading] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
+
   const { recordWithdraw, getBalance, getWithdrawFee, transactions } = useWallet();
+  const {
+    user,
+    effectiveKycTier,
+    antiPhishingCode,
+    whitelistEnabled,
+    whitelistAddresses,
+    completeVerifiedKyc,
+  } = useAuth();
 
   useEffect(() => {
     if (open) {
@@ -43,14 +73,72 @@ export function WithdrawModal({ open, onClose, defaultAsset = 'USDT' }: Withdraw
   const availBalance = getBalance(selectedBase, 'funding');
   const amt = parseFloat(amount) || 0;
 
+  const isKycGated = Boolean(user) && effectiveKycTier < 2;
+
+  const matchingWhitelist = useMemo(
+    () =>
+      whitelistAddresses.filter(
+        (w) =>
+          w.coin.toUpperCase() === selectedBase.toUpperCase() &&
+          w.network.toUpperCase() === network.toUpperCase(),
+      ),
+    [whitelistAddresses, selectedBase, network],
+  );
+
+  const addressAllowed = useMemo(() => {
+    if (!whitelistEnabled) return true;
+    return isAddressAllowed(selectedBase, network, address, user?.id);
+  }, [whitelistEnabled, selectedBase, network, address, user?.id]);
+
+  const isWhitelistBlocked = Boolean(whitelistEnabled && address.trim().length > 0 && !addressAllowed);
+
   const userTx = useMemo(
     () => transactions.filter((t) => t.asset === selectedBase && t.type === 'withdraw').slice(0, 5),
     [transactions, selectedBase],
   );
 
+  const navigateToProfileSecurity = (section: 'kyc' | 'whitelist') => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('coinance:open-profile', { detail: { section } }));
+    }
+    if (onOpenProfileSecurity) {
+      onClose();
+      onOpenProfileSecurity(section);
+      return;
+    }
+    setToast({
+      kind: 'ok',
+      msg: 'Open Account Profile (top-right avatar) → Security Center to manage this setting.',
+    });
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  const handleCompleteKyc = async () => {
+    setKycUpgrading(true);
+    const res = await completeVerifiedKyc();
+    setKycUpgrading(false);
+    if (res.ok) {
+      setToast({ kind: 'ok', msg: 'Tier 2 Verified KYC activated — withdrawals unlocked' });
+      setTimeout(() => setToast(null), 3000);
+    } else {
+      setToast({ kind: 'err', msg: res.error ?? 'Failed to complete KYC upgrade' });
+    }
+  };
+
   const handleConfirm = async () => {
+    if (isKycGated) {
+      setToast({ kind: 'err', msg: 'Tier 2 Verified KYC is required for external crypto withdrawals' });
+      return;
+    }
     if (!address.trim()) {
       setToast({ kind: 'err', msg: 'Enter a withdrawal address' });
+      return;
+    }
+    if (whitelistEnabled && !isAddressAllowed(selectedBase, network, address, user?.id)) {
+      setToast({
+        kind: 'err',
+        msg: `Address blocked: not in your ${selectedBase} (${network}) Withdrawal Whitelist`,
+      });
       return;
     }
     if (amt <= 0) {
@@ -131,6 +219,60 @@ export function WithdrawModal({ open, onClose, defaultAsset = 'USDT' }: Withdraw
             </div>
 
             <div className="thin-scroll ios-scroll flex flex-1 flex-col gap-4 overflow-y-auto p-5 safe-bottom">
+              {/* Active Anti-Phishing Code banner */}
+              {antiPhishingCode && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-bull/30 bg-bull/10 px-3.5 py-2.5 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-bull" />
+                    <span className="truncate font-medium text-bull">Anti-Phishing Code</span>
+                  </div>
+                  <span className="shrink-0 rounded-md border border-bull/30 bg-bg-card px-2 py-0.5 font-mono text-xs font-bold tracking-wide text-white">
+                    {antiPhishingCode}
+                  </span>
+                </div>
+              )}
+
+              {/* Basic -> Verified KYC Gate */}
+              {isKycGated && (
+                <div className="flex flex-col gap-2.5 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3.5">
+                  <div className="flex items-start gap-2.5">
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-amber-200">
+                        Tier 2 Verified KYC Required
+                      </div>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-amber-100/80">
+                        Your account is currently <span className="font-semibold text-white">Tier 1 (Basic)</span>.
+                        External crypto withdrawals are locked until you upgrade to Tier 2 (Verified).
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pl-6">
+                    <button
+                      type="button"
+                      disabled={kycUpgrading}
+                      onClick={handleCompleteKyc}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-[11px] font-semibold text-onBrand shadow-glow transition-colors hover:bg-brand-400 disabled:opacity-60"
+                    >
+                      {kycUpgrading ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <ShieldCheck className="h-3 w-3" />
+                      )}
+                      Complete Verified KYC
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateToProfileSecurity('kyc')}
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-400/35 bg-bg-card/70 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-bg-card"
+                    >
+                      Profile Security
+                      <ExternalLink className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Coin selector */}
               <div>
                 <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
@@ -180,9 +322,82 @@ export function WithdrawModal({ open, onClose, defaultAsset = 'USDT' }: Withdraw
                 </div>
               </div>
 
+              {/* Whitelist mode helper / quick picker */}
+              {whitelistEnabled && (
+                <div className="flex flex-col gap-2 rounded-xl border border-brand/30 bg-brand/5 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand">
+                      <Lock className="h-3.5 w-3.5" />
+                      Whitelist Mode Active ({selectedBase} · {network})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => navigateToProfileSecurity('whitelist')}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-white/85 hover:text-brand hover:underline"
+                    >
+                      Manage
+                      <ExternalLink className="h-3 w-3" />
+                    </button>
+                  </div>
+
+                  {matchingWhitelist.length > 0 ? (
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-[10px] text-muted">Pick a whitelisted address:</span>
+                      <div className="flex flex-col gap-1">
+                        {matchingWhitelist.map((entry) => {
+                          const selected = address.trim() === entry.address.trim();
+                          return (
+                            <button
+                              key={entry.id}
+                              type="button"
+                              onClick={() => setAddress(entry.address)}
+                              className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors ${
+                                selected
+                                  ? 'border-bull/45 bg-bull/10 text-white'
+                                  : 'border-line bg-bg-input text-white/90 hover:border-brand/40'
+                              }`}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate text-[11px] font-semibold">{entry.label}</div>
+                                <div className="tabular truncate font-mono text-[10px] text-muted">
+                                  {entry.address}
+                                </div>
+                              </div>
+                              {selected && <Check className="h-3.5 w-3.5 shrink-0 text-bull" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] leading-relaxed text-muted">
+                      No whitelisted addresses saved for {selectedBase} ({network}). Add an approved
+                      address in Profile Security to withdraw.
+                    </p>
+                  )}
+                </div>
+              )}
+
               {/* Address */}
-              <div className="rounded-xl border border-line bg-bg-input px-3.5 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
-                <div className="text-[11px] font-medium text-muted">Withdrawal Address</div>
+              <div
+                className={`rounded-xl border bg-bg-input px-3.5 py-2.5 transition-all focus-within:ring-2 ${
+                  isWhitelistBlocked
+                    ? 'border-bear/60 focus-within:border-bear focus-within:ring-bear/20'
+                    : 'border-line focus-within:border-brand focus-within:ring-brand/20'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-muted">Withdrawal Address</span>
+                  {whitelistEnabled && address.trim() && (
+                    <span
+                      className={`text-[10px] font-semibold ${
+                        addressAllowed ? 'text-bull' : 'text-bear'
+                      }`}
+                    >
+                      {addressAllowed ? 'Whitelisted' : 'Not whitelisted'}
+                    </span>
+                  )}
+                </div>
                 <input
                   type="text"
                   value={address}
@@ -191,6 +406,25 @@ export function WithdrawModal({ open, onClose, defaultAsset = 'USDT' }: Withdraw
                   className="mt-1 w-full bg-transparent text-sm text-white placeholder:text-muted focus:outline-none"
                 />
               </div>
+
+              {isWhitelistBlocked && (
+                <div className="flex items-start justify-between gap-2 rounded-xl border border-bear/35 bg-bear/10 px-3 py-2.5 text-[11px] text-bear">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      This address is not on your {selectedBase} ({network}) Withdrawal Whitelist.
+                      Select a saved address above or add it in Profile Security.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigateToProfileSecurity('whitelist')}
+                    className="shrink-0 font-semibold underline hover:text-white"
+                  >
+                    Profile Security
+                  </button>
+                </div>
+              )}
 
               {/* Amount */}
               <div className="rounded-xl border border-line bg-bg-input px-3.5 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
@@ -232,11 +466,17 @@ export function WithdrawModal({ open, onClose, defaultAsset = 'USDT' }: Withdraw
               <button
                 type="button"
                 onClick={handleConfirm}
-                disabled={loading}
-                className="flex items-center justify-center gap-2 rounded-xl bg-bear py-3 text-sm font-semibold text-onBrand transition-all hover:bg-bearDim active:scale-[0.98] disabled:opacity-60"
+                disabled={loading || isKycGated || isWhitelistBlocked || (whitelistEnabled && !addressAllowed)}
+                className="flex items-center justify-center gap-2 rounded-xl bg-bear py-3 text-sm font-semibold text-onBrand transition-all hover:bg-bearDim active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
-                Submit Withdrawal
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : isKycGated ? (
+                  <Lock className="h-4 w-4" />
+                ) : (
+                  <ArrowUp className="h-4 w-4" />
+                )}
+                {isKycGated ? 'Verified KYC Required' : 'Submit Withdrawal'}
               </button>
 
               {/* Recent withdrawals */}
