@@ -7,6 +7,9 @@ import {
   X,
   Clock,
   ShieldAlert,
+  ShieldCheck,
+  Loader2,
+  ExternalLink,
   Info,
 } from 'lucide-react';
 import type {
@@ -17,6 +20,7 @@ import type {
   TickerPrice,
 } from '@/types';
 import { useFutures } from '@/context/FuturesContext';
+import { useAuth } from '@/context/AuthContext';
 import { useWallet } from '@/context/WalletContext';
 import { useTheme } from '@/context/ThemeContext';
 import {
@@ -161,10 +165,13 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
     updateTPSL,
   } = useFutures();
   const { settings } = useWallet();
+  const { user, effectiveKycTier, completeVerifiedKyc } = useAuth();
   const { workspaceMode } = useTheme();
   const isSimpleMode = workspaceMode === 'simple';
+  const isKycGated = Boolean(user) && effectiveKycTier < 2;
 
   const [marginOpen, setMarginOpen] = useState(false);
+  const [kycUpgrading, setKycUpgrading] = useState(false);
   const [orderType, setOrderType] = useState<FuturesOrderType>('market');
   const [previewSide, setPreviewSide] = useState<PositionSide>('long');
   const [limitPriceInput, setLimitPriceInput] = useState<string>('');
@@ -449,6 +456,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
   };
 
   const canSubmitSide = (side: PositionSide) => {
+    if (isKycGated) return false;
     if (submitting) return false;
     if (margin <= 0 || orderPrice <= 0) return false;
     if (orderType === 'limit' && parsedLimitPrice <= 0) return false;
@@ -462,8 +470,30 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
     return margin + estFee <= freeUsableMargin + 1e-6;
   };
 
+  const handleVerifyKycNow = async () => {
+    setKycUpgrading(true);
+    const res = await completeVerifiedKyc();
+    setKycUpgrading(false);
+    if (res.ok) {
+      showToast('ok', 'Tier 2 Verified KYC activated — Perpetual Futures unlocked');
+    } else {
+      showToast('err', res.error ?? 'Failed to complete KYC verification');
+    }
+  };
+
+  const handleOpenProfileKyc = () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('coinance:open-profile', { detail: { section: 'kyc' } }));
+    }
+  };
+
   const handleSubmit = async (side: PositionSide) => {
     setPreviewSide(side);
+
+    if (isKycGated) {
+      showToast('err', 'Verified KYC (Tier 2) required for Perpetual Futures');
+      return;
+    }
 
     if (margin <= 0) {
       showToast('err', 'Enter margin amount');
@@ -1023,6 +1053,47 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
             </span>
           </div>
         </div>
+
+        {/* Tier 1 Basic KYC Gate Notice for signed-in users */}
+        {isKycGated && (
+          <div className="flex flex-col gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px]">
+            <div className="flex items-start gap-2">
+              <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500 dark:text-amber-300" />
+              <div className="min-w-0 flex-1">
+                <div className="font-bold text-amber-600 dark:text-amber-200">
+                  Verified KYC (Tier 2) required for Perpetual Futures
+                </div>
+                <p className="mt-0.5 leading-snug text-muted">
+                  Your account is Tier 1 Basic. Complete Tier 2 verification to enable live futures
+                  orders.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 pl-5">
+              <button
+                type="button"
+                disabled={kycUpgrading}
+                onClick={() => void handleVerifyKycNow()}
+                className="inline-flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1 text-[11px] font-semibold text-onBrand shadow-glow transition-colors hover:bg-brand-400 disabled:opacity-60"
+              >
+                {kycUpgrading ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-3 w-3" />
+                )}
+                Verify KYC Now
+              </button>
+              <button
+                type="button"
+                onClick={handleOpenProfileKyc}
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/35 bg-bg-card/80 px-2 py-1 text-[11px] font-semibold text-amber-600 transition-colors hover:bg-bg-card dark:text-amber-200"
+              >
+                Profile KYC
+                <ExternalLink className="h-3 w-3" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Long / Short Submit Buttons */}
         <div className="grid grid-cols-2 gap-2">

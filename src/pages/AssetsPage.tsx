@@ -15,6 +15,7 @@ import {
   ArrowDownCircle,
   ArrowUpCircle,
   History,
+  ShieldAlert,
   ShieldCheck,
   Lock,
 } from 'lucide-react';
@@ -132,7 +133,7 @@ function assetChangePct24h(
 }
 
 export function AssetsPage({ prices }: AssetsPageProps) {
-  const { user, profile } = useAuth();
+  const { user, profile, effectiveKycTier, whitelistEnabled, antiPhishingCode } = useAuth();
   const { wallets, transactions, getBalance, getLocked, convert, loading } = useWallet();
   const marketPrices = useMarketPricesMap();
   const [hideBalance, setHideBalance] = useState(false);
@@ -233,6 +234,12 @@ export function AssetsPage({ prices }: AssetsPageProps) {
     setTransferOpen(true);
   };
 
+  const openProfileSecurity = () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('coinance:open-profile'));
+    }
+  };
+
   if (!user) {
     return (
       <div className="mx-auto flex min-h-[65vh] max-w-md flex-col items-center justify-center px-6 pb-nav text-center">
@@ -249,6 +256,14 @@ export function AssetsPage({ prices }: AssetsPageProps) {
             <p className="mt-2 text-sm leading-relaxed text-muted">
               Log in to view your segregated balances, deposit, withdraw, and transfer funds between wallets.
             </p>
+            <button
+              type="button"
+              onClick={openProfileSecurity}
+              className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-brand-400 px-5 py-2.5 text-sm font-semibold text-onBrand shadow-glow-brand transition-all hover:brightness-110 active:scale-[0.98]"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              Log In to Manage KYC &amp; Security
+            </button>
           </div>
         </Glass3DTilt>
       </div>
@@ -280,6 +295,57 @@ export function AssetsPage({ prices }: AssetsPageProps) {
           )}
         </div>
       </div>
+
+      {/* Security & KYC Tier Banner */}
+      <section
+        aria-label="Security and KYC status"
+        className="mb-4 flex flex-col gap-3 rounded-2xl border border-line/80 bg-bg-card/85 px-4 py-3 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          {effectiveKycTier >= 2 ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-bull/30 bg-bull/10 px-2.5 py-1 text-xs font-semibold text-bull">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Tier 2 Verified
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-500 dark:text-amber-300">
+              <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+              Tier 1 Basic · Withdrawals Locked until Verified KYC
+            </span>
+          )}
+
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+              whitelistEnabled
+                ? 'border-bull/30 bg-bull/10 text-bull'
+                : 'border-line bg-bg-elevate text-muted'
+            }`}
+          >
+            <Lock className="h-3 w-3" />
+            Withdrawal Whitelist: {whitelistEnabled ? 'Enabled' : 'Off'}
+          </span>
+
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+              antiPhishingCode
+                ? 'border-cyan/30 bg-cyan/10 text-cyan'
+                : 'border-line bg-bg-elevate text-muted'
+            }`}
+          >
+            <ShieldCheck className="h-3 w-3" />
+            {antiPhishingCode ? `Anti-Phishing: ${antiPhishingCode}` : 'Anti-Phishing: Not Set'}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={openProfileSecurity}
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-brand/40 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand transition-colors hover:bg-brand/20 active:scale-[0.98]"
+        >
+          <ShieldCheck className="h-3.5 w-3.5" />
+          Manage KYC &amp; Security
+        </button>
+      </section>
 
       {loading ? (
         <div className="flex items-center justify-center py-20">

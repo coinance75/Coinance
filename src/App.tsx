@@ -8,6 +8,8 @@ import { MarketsPage } from '@/pages/MarketsPage';
 import { TradePage } from '@/pages/TradePage';
 import { FuturesPage } from '@/pages/FuturesPage';
 import { AssetsPage } from '@/pages/AssetsPage';
+import { DownloadPage } from '@/pages/DownloadPage';
+import { P2pPage } from '@/pages/P2pPage';
 import { OrdersProvider } from '@/context/OrdersContext';
 import { FuturesProvider } from '@/context/FuturesContext';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
@@ -59,9 +61,45 @@ function detectAdminRoute(): AdminView {
   return null;
 }
 
+function detectPageRoute(): Page | null {
+  if (typeof window === 'undefined') return null;
+  const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  const hash = window.location.hash.replace(/\/+$/, '').toLowerCase();
+  const pageParam = new URLSearchParams(window.location.search).get('page')?.toLowerCase();
+
+  if (path === '/download' || hash === '#/download' || pageParam === 'download') {
+    return 'download';
+  }
+  if (path === '/p2p' || hash === '#/p2p' || pageParam === 'p2p') {
+    return 'p2p';
+  }
+  return null;
+}
+
 function detectDownloadParam(): boolean {
   if (typeof window === 'undefined' || Capacitor.isNativePlatform()) return false;
+  if (detectPageRoute() === 'download') return false;
   return new URLSearchParams(window.location.search).get('download')?.toLowerCase() === 'app';
+}
+
+function pushPageUrl(target: '/' | '/download' | '/p2p') {
+  if (typeof window === 'undefined') return;
+  try {
+    if (window.location.protocol === 'file:') {
+      window.location.hash = target === '/' ? '' : `#${target}`;
+      return;
+    }
+    if (
+      import.meta.env.BASE_URL === '/' &&
+      (window.location.pathname !== target ||
+        window.location.search !== '' ||
+        window.location.hash !== '')
+    ) {
+      window.history.pushState(null, '', target);
+    }
+  } catch {
+    window.location.hash = target === '/' ? '' : `#${target}`;
+  }
 }
 
 function pushAdminUrl(target: '/' | '/admin' | '/admin/login') {
@@ -84,7 +122,7 @@ function pushAdminUrl(target: '/' | '/admin' | '/admin/login') {
 }
 
 function AppInner() {
-  const [page, setPage] = useState<Page>('home');
+  const [page, setPage] = useState<Page>(() => detectPageRoute() ?? 'home');
   const [selectedSymbol, setSelectedSymbol] = useState<string>(DEFAULT_SYMBOL);
   const [marketSearch, setMarketSearch] = useState('');
   const [authOpen, setAuthOpen] = useState(false);
@@ -113,6 +151,12 @@ function AppInner() {
   useEffect(() => {
     const handleRouteSync = () => {
       setAdminView(detectAdminRoute());
+      const urlPage = detectPageRoute();
+      if (urlPage) {
+        setPage(urlPage);
+      } else {
+        setPage((prev) => (prev === 'download' || prev === 'p2p' ? 'home' : prev));
+      }
     };
     window.addEventListener('popstate', handleRouteSync);
     window.addEventListener('hashchange', handleRouteSync);
@@ -127,21 +171,37 @@ function AppInner() {
       document.title = 'Admin Console | Coinance';
     } else if (showingAdminLogin) {
       document.title = 'Admin Login | Coinance';
+    } else if (page === 'download') {
+      document.title = 'Download Coinance App | Coinance';
+    } else if (page === 'p2p') {
+      document.title = 'P2P INR Marketplace & Escrow | Coinance';
     } else {
       document.title = EXCHANGE_TITLE;
     }
-  }, [showingAdminConsole, showingAdminLogin]);
+  }, [showingAdminConsole, showingAdminLogin, page]);
 
   const handleSelectCoin = useCallback((coin: Coin) => {
     setSelectedSymbol(coin.symbol);
     setPage(coin.category === 'Futures' ? 'futures' : 'trade');
+    if (detectPageRoute() !== null) {
+      pushPageUrl('/');
+    }
   }, []);
 
   const handleSwitchSymbol = useCallback((coin: Coin) => {
     setSelectedSymbol(coin.symbol);
   }, []);
 
-  const navigate = useCallback((p: Page) => setPage(p), []);
+  const navigate = useCallback((p: Page) => {
+    setPage(p);
+    if (p === 'download') {
+      pushPageUrl('/download');
+    } else if (p === 'p2p') {
+      pushPageUrl('/p2p');
+    } else if (detectPageRoute() !== null) {
+      pushPageUrl('/');
+    }
+  }, []);
 
   const openAuth = useCallback((mode: 'login' | 'signup' = 'login') => {
     setOnRampMode(null);
@@ -151,6 +211,22 @@ function AppInner() {
     setAuthMode(mode);
     setAuthOpen(true);
   }, []);
+
+  useEffect(() => {
+    const handleOpenProfileEvent = () => {
+      if (user) {
+        setOnRampMode(null);
+        setFeeModalOpen(false);
+        setDownloadOpen(false);
+        setAuthOpen(false);
+        setProfileOpen(true);
+      } else {
+        openAuth('login');
+      }
+    };
+    window.addEventListener('coinance:open-profile', handleOpenProfileEvent);
+    return () => window.removeEventListener('coinance:open-profile', handleOpenProfileEvent);
+  }, [user, openAuth]);
 
   const handleNavAuthClick = useCallback(
     (mode?: 'login' | 'signup') => {
@@ -265,6 +341,7 @@ function AppInner() {
           onOpenOnRamp={setOnRampMode}
           onOpenFees={handleOpenFees}
           onOpenDownload={handleOpenDownload}
+          onOpenP2pPage={() => navigate('p2p')}
           onAuthClick={handleNavAuthClick}
           onProfileClick={handleOpenProfile}
           onEnterAdmin={enterSupabaseAdmin}
@@ -304,6 +381,10 @@ function AppInner() {
             />
           )}
           {page === 'assets' && <AssetsPage />}
+          {page === 'download' && (
+            <DownloadPage onNavigate={navigate} onBack={() => navigate('home')} />
+          )}
+          {page === 'p2p' && <P2pPage />}
         </main>
 
         <BottomNav
@@ -316,7 +397,14 @@ function AppInner() {
 
         <AuthModal open={authOpen} initialMode={authMode} onClose={handleCloseAuth} />
         <FeeScheduleModal open={feeModalOpen} onClose={handleCloseFees} />
-        <DownloadAppModal open={downloadOpen} onClose={handleCloseDownload} />
+        <DownloadAppModal
+          open={downloadOpen}
+          onClose={handleCloseDownload}
+          onOpenDownloadPage={() => {
+            setDownloadOpen(false);
+            navigate('download');
+          }}
+        />
         <CardBuyModal open={onRampMode === 'card'} onClose={handleCloseOnRamp} />
         <P2pModal open={onRampMode === 'p2p'} onClose={handleCloseOnRamp} />
         <BankTransferModal open={onRampMode === 'bank'} onClose={handleCloseOnRamp} />

@@ -69,7 +69,7 @@ export interface MoverRow extends Coin {
   spark: number[];
 }
 
-export type Page = 'home' | 'markets' | 'trade' | 'futures' | 'assets';
+export type Page = 'home' | 'markets' | 'trade' | 'futures' | 'assets' | 'download' | 'p2p';
 
 export type OnRampMode = 'card' | 'p2p' | 'bank';
 
