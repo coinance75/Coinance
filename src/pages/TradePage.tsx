@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { TouchEvent } from 'react';
+import { ChevronLeft, ChevronRight, SlidersHorizontal, Sparkles } from 'lucide-react';
 import type { Coin, TickerPrice, Timeframe } from '@/types';
 import type { ChartPriceLineSpec } from '@/realtime/types';
 import { SPOT_COINS } from '@/data/coins';
@@ -6,6 +8,7 @@ import { useCandles } from '@/hooks/useCandles';
 import { useOrderBook } from '@/hooks/useOrderBook';
 import { useActiveTopOfBook, useSymbolPrice } from '@/hooks/useMarketStore';
 import { useOrders } from '@/context/OrdersContext';
+import { useTheme } from '@/context/ThemeContext';
 import { PairSelectorHeader } from '@/components/PairSelectorHeader';
 import { CandleChart } from '@/components/CandleChart';
 import { OrderBook } from '@/components/OrderBook';
@@ -19,11 +22,30 @@ interface TradePageProps {
   onSelectCoin: (coin: Coin) => void;
 }
 
+type MobileProTab = 'chart' | 'book' | 'order' | 'orders';
+
+const MOBILE_PRO_TABS: { id: MobileProTab; label: string }[] = [
+  { id: 'chart', label: 'Chart' },
+  { id: 'book', label: 'Book' },
+  { id: 'order', label: 'Order' },
+  { id: 'orders', label: 'Orders' },
+];
+
 export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePageProps) {
-  const coin = SPOT_COINS.find((c) => c.symbol === selectedSymbol) ?? SPOT_COINS[0];
+  const coinIndex = Math.max(
+    SPOT_COINS.findIndex((c) => c.symbol === selectedSymbol),
+    0,
+  );
+  const coin = SPOT_COINS[coinIndex] ?? SPOT_COINS[0];
+  const prevCoin = SPOT_COINS[(coinIndex - 1 + SPOT_COINS.length) % SPOT_COINS.length];
+  const nextCoin = SPOT_COINS[(coinIndex + 1) % SPOT_COINS.length];
+
+  const { workspaceMode, toggleWorkspaceMode } = useTheme();
   const [timeframe, setTimeframe] = useState<Timeframe>('15m');
+  const [mobileTab, setMobileTab] = useState<MobileProTab>('chart');
   const [bookPriceClick, setBookPriceClick] = useState<number | undefined>(undefined);
   const priceResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number; ignore: boolean } | null>(null);
 
   const symbolPrice = useSymbolPrice(coin.symbol);
   const topOfBook = useActiveTopOfBook(coin.symbol);
@@ -61,6 +83,14 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
   const bestBid = topOfBook.bestBid > 0 ? topOfBook.bestBid : book.bids[0]?.price;
   const bestAsk = topOfBook.bestAsk > 0 ? topOfBook.bestAsk : book.asks[0]?.price;
 
+  const openOrderCount = useMemo(
+    () =>
+      orders.filter(
+        (o) => o.symbol === coin.symbol && (o.status === 'open' || o.status === 'partial'),
+      ).length,
+    [orders, coin.symbol],
+  );
+
   const priceLines = useMemo<ChartPriceLineSpec[]>(() => {
     const lines: ChartPriceLineSpec[] = [];
     for (const order of orders) {
@@ -76,7 +106,7 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
       lines.push({
         id: `spot-order-${order.id}`,
         price: order.price,
-        title: `${isBuy ? 'Limit Buy' : 'Limit Sell'} ${order.amount}`,
+        title: `${order.type === 'oco' ? 'TP' : isBuy ? 'Limit Buy' : 'Limit Sell'} ${order.amount}`,
         color: isBuy ? '#0ECB81' : '#F6465D',
         lineStyle: 'dashed',
         lineWidth: 1,
@@ -101,6 +131,41 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
           kind: 'order',
         });
       }
+      if (
+        order.type === 'oco' &&
+        order.ocoStopPrice &&
+        Number.isFinite(order.ocoStopPrice) &&
+        order.ocoStopPrice > 0
+      ) {
+        lines.push({
+          id: `spot-oco-trig-${order.id}`,
+          price: order.ocoStopPrice,
+          title: `OCO Trig`,
+          color: '#F59E0B',
+          lineStyle: 'dotted',
+          lineWidth: 1,
+          axisLabelVisible: true,
+          kind: 'order',
+        });
+        if (
+          order.stopPrice &&
+          Number.isFinite(order.stopPrice) &&
+          order.stopPrice > 0 &&
+          order.stopPrice !== order.ocoStopPrice &&
+          order.stopPrice !== order.price
+        ) {
+          lines.push({
+            id: `spot-oco-sl-${order.id}`,
+            price: order.stopPrice,
+            title: `OCO SL`,
+            color: '#F6465D',
+            lineStyle: 'dotted',
+            lineWidth: 1,
+            axisLabelVisible: true,
+            kind: 'order',
+          });
+        }
+      }
     }
     return lines;
   }, [orders, coin.symbol]);
@@ -116,8 +181,48 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
     };
   }, []);
 
+  const stepPair = useCallback(
+    (delta: number) => {
+      const nextIdx = (coinIndex + delta + SPOT_COINS.length) % SPOT_COINS.length;
+      const target = SPOT_COINS[nextIdx];
+      if (target) onSelectCoin(target);
+    },
+    [coinIndex, onSelectCoin],
+  );
+
+  const handleTouchStart = useCallback((e: TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) {
+      touchStartRef.current = null;
+      return;
+    }
+    const target = e.target as HTMLElement | null;
+    const ignore = Boolean(
+      target?.closest('.tv-lightweight-charts, input[type="range"], [data-no-swipe="true"]'),
+    );
+    touchStartRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+      ignore,
+    };
+  }, []);
+
+  const handleTouchEnd = useCallback(
+    (e: TouchEvent<HTMLDivElement>) => {
+      const start = touchStartRef.current;
+      touchStartRef.current = null;
+      if (!start || start.ignore || e.changedTouches.length === 0) return;
+      const deltaX = e.changedTouches[0].clientX - start.x;
+      const deltaY = e.changedTouches[0].clientY - start.y;
+      if (Math.abs(deltaX) > 64 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) {
+        stepPair(deltaX < 0 ? 1 : -1);
+      }
+    },
+    [stepPair],
+  );
+
   const handlePriceClick = useCallback((price: number) => {
     setBookPriceClick(price);
+    setMobileTab('order');
     if (priceResetTimerRef.current) clearTimeout(priceResetTimerRef.current);
     priceResetTimerRef.current = setTimeout(() => {
       setBookPriceClick(undefined);
@@ -136,14 +241,73 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
     [onSelectCoin],
   );
 
+  const isPro = workspaceMode === 'pro';
+
   return (
-    <div className="mx-auto max-w-[1600px] px-2 pb-nav pt-2 safe-left safe-right md:px-3 md:pt-3">
-      {/* Mobile terminal telemetry strip */}
-      <div className="mb-1.5 flex items-center justify-between px-1 md:hidden">
-        <span className="font-display text-xs font-bold uppercase tracking-wider text-muted">
-          Spot Terminal
-        </span>
-        <StreamStatusBadge compact />
+    <div
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      className="mx-auto max-w-[1600px] px-2 pb-nav pt-2 safe-left safe-right md:px-3 md:pt-3"
+    >
+      {/* Compact Terminal Bar: Quick Pair Prev/Next + Pro | Simple Mode Toggle + Status */}
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => stepPair(-1)}
+            title={`Previous pair (${prevCoin.symbol})`}
+            aria-label={`Previous pair ${prevCoin.symbol}`}
+            className="inline-flex items-center gap-0.5 rounded-lg border border-line bg-bg-card px-2 py-1 text-[11px] font-semibold text-muted transition-colors hover:border-brand/40 hover:text-white"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{prevCoin.base}</span>
+          </button>
+          <span className="tabular rounded-md bg-bg-elevate px-2 py-0.5 text-[10px] font-semibold text-muted">
+            {coinIndex + 1}/{SPOT_COINS.length}
+          </span>
+          <button
+            type="button"
+            onClick={() => stepPair(1)}
+            title={`Next pair (${nextCoin.symbol})`}
+            aria-label={`Next pair ${nextCoin.symbol}`}
+            className="inline-flex items-center gap-0.5 rounded-lg border border-line bg-bg-card px-2 py-1 text-[11px] font-semibold text-muted transition-colors hover:border-brand/40 hover:text-white"
+          >
+            <span className="hidden sm:inline">{nextCoin.base}</span>
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+          <span className="text-[10px] text-muted md:hidden">Swipe pair</span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="md:hidden">
+            <StreamStatusBadge compact />
+          </div>
+          <button
+            type="button"
+            onClick={toggleWorkspaceMode}
+            aria-label={`Switch workspace mode (current: ${workspaceMode})`}
+            className="inline-flex items-center gap-1 rounded-lg border border-line bg-bg-card p-0.5 text-[11px] font-semibold shadow-card"
+          >
+            <span
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 transition-colors ${
+                isPro ? 'bg-brand text-white' : 'text-muted hover:text-white'
+              }`}
+              data-force-white={isPro ? 'true' : undefined}
+            >
+              <SlidersHorizontal className="h-3 w-3" />
+              Pro
+            </span>
+            <span
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 transition-colors ${
+                !isPro ? 'bg-brand text-white' : 'text-muted hover:text-white'
+              }`}
+              data-force-white={!isPro ? 'true' : undefined}
+            >
+              <Sparkles className="h-3 w-3" />
+              Simple
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Pair selector header */}
@@ -155,133 +319,203 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
         marketLabel="Spot, Metals & Forex"
       />
 
-      {/* Desktop: dense OKX 3-column layout */}
-      <div className="mt-2 hidden gap-2 lg:grid lg:grid-cols-[1fr_310px_320px]">
-        <div className="flex min-w-0 flex-col gap-2">
-          <CandleChart
-            candles={candles}
-            timeframe={timeframe}
-            onTimeframeChange={handleTimeframeChange}
-            symbol={coin.symbol}
-            indicators={indicators}
-            depthCurve={depthCurve}
-            midPrice={livePrice}
-            priceLines={priceLines}
-          />
-          <OrdersHistory symbol={coin.symbol} />
-        </div>
+      {!isPro ? (
+        /* ─── Simple Mode: Clean Streamlined Chart + Instant OrderPanel + Open Orders ─── */
+        <div className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-[1fr_360px]">
+          <div className="flex min-w-0 flex-col gap-2">
+            <CandleChart
+              candles={candles}
+              timeframe={timeframe}
+              onTimeframeChange={handleTimeframeChange}
+              symbol={coin.symbol}
+              indicators={indicators}
+              depthCurve={depthCurve}
+              midPrice={livePrice}
+              priceLines={priceLines}
+            />
+            <div className="hidden lg:block">
+              <OrdersHistory symbol={coin.symbol} />
+            </div>
+          </div>
 
-        <div className="min-w-0">
-          <OrderBook
-            book={book}
-            spread={spread}
-            spreadPct={spreadPct}
-            midPrice={livePrice}
-            base={coin.base}
-            quote={coin.quote}
-            symbol={coin.symbol}
-            trades={trades}
-            onPriceClick={handlePriceClick}
-            seqId={seqId}
-            syncState={syncState}
-            gapsDetected={gapsDetected}
-            resyncCount={resyncCount}
-            onForceResync={forceResync}
-          />
-        </div>
+          <div className="lg:sticky lg:top-20 lg:self-start">
+            <OrderPanel
+              coin={coin}
+              prices={prices}
+              externalPrice={bookPriceClick}
+              bestBid={bestBid}
+              bestAsk={bestAsk}
+            />
+          </div>
 
-        <div className="sticky top-20 self-start">
-          <OrderPanel
-            coin={coin}
-            prices={prices}
-            externalPrice={bookPriceClick}
-            bestBid={bestBid}
-            bestAsk={bestAsk}
-          />
+          <div className="lg:hidden">
+            <OrdersHistory symbol={coin.symbol} />
+          </div>
         </div>
-      </div>
+      ) : (
+        /* ─── Pro Mode: High-Density 3-Column Desktop / 2-Column Tablet / Tabbed Mobile ─── */
+        <>
+          {/* Desktop: dense OKX 3-column layout */}
+          <div className="mt-2 hidden gap-2 lg:grid lg:grid-cols-[1fr_310px_320px]">
+            <div className="flex min-w-0 flex-col gap-2">
+              <CandleChart
+                candles={candles}
+                timeframe={timeframe}
+                onTimeframeChange={handleTimeframeChange}
+                symbol={coin.symbol}
+                indicators={indicators}
+                depthCurve={depthCurve}
+                midPrice={livePrice}
+                priceLines={priceLines}
+              />
+              <OrdersHistory symbol={coin.symbol} />
+            </div>
 
-      {/* Tablet: 2-column layout */}
-      <div className="mt-2 hidden gap-2 md:grid md:grid-cols-[1fr_320px] lg:hidden">
-        <div className="flex min-w-0 flex-col gap-2">
-          <CandleChart
-            candles={candles}
-            timeframe={timeframe}
-            onTimeframeChange={handleTimeframeChange}
-            symbol={coin.symbol}
-            indicators={indicators}
-            depthCurve={depthCurve}
-            midPrice={livePrice}
-            priceLines={priceLines}
-          />
-          <OrdersHistory symbol={coin.symbol} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          <OrderPanel
-            coin={coin}
-            prices={prices}
-            externalPrice={bookPriceClick}
-            bestBid={bestBid}
-            bestAsk={bestAsk}
-          />
-          <OrderBook
-            book={book}
-            spread={spread}
-            spreadPct={spreadPct}
-            midPrice={livePrice}
-            base={coin.base}
-            quote={coin.quote}
-            symbol={coin.symbol}
-            trades={trades}
-            onPriceClick={handlePriceClick}
-            seqId={seqId}
-            syncState={syncState}
-            gapsDetected={gapsDetected}
-            resyncCount={resyncCount}
-            onForceResync={forceResync}
-          />
-        </div>
-      </div>
+            <div className="min-w-0">
+              <OrderBook
+                book={book}
+                spread={spread}
+                spreadPct={spreadPct}
+                midPrice={livePrice}
+                base={coin.base}
+                quote={coin.quote}
+                symbol={coin.symbol}
+                trades={trades}
+                onPriceClick={handlePriceClick}
+                seqId={seqId}
+                syncState={syncState}
+                gapsDetected={gapsDetected}
+                resyncCount={resyncCount}
+                onForceResync={forceResync}
+              />
+            </div>
 
-      {/* Mobile: stacked high-FPS layout */}
-      <div className="mt-2 flex flex-col gap-2 md:hidden">
-        <CandleChart
-          candles={candles}
-          timeframe={timeframe}
-          onTimeframeChange={handleTimeframeChange}
-          symbol={coin.symbol}
-          indicators={indicators}
-          depthCurve={depthCurve}
-          midPrice={livePrice}
-          priceLines={priceLines}
-        />
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:items-start">
-          <OrderBook
-            book={book}
-            spread={spread}
-            spreadPct={spreadPct}
-            midPrice={livePrice}
-            base={coin.base}
-            quote={coin.quote}
-            symbol={coin.symbol}
-            trades={trades}
-            onPriceClick={handlePriceClick}
-            seqId={seqId}
-            syncState={syncState}
-            gapsDetected={gapsDetected}
-            resyncCount={resyncCount}
-            onForceResync={forceResync}
-          />
-          <OrderPanel
-            coin={coin}
-            prices={prices}
-            externalPrice={bookPriceClick}
-            bestBid={bestBid}
-            bestAsk={bestAsk}
-          />
-        </div>
-        <OrdersHistory symbol={coin.symbol} />
-      </div>
+            <div className="sticky top-20 self-start">
+              <OrderPanel
+                coin={coin}
+                prices={prices}
+                externalPrice={bookPriceClick}
+                bestBid={bestBid}
+                bestAsk={bestAsk}
+              />
+            </div>
+          </div>
+
+          {/* Tablet: 2-column layout */}
+          <div className="mt-2 hidden gap-2 md:grid md:grid-cols-[1fr_320px] lg:hidden">
+            <div className="flex min-w-0 flex-col gap-2">
+              <CandleChart
+                candles={candles}
+                timeframe={timeframe}
+                onTimeframeChange={handleTimeframeChange}
+                symbol={coin.symbol}
+                indicators={indicators}
+                depthCurve={depthCurve}
+                midPrice={livePrice}
+                priceLines={priceLines}
+              />
+              <OrdersHistory symbol={coin.symbol} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-2">
+              <OrderPanel
+                coin={coin}
+                prices={prices}
+                externalPrice={bookPriceClick}
+                bestBid={bestBid}
+                bestAsk={bestAsk}
+              />
+              <OrderBook
+                book={book}
+                spread={spread}
+                spreadPct={spreadPct}
+                midPrice={livePrice}
+                base={coin.base}
+                quote={coin.quote}
+                symbol={coin.symbol}
+                trades={trades}
+                onPriceClick={handlePriceClick}
+                seqId={seqId}
+                syncState={syncState}
+                gapsDetected={gapsDetected}
+                resyncCount={resyncCount}
+                onForceResync={forceResync}
+              />
+            </div>
+          </div>
+
+          {/* Mobile Pro: Chart | Book | Order | Orders tabs */}
+          <div className="mt-2 flex flex-col gap-2 md:hidden">
+            <div className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-bg-card p-1 shadow-card">
+              {MOBILE_PRO_TABS.map((t) => {
+                const active = mobileTab === t.id;
+                return (
+                  <button
+                    type="button"
+                    key={t.id}
+                    onClick={() => setMobileTab(t.id)}
+                    className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                      active
+                        ? 'bg-bg-elevate text-white'
+                        : 'text-muted hover:text-white'
+                    }`}
+                  >
+                    <span>{t.label}</span>
+                    {t.id === 'orders' && openOrderCount > 0 && (
+                      <span className="tabular rounded-full bg-brand/20 px-1.5 text-[10px] font-bold text-brand">
+                        {openOrderCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {mobileTab === 'chart' && (
+              <CandleChart
+                candles={candles}
+                timeframe={timeframe}
+                onTimeframeChange={handleTimeframeChange}
+                symbol={coin.symbol}
+                indicators={indicators}
+                depthCurve={depthCurve}
+                midPrice={livePrice}
+                priceLines={priceLines}
+              />
+            )}
+
+            {mobileTab === 'book' && (
+              <OrderBook
+                book={book}
+                spread={spread}
+                spreadPct={spreadPct}
+                midPrice={livePrice}
+                base={coin.base}
+                quote={coin.quote}
+                symbol={coin.symbol}
+                trades={trades}
+                onPriceClick={handlePriceClick}
+                seqId={seqId}
+                syncState={syncState}
+                gapsDetected={gapsDetected}
+                resyncCount={resyncCount}
+                onForceResync={forceResync}
+              />
+            )}
+
+            {mobileTab === 'order' && (
+              <OrderPanel
+                coin={coin}
+                prices={prices}
+                externalPrice={bookPriceClick}
+                bestBid={bestBid}
+                bestAsk={bestAsk}
+              />
+            )}
+
+            {mobileTab === 'orders' && <OrdersHistory symbol={coin.symbol} />}
+          </div>
+        </>
+      )}
     </div>
   );
 }
