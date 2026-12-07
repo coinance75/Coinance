@@ -1,5 +1,9 @@
 export type Trend = 'up' | 'down';
 
+export type AssetClass = 'crypto' | 'forex' | 'commodity' | 'futures';
+
+export type WorkspaceMode = 'pro' | 'simple';
+
 export type MarketCategory =
   | 'Crypto Major'
   | 'Crypto Minor'
@@ -13,6 +17,7 @@ export interface Coin {
   quote: string;
   name: string;
   category: MarketCategory;
+  assetClass: AssetClass;
   /** Last price in quote currency (USDT). */
   price: number;
   /** Absolute 24h change in quote. */
@@ -27,6 +32,24 @@ export interface Coin {
   volume24h: number;
   /** Seed for deterministic sparkline shape. */
   sparkSeed: number;
+  /** Minimum price increment. */
+  tickSize: number;
+  /** Minimum quantity increment. */
+  lotSize: number;
+  /** Minimum order notional in quote currency. */
+  minNotional: number;
+  /** Market trading session schedule. */
+  tradingHours: string;
+  /** Maximum supported leverage for perpetual / margin trading. */
+  maxLeverage: number;
+  /** Maker fee rate as decimal (e.g. 0.0008 = 0.08%). */
+  makerFee: number;
+  /** Taker fee rate as decimal (e.g. 0.001 = 0.10%). */
+  takerFee: number;
+  /** Highlight badge for newly listed instruments. */
+  isNewListing?: boolean;
+  /** Indicative 8h perpetual funding rate as decimal. */
+  fundingRate?: number;
 }
 
 export interface TickerPrice {
@@ -74,7 +97,9 @@ export type Timeframe = '1m' | '5m' | '15m' | '1H' | '4H' | '1D';
 
 export type OrderSide = 'buy' | 'sell';
 
-export type OrderType = 'limit' | 'market' | 'stop-limit';
+export type TimeInForce = 'GTC' | 'IOC' | 'FOK';
+
+export type OrderType = 'limit' | 'market' | 'stop-limit' | 'oco';
 
 export type OrderStatus = 'open' | 'filled' | 'canceled' | 'partial';
 
@@ -87,6 +112,10 @@ export interface Order {
   type: OrderType;
   price: number;
   stopPrice?: number;
+  ocoStopPrice?: number;
+  timeInForce?: TimeInForce;
+  postOnly?: boolean;
+  note?: string;
   amount: number;
   filled: number;
   total: number;
@@ -136,9 +165,51 @@ export interface Balance {
 
 export type MarginMode = 'cross' | 'isolated';
 
-export type FuturesOrderType = 'market' | 'limit';
+export type FuturesOrderType = 'market' | 'limit' | 'stop' | 'trigger';
+
+export type FuturesOrderStatus = 'open' | 'filled' | 'canceled' | 'triggered';
 
 export type PositionSide = 'long' | 'short';
+
+export interface FuturesOrder {
+  id: string;
+  symbol: string;
+  base: string;
+  quote: string;
+  side: PositionSide;
+  type: FuturesOrderType;
+  marginMode: MarginMode;
+  leverage: number;
+  margin: number;
+  price: number;
+  triggerPrice?: number;
+  tp: number;
+  sl: number;
+  reduceOnly?: boolean;
+  qty: number;
+  filledQty: number;
+  fee: number;
+  status: FuturesOrderStatus;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface FuturesFillRecord {
+  id: string;
+  orderId: string;
+  symbol: string;
+  base: string;
+  quote: string;
+  side: PositionSide;
+  type: FuturesOrderType;
+  action: 'open' | 'close' | 'partial-close' | 'reverse' | 'liquidation';
+  price: number;
+  qty: number;
+  notional: number;
+  fee: number;
+  realizedPnl: number;
+  createdAt: number;
+}
 
 export interface FuturesPosition {
   id: string;
