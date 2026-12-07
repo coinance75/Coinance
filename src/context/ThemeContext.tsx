@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import type { WorkspaceMode } from '@/types';
 
 export type Theme = 'dark' | 'light';
 
@@ -7,10 +8,14 @@ interface ThemeContextValue {
   theme: Theme;
   setTheme: (t: Theme) => void;
   toggleTheme: () => void;
+  workspaceMode: WorkspaceMode;
+  setWorkspaceMode: (mode: WorkspaceMode) => void;
+  toggleWorkspaceMode: () => void;
 }
 
 const STORAGE_KEY = 'coinance.theme.v1';
 const LEGACY_STORAGE_KEY = 'novax.theme.v1';
+const WORKSPACE_MODE_STORAGE_KEY = 'coinance.workspaceMode.v1';
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function getInitialTheme(): Theme {
@@ -23,8 +28,19 @@ function getInitialTheme(): Theme {
   return 'dark';
 }
 
+function getInitialWorkspaceMode(): WorkspaceMode {
+  try {
+    const saved = localStorage.getItem(WORKSPACE_MODE_STORAGE_KEY);
+    if (saved === 'pro' || saved === 'simple') return saved;
+  } catch {
+    /* ignore storage errors */
+  }
+  return 'pro';
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(getInitialTheme);
+  const [workspaceMode, setWorkspaceModeState] = useState<WorkspaceMode>(getInitialWorkspaceMode);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -44,13 +60,37 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [theme]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(WORKSPACE_MODE_STORAGE_KEY, workspaceMode);
+    } catch {
+      /* ignore */
+    }
+  }, [workspaceMode]);
+
   const setTheme = useCallback((t: Theme) => setThemeState(t), []);
   const toggleTheme = useCallback(
     () => setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark')),
     [],
   );
 
-  const value = useMemo(() => ({ theme, setTheme, toggleTheme }), [theme, setTheme, toggleTheme]);
+  const setWorkspaceMode = useCallback((mode: WorkspaceMode) => setWorkspaceModeState(mode), []);
+  const toggleWorkspaceMode = useCallback(
+    () => setWorkspaceModeState((prev) => (prev === 'pro' ? 'simple' : 'pro')),
+    [],
+  );
+
+  const value = useMemo(
+    () => ({
+      theme,
+      setTheme,
+      toggleTheme,
+      workspaceMode,
+      setWorkspaceMode,
+      toggleWorkspaceMode,
+    }),
+    [theme, setTheme, toggleTheme, workspaceMode, setWorkspaceMode, toggleWorkspaceMode],
+  );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

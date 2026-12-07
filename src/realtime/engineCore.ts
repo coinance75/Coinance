@@ -71,20 +71,60 @@ export const EMPTY_INDICATORS: CandleIndicators = {
 
 /* ───────────────────────── Precision & Math Helpers ───────────────────────── */
 
+const FOUR_DEC_SYMBOLS = new Set([
+  'EURUSD',
+  'GBPUSD',
+  'AUDUSD',
+  'USDCHF',
+  'USDCAD',
+  'NZDUSD',
+  'EURGBP',
+]);
+
+const THREE_DEC_SYMBOLS = new Set([
+  'USDJPY',
+  'EURJPY',
+  'GBPJPY',
+  'XAGUSD',
+  'XAG-USDT-SWAP',
+  'NATGASUSD',
+  'NATGAS-USDT-SWAP',
+  'COPPERUSD',
+  'COPPER-USDT-SWAP',
+]);
+
+const TWO_DEC_SYMBOLS = new Set([
+  'USDINR',
+  'XAUUSD',
+  'XAU-USDT-SWAP',
+  'XPTUSD',
+  'XPT-USDT-SWAP',
+  'WTIUSD',
+  'WTI-USDT-SWAP',
+  'BRENTUSD',
+  'BRENT-USDT-SWAP',
+]);
+
+const COMMODITY_BASES = new Set([
+  'XAU',
+  'XAG',
+  'XPT',
+  'WTI',
+  'BRENT',
+  'NATGAS',
+  'COPPER',
+]);
+
+function isCommodityInstrument(coin?: Coin): boolean {
+  if (!coin) return false;
+  return coin.category === 'Metals & Commodities' || COMMODITY_BASES.has(coin.base);
+}
+
 export function pricePrecision(price: number, symbol?: string): number {
   const upper = symbol?.toUpperCase() ?? '';
-  if (upper === 'EURUSD' || upper === 'GBPUSD' || upper === 'AUDUSD') return 4;
-  if (upper === 'USDJPY' || upper === 'XAGUSD' || upper === 'XAG-USDT-SWAP') return 3;
-  if (
-    upper === 'USDINR' ||
-    upper === 'XAUUSD' ||
-    upper === 'XAU-USDT-SWAP' ||
-    upper === 'WTIUSD' ||
-    upper === 'WTI-USDT-SWAP' ||
-    upper === 'BRENTUSD'
-  ) {
-    return 2;
-  }
+  if (FOUR_DEC_SYMBOLS.has(upper)) return 4;
+  if (THREE_DEC_SYMBOLS.has(upper)) return 3;
+  if (TWO_DEC_SYMBOLS.has(upper)) return 2;
   if (price >= 10) return 2;
   if (price >= 1) return 4;
   if (price >= 0.01) return 5;
@@ -668,13 +708,7 @@ export function buildOrderBookState(buf: OrderBookBuffer): OrderBookState {
 
 function assetVolatilityRange(coin: Coin): [number, number] {
   if (coin.category === 'Forex') return [0.00012, 0.00018];
-  if (
-    coin.category === 'Metals & Commodities' ||
-    coin.base === 'XAU' ||
-    coin.base === 'XAG' ||
-    coin.base === 'WTI' ||
-    coin.base === 'BRENT'
-  ) {
+  if (isCommodityInstrument(coin)) {
     return [0.00045, 0.00065];
   }
   return [0.0012, 0.002];
@@ -908,7 +942,7 @@ export function generateCandleHistory(
   const baseVol =
     coin.category === 'Forex'
       ? 0.0005 + (coin.sparkSeed % 4) * 0.00015
-      : coin.category === 'Metals & Commodities'
+      : isCommodityInstrument(coin)
         ? 0.0016 + (coin.sparkSeed % 4) * 0.0004
         : 0.004 + (coin.sparkSeed % 5) * 0.002;
 
@@ -956,7 +990,7 @@ export function stepSimCandle(
   const baseVol =
     coin?.category === 'Forex'
       ? 0.00025
-      : coin?.category === 'Metals & Commodities'
+      : isCommodityInstrument(coin)
         ? 0.0006
         : coin
           ? 0.0008 + (coin.sparkSeed % 7) * 0.0004
