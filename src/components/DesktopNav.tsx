@@ -45,6 +45,7 @@ interface DesktopNavProps {
   onOpenOnRamp?: (mode: OnRampMode) => void;
   onOpenFees?: () => void;
   onOpenDownload?: () => void;
+  onOpenP2pPage?: () => void;
   onAuthClick: (mode?: 'login' | 'signup') => void;
   onProfileClick: () => void;
   onEnterAdmin?: () => void;
@@ -55,6 +56,7 @@ const NAV_ITEMS: { id: Page; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'markets', label: 'Markets', icon: LayoutDashboard },
   { id: 'trade', label: 'Trade', icon: CandlestickChart },
   { id: 'futures', label: 'Futures', icon: Coins },
+  { id: 'p2p', label: 'P2P Marketplace', icon: Users },
   { id: 'assets', label: 'Assets', icon: Wallet },
 ];
 
@@ -70,6 +72,7 @@ export function DesktopNav({
   onOpenOnRamp,
   onOpenFees,
   onOpenDownload,
+  onOpenP2pPage,
   onAuthClick,
   onProfileClick,
   onEnterAdmin,
@@ -197,8 +200,28 @@ export function DesktopNav({
                       <Users className="h-4 w-4" />
                     </div>
                     <div>
-                      <div className="text-xs font-semibold text-white">P2P</div>
-                      <div className="text-[11px] text-muted">Bank transfer and more</div>
+                      <div className="text-xs font-semibold text-white">P2P Express</div>
+                      <div className="text-[11px] text-muted">Quick INR UPI &amp; bank transfer modal</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeAll();
+                      if (onOpenP2pPage) {
+                        onOpenP2pPage();
+                      } else {
+                        onNavigate('p2p');
+                      }
+                    }}
+                    className="group flex w-full items-start gap-2.5 rounded-xl p-2.5 text-left transition-all hover:bg-bg-hover/80"
+                  >
+                    <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-bull/20 bg-bull/10 text-bull transition-transform group-hover:scale-105">
+                      <Users className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-semibold text-white">Full P2P Marketplace</div>
+                      <div className="text-[11px] text-muted">0% fee escrow desks &amp; arbitration</div>
                     </div>
                   </button>
                   <button
@@ -367,6 +390,27 @@ export function DesktopNav({
               )}
             </AnimatePresence>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              closeAll();
+              if (onOpenP2pPage) {
+                onOpenP2pPage();
+              } else {
+                onNavigate('p2p');
+              }
+            }}
+            className={`relative whitespace-nowrap rounded-xl px-2.5 py-2 text-sm font-medium transition-all hover:bg-bg-hover/70 lg:px-3 ${
+              page === 'p2p' ? 'text-brand' : 'text-muted hover:text-white'
+            }`}
+          >
+            <span className="flex items-center gap-1.5">
+              <Users className="h-4 w-4" />
+              P2P
+            </span>
+            {page === 'p2p' && <NavUnderline />}
+          </button>
 
           <button
             type="button"
@@ -634,12 +678,24 @@ export function DesktopNav({
                     type="button"
                     onClick={() => {
                       setQrOpen(false);
-                      onOpenDownload?.();
+                      onNavigate('download');
                     }}
                     className="w-full rounded-xl bg-gradient-to-r from-brand to-brand-400 py-2 text-xs font-semibold text-onBrand shadow-glow transition-all hover:brightness-110"
                   >
-                    Open Download Center
+                    Download Center Page
                   </button>
+                  {onOpenDownload && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQrOpen(false);
+                        onOpenDownload();
+                      }}
+                      className="w-full rounded-xl border border-line bg-bg-elevate py-1.5 text-[11px] font-medium text-muted transition-colors hover:border-brand/40 hover:text-white"
+                    >
+                      Quick Download Modal
+                    </button>
+                  )}
                 </div>
               </motion.div>
             )}
@@ -725,6 +781,21 @@ export function DesktopNav({
                     </button>
                   );
                 })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onNavigate('download');
+                  }}
+                  className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
+                    page === 'download'
+                      ? 'bg-brand/15 text-brand'
+                      : 'text-muted hover:bg-bg-hover hover:text-white'
+                  }`}
+                >
+                  <Smartphone className="h-3.5 w-3.5" />
+                  Download Center Page
+                </button>
                 {onOpenFees && (
                   <button
                     type="button"
