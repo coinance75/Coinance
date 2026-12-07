@@ -1,15 +1,19 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useRef } from 'react';
 
-interface PriceFlashProps {
+export interface PriceFlashProps {
   value: number;
   format: (n: number) => string;
   className?: string;
   align?: 'left' | 'right';
 }
 
+const OVERLAY_BASE =
+  'pointer-events-none absolute inset-0 rounded opacity-0';
+
 /**
- * Renders a numeric value that briefly flashes green/red whenever it changes,
- * using paint-only CSS transitions for high-FPS price tapes.
+ * Renders a numeric value that flashes green/red on every tick using
+ * CSS-only GPU-composited keyframes (`opacity` + `transform`) and keyframe
+ * name alternation — zero `useState` churn and zero `setTimeout` timers.
  */
 export const PriceFlash = memo(function PriceFlash({
   value,
@@ -18,42 +22,37 @@ export const PriceFlash = memo(function PriceFlash({
   align = 'right',
 }: PriceFlashProps) {
   const prevRef = useRef(value);
-  const [flash, setFlash] = useState<'up' | 'down' | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const phaseRef = useRef(false);
+  const overlayRef = useRef<HTMLSpanElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!Number.isFinite(value)) return;
-    if (value !== prevRef.current) {
-      setFlash(value > prevRef.current ? 'up' : 'down');
-      prevRef.current = value;
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => {
-        setFlash(null);
-        timerRef.current = null;
-      }, 450);
-    }
+    const prev = prevRef.current;
+    if (value === prev) return;
+
+    const dir = value > prev ? 'up' : 'down';
+    prevRef.current = value;
+
+    const overlay = overlayRef.current;
+    if (!overlay) return;
+
+    phaseRef.current = !phaseRef.current;
+    const suffix = phaseRef.current ? 'a' : 'b';
+    overlay.className = `${OVERLAY_BASE} okx-flash-${dir}-${suffix}`;
   }, [value]);
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, []);
-
-  const flashClass =
-    flash === 'up'
-      ? 'text-bull bg-bull/12'
-      : flash === 'down'
-        ? 'text-bear bg-bear/12'
-        : 'text-white bg-transparent';
+  const hasTextTone = /\btext-(bull|bear|brand|emerald|rose|amber|cyan|muted)\b/.test(
+    className ?? '',
+  );
 
   return (
     <span
-      className={`tabular inline-block rounded px-1 transition-colors duration-300 ${flashClass} ${
-        align === 'right' ? 'text-right' : 'text-left'
-      } ${className ?? ''}`}
+      className={`tabular tabular-nums relative inline-block overflow-hidden rounded px-1 ${
+        hasTextTone ? '' : 'text-white'
+      } ${align === 'right' ? 'text-right' : 'text-left'} ${className ?? ''}`}
     >
-      {format(value)}
+      <span ref={overlayRef} aria-hidden="true" className={OVERLAY_BASE} />
+      <span className="relative z-10">{format(value)}</span>
     </span>
   );
 });

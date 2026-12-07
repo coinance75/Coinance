@@ -1,9 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, RefreshCw } from 'lucide-react';
 import type { MarketTrade, OrderBook as OrderBookType } from '@/types';
+import type { BookSyncState } from '@/realtime/types';
 import { formatPrice, quotePrefix } from '@/utils/format';
+import { PriceFlash } from '@/components/PriceFlash';
+import { VirtualList } from '@/components/VirtualList';
 
-interface OrderBookProps {
+export interface OrderBookProps {
   book: OrderBookType;
   spread: number;
   spreadPct: number;
@@ -13,6 +16,11 @@ interface OrderBookProps {
   symbol?: string;
   trades?: MarketTrade[];
   onPriceClick?: (price: number) => void;
+  seqId?: number;
+  syncState?: BookSyncState;
+  gapsDetected?: number;
+  resyncCount?: number;
+  onForceResync?: () => void;
 }
 
 type BookViewMode = 'book' | 'trades' | 'split';
@@ -69,6 +77,46 @@ function formatTradeTime(ts: number): string {
   return `${hh}:${mm}:${ss}`;
 }
 
+function syncBadgeMeta(syncState?: BookSyncState): {
+  label: string;
+  dot: string;
+  cls: string;
+} {
+  switch (syncState) {
+    case 'synced':
+      return {
+        label: 'Synced',
+        dot: 'bg-bull',
+        cls: 'border-bull/30 bg-bull/10 text-bull',
+      };
+    case 'syncing':
+    case 'resyncing':
+      return {
+        label: syncState === 'resyncing' ? 'Resync' : 'Syncing',
+        dot: 'bg-amber-400 animate-pulse',
+        cls: 'border-amber-400/35 bg-amber-400/10 text-amber-400',
+      };
+    case 'simulated':
+      return {
+        label: 'Sim',
+        dot: 'bg-cyan-400',
+        cls: 'border-cyan/30 bg-cyan/10 text-cyan-500 dark:text-cyan-300',
+      };
+    case 'idle':
+      return {
+        label: 'Idle',
+        dot: 'bg-muted',
+        cls: 'border-line bg-bg-elevate text-muted',
+      };
+    default:
+      return {
+        label: 'BBO',
+        dot: 'bg-bull',
+        cls: 'border-bull/30 bg-bull/10 text-bull',
+      };
+  }
+}
+
 interface BookRowProps {
   price: number;
   amount: number;
@@ -93,22 +141,30 @@ const BookRow = memo(function BookRow({
     ? 'bg-bear/15 border-r-2 border-bear/60'
     : 'bg-bull/15 border-r-2 border-bull/60';
   const textColor = isAsk ? 'text-bear' : 'text-bull';
+  const clampedRatio = Math.min(Math.max(depthRatio, 0), 1);
 
   return (
     <button
       type="button"
       onClick={() => onSelectPrice?.(price)}
+      style={{ contain: 'layout paint' }}
       className="relative grid w-full grid-cols-3 items-center px-3 py-[3px] text-[11px] transition-colors hover:bg-bg-hover"
     >
       <div
         className={`pointer-events-none absolute inset-y-0 right-0 w-full origin-right transition-transform duration-150 will-change-transform ${barStyle}`}
-        style={{ transform: `scaleX(${Math.min(Math.max(depthRatio, 0), 1)})` }}
+        style={{
+          transform: `translate3d(0, 0, 0) scaleX(${clampedRatio})`,
+        }}
       />
-      <span className={`relative tabular text-left font-medium ${textColor}`}>
+      <span className={`relative tabular tabular-nums text-left font-medium ${textColor}`}>
         {price.toFixed(decimals)}
       </span>
-      <span className="relative tabular text-right text-white">{formatAmt(amount)}</span>
-      <span className="relative tabular text-right text-muted">{formatAmt(total)}</span>
+      <span className="relative tabular tabular-nums text-right text-white">
+        {formatAmt(amount)}
+      </span>
+      <span className="relative tabular tabular-nums text-right text-muted">
+        {formatAmt(total)}
+      </span>
     </button>
   );
 });
@@ -129,13 +185,21 @@ const TradeTapeRow = memo(function TradeTapeRow({
     <button
       type="button"
       onClick={() => onSelectPrice?.(trade.price)}
-      className="grid w-full grid-cols-3 items-center px-3 py-[3px] text-[11px] transition-colors hover:bg-bg-hover"
+      className="grid h-6 w-full grid-cols-3 items-center px-3 text-[11px] transition-colors hover:bg-bg-hover"
     >
-      <span className={`tabular text-left font-medium ${isBuy ? 'text-bull' : 'text-bear'}`}>
+      <span
+        className={`tabular tabular-nums text-left font-medium ${
+          isBuy ? 'text-bull' : 'text-bear'
+        }`}
+      >
         {trade.price.toFixed(decimals)}
       </span>
-      <span className="tabular text-right text-white">{formatAmt(trade.amount)}</span>
-      <span className="tabular text-right text-muted">{formatTradeTime(trade.time)}</span>
+      <span className="tabular tabular-nums text-right text-white">
+        {formatAmt(trade.amount)}
+      </span>
+      <span className="tabular tabular-nums text-right text-muted">
+        {formatTradeTime(trade.time)}
+      </span>
     </button>
   );
 });
@@ -150,6 +214,11 @@ export const OrderBook = memo(function OrderBook({
   symbol,
   trades,
   onPriceClick,
+  seqId,
+  syncState,
+  gapsDetected = 0,
+  resyncCount = 0,
+  onForceResync,
 }: OrderBookProps) {
   const baseDecimals = useMemo(
     () => defaultDecimalsFor(midPrice, symbol),
@@ -186,6 +255,13 @@ export const OrderBook = memo(function OrderBook({
     [onPriceClick],
   );
 
+  const prefix = quotePrefix(quote);
+
+  const formatMidPrice = useCallback(
+    (n: number) => `${prefix}${formatPrice(n, symbol ?? quote)}`,
+    [prefix, symbol, quote],
+  );
+
   const rowLimit = viewMode === 'split' ? 7 : 12;
   const asks = useMemo(
     () => [...book.asks].slice(0, rowLimit).reverse(),
@@ -202,24 +278,42 @@ export const OrderBook = memo(function OrderBook({
     [asks, bids],
   );
 
-  const visibleTrades = useMemo(
-    () => (trades ?? []).slice(0, viewMode === 'split' ? 9 : 24),
-    [trades, viewMode],
-  );
-
-  const prefix = quotePrefix(quote);
+  const tapeTrades = useMemo(() => trades ?? [], [trades]);
   const hasTradesProp = trades !== undefined;
+  const syncMeta = syncBadgeMeta(syncState);
+  const isResyncing = syncState === 'syncing' || syncState === 'resyncing';
+
+  const seqTooltip = [
+    seqId ? `Seq #${seqId.toLocaleString('en-US')}` : 'Order book stream',
+    `Gaps: ${gapsDetected}`,
+    `Resyncs: ${resyncCount}`,
+  ].join(' · ');
+
+  const renderTradeRow = useCallback(
+    (t: MarketTrade) => (
+      <TradeTapeRow
+        trade={t}
+        decimals={precision}
+        onSelectPrice={handleSelectPrice}
+      />
+    ),
+    [precision, handleSelectPrice],
+  );
 
   return (
     <div className="relative flex flex-col overflow-hidden rounded-xl border border-line bg-bg-card shadow-card">
       {/* Header bar */}
-      <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
-        <div className="flex items-center gap-1">
+      <div className="flex items-center justify-between gap-1.5 border-b border-line px-3 py-2">
+        <div className="flex min-w-0 items-center gap-1">
           {hasTradesProp ? (
             (['book', 'trades', 'split'] as const).map((m) => {
               const active = viewMode === m;
               const label =
-                m === 'book' ? 'Order Book' : m === 'trades' ? 'Market Trades' : 'Split';
+                m === 'book'
+                  ? 'Order Book'
+                  : m === 'trades'
+                    ? 'Market Trades'
+                    : 'Split';
               return (
                 <button
                   key={m}
@@ -236,48 +330,86 @@ export const OrderBook = memo(function OrderBook({
               );
             })
           ) : (
-            <div className="flex items-center gap-2">
-              <span className="font-display text-xs font-bold tracking-tight text-white">
-                Order Book
-              </span>
-              <span className="inline-flex items-center gap-1 rounded border border-bull/30 bg-bull/10 px-1.5 py-0.5 text-[10px] font-semibold text-bull">
-                <span className="h-1.5 w-1.5 rounded-full bg-bull" />
-                BBO
-              </span>
-            </div>
+            <span className="font-display text-xs font-bold tracking-tight text-white">
+              Order Book
+            </span>
           )}
         </div>
 
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setShowDropdown((v) => !v)}
-            className="tabular flex items-center gap-1 rounded border border-line bg-bg-elevate px-2 py-0.5 text-[11px] font-medium text-muted transition-colors hover:border-brand/45 hover:text-white"
-          >
-            {stepLabel(precision)} <ChevronDown className="h-3 w-3" />
-          </button>
-          {showDropdown && (
-            <>
-              <div className="fixed inset-0 z-40" onClick={() => setShowDropdown(false)} />
-              <div className="absolute right-0 z-50 mt-1 w-24 overflow-hidden rounded-lg border border-line bg-bg-card py-1 shadow-xl">
-                {precisionOptions.map((p) => (
-                  <button
-                    type="button"
-                    key={p}
-                    onClick={() => {
-                      setPrecision(p);
-                      setShowDropdown(false);
-                    }}
-                    className={`tabular block w-full px-2.5 py-1 text-left text-[11px] font-medium transition-colors hover:bg-bg-hover ${
-                      p === precision ? 'bg-brand/10 text-brand' : 'text-muted'
-                    }`}
-                  >
-                    {stepLabel(p)}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {/* Sequence sync badge + gap indicator + resync button */}
+          <div className="flex items-center gap-1" title={seqTooltip}>
+            <span
+              className={`tabular tabular-nums inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${syncMeta.cls}`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${syncMeta.dot}`} />
+              <span className="hidden sm:inline">{syncMeta.label}</span>
+              {seqId !== undefined && seqId > 0 && (
+                <span className="hidden opacity-80 xl:inline">
+                  #{seqId % 100000}
+                </span>
+              )}
+            </span>
+
+            {gapsDetected > 0 && (
+              <span
+                className="tabular tabular-nums rounded border border-amber-400/35 bg-amber-400/10 px-1 py-0.5 text-[10px] font-semibold text-amber-400"
+                title={`${gapsDetected} sequence gaps detected (${resyncCount} resyncs)`}
+              >
+                {gapsDetected}g
+              </span>
+            )}
+
+            {onForceResync && (
+              <button
+                type="button"
+                onClick={onForceResync}
+                title={`Force order book resync (${seqTooltip})`}
+                aria-label="Force order book resync"
+                className="rounded border border-line bg-bg-elevate p-1 text-muted transition-colors hover:border-brand/45 hover:text-white"
+              >
+                <RefreshCw
+                  className={`h-3 w-3 ${isResyncing ? 'animate-spin text-amber-400' : ''}`}
+                />
+              </button>
+            )}
+          </div>
+
+          {/* Tick precision selector */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowDropdown((v) => !v)}
+              className="tabular tabular-nums flex items-center gap-1 rounded border border-line bg-bg-elevate px-2 py-0.5 text-[11px] font-medium text-muted transition-colors hover:border-brand/45 hover:text-white"
+            >
+              {stepLabel(precision)} <ChevronDown className="h-3 w-3" />
+            </button>
+            {showDropdown && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setShowDropdown(false)}
+                />
+                <div className="absolute right-0 z-50 mt-1 w-24 overflow-hidden rounded-lg border border-line bg-bg-card py-1 shadow-xl">
+                  {precisionOptions.map((p) => (
+                    <button
+                      type="button"
+                      key={p}
+                      onClick={() => {
+                        setPrecision(p);
+                        setShowDropdown(false);
+                      }}
+                      className={`tabular tabular-nums block w-full px-2.5 py-1 text-left text-[11px] font-medium transition-colors hover:bg-bg-hover ${
+                        p === precision ? 'bg-brand/10 text-brand' : 'text-muted'
+                      }`}
+                    >
+                      {stepLabel(p)}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -305,30 +437,32 @@ export const OrderBook = memo(function OrderBook({
             ))}
           </div>
 
-          {/* BBO / Spread mid-price row */}
+          {/* BBO / Spread mid-price row with CSS-only PriceFlash */}
           <div className="flex items-center justify-between border-y border-line bg-bg-elevate/75 px-3 py-1.5">
-            <div className="flex items-center gap-1">
-              <span
-                className={`tabular inline-flex items-center gap-1 text-sm font-bold tracking-tight ${
+            <div className="flex items-center gap-0.5">
+              <PriceFlash
+                value={midPrice}
+                format={formatMidPrice}
+                align="left"
+                className={`text-sm font-bold tracking-tight ${
                   midDir === 'up' ? 'text-bull' : 'text-bear'
                 }`}
-              >
-                {prefix}
-                {formatPrice(midPrice, symbol ?? quote)}
-                {midDir === 'up' ? (
-                  <ArrowUp className="h-3.5 w-3.5" />
-                ) : (
-                  <ArrowDown className="h-3.5 w-3.5" />
-                )}
-              </span>
+              />
+              {midDir === 'up' ? (
+                <ArrowUp className="h-3.5 w-3.5 text-bull" />
+              ) : (
+                <ArrowDown className="h-3.5 w-3.5 text-bear" />
+              )}
             </div>
             <div className="flex items-center gap-1.5 rounded border border-line bg-bg-card px-1.5 py-0.5 text-[10px]">
               <span className="font-semibold text-muted">BBO Spread</span>
-              <span className="tabular font-semibold text-white">
+              <span className="tabular tabular-nums font-semibold text-white">
                 {prefix}
                 {spread.toFixed(precision)}
               </span>
-              <span className="tabular text-muted">({spreadPct.toFixed(2)}%)</span>
+              <span className="tabular tabular-nums text-muted">
+                ({spreadPct.toFixed(2)}%)
+              </span>
             </div>
           </div>
 
@@ -349,7 +483,7 @@ export const OrderBook = memo(function OrderBook({
         </>
       )}
 
-      {/* Market Trades tape (full or split bottom half) */}
+      {/* Virtualized Market Trades tape (full or split bottom half) */}
       {(viewMode === 'trades' || viewMode === 'split') && (
         <div className={viewMode === 'split' ? 'border-t border-line' : ''}>
           {viewMode === 'split' && (
@@ -365,22 +499,19 @@ export const OrderBook = memo(function OrderBook({
               <span className="text-right">Time</span>
             </div>
           )}
-          <div className="thin-scroll max-h-[340px] overflow-y-auto py-0.5">
-            {visibleTrades.length === 0 ? (
-              <div className="py-8 text-center text-xs text-muted">
+          <VirtualList<MarketTrade>
+            items={tapeTrades}
+            itemHeight={24}
+            height={viewMode === 'split' ? 192 : 340}
+            overscan={6}
+            getKey={(t) => t.id}
+            renderItem={renderTradeRow}
+            emptyState={
+              <div className="flex h-full items-center justify-center text-xs text-muted">
                 Waiting for market trades...
               </div>
-            ) : (
-              visibleTrades.map((t) => (
-                <TradeTapeRow
-                  key={t.id}
-                  trade={t}
-                  decimals={precision}
-                  onSelectPrice={handleSelectPrice}
-                />
-              ))
-            )}
-          </div>
+            }
+          />
         </div>
       )}
     </div>
