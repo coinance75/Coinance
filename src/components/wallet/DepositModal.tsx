@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Copy, Check, Download, AlertCircle, Loader2 } from 'lucide-react';
+import { Copy, Check, Download, AlertCircle, Loader2 } from 'lucide-react';
 import { useWallet, type Network } from '@/context/WalletContext';
+import { BottomSheet } from '@/motion/MotionPrimitives';
 
 interface DepositModalProps {
   open: boolean;
@@ -77,180 +77,141 @@ export function DepositModal({ open, onClose, defaultAsset = 'USDT' }: DepositMo
   };
 
   return (
-    <AnimatePresence>
-      {open && (
-        <div
-          className="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4 safe-top"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Deposit crypto"
-        >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/80"
-            onClick={onClose}
-          />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 20 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className="relative flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-line bg-bg-card shadow-2xl dark:border-[#22252C] dark:bg-[#121316] sm:max-h-[90vh] sm:rounded-2xl"
-          >
-            {/* Mobile sheet handle */}
-            <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
-              <div className="h-1 w-10 rounded-full bg-line" />
-            </div>
-
-            {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4 dark:border-[#22252C]">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-bull/30 bg-bull/10 text-bull">
-                  <Download className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="font-display text-base font-bold tracking-tight text-white sm:text-lg">
-                    Deposit Crypto
-                  </h3>
-                  <p className="text-[11px] text-muted">Instant credit to Funding Wallet</p>
-                </div>
-              </div>
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      maxWidthClass="max-w-md"
+      title={
+        <span className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-bull/30 bg-bull/10 text-bull">
+            <Download className="h-4 w-4" />
+          </span>
+          <span className="font-display font-bold tracking-tight">Deposit Crypto</span>
+        </span>
+      }
+      subtitle="Instant credit to Funding Wallet"
+    >
+      <div className="flex flex-col gap-4">
+        {/* Coin selector */}
+        <div>
+          <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+            Select Coin
+          </label>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {SUPPORTED.map((s) => (
               <button
+                key={s.base}
                 type="button"
-                onClick={onClose}
-                aria-label="Close deposit modal"
-                className="rounded-lg p-1.5 text-muted transition-colors hover:bg-bg-hover hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="thin-scroll ios-scroll flex flex-1 flex-col gap-4 overflow-y-auto p-5 safe-bottom">
-              {/* Coin selector */}
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  Select Coin
-                </label>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {SUPPORTED.map((s) => (
-                    <button
-                      key={s.base}
-                      type="button"
-                      onClick={() => {
-                        setSelectedBase(s.base);
-                        setNetwork(s.networks[0]);
-                      }}
-                      className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                        selectedBase === s.base
-                          ? 'bg-brand text-onBrand'
-                          : 'border border-line bg-bg-input text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
-                      }`}
-                    >
-                      {s.base}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Network selector */}
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  Network
-                </label>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {networks.map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => setNetwork(n)}
-                      className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                        network === n
-                          ? 'border-brand/50 bg-brand/15 text-brand'
-                          : 'border-line/80 bg-bg-input text-muted hover:border-brand/40 hover:text-white'
-                      }`}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Warning */}
-              <div className="flex items-start gap-2 rounded-xl border border-bear/25 bg-bear/10 px-3.5 py-2.5 text-[11px] leading-relaxed text-bear">
-                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>
-                  Only send {selectedBase} via the {network} network. Sending other assets or using a
-                  different network may result in permanent loss.
-                </span>
-              </div>
-
-              {/* Deposit address + QR */}
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  Deposit Address
-                </label>
-                <div className="mt-1.5 flex flex-col items-center gap-3 rounded-2xl border border-line bg-bg-input p-4 dark:border-[#22252C] dark:bg-[#1E2026]">
-                  <DepositQR address={address} network={network} />
-                  <div className="flex w-full items-center gap-2">
-                    <div className="tabular flex-1 truncate rounded-xl border border-line bg-bg-card px-3 py-2 text-xs font-medium text-white dark:border-[#22252C] dark:bg-[#121316]">
-                      {address}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleCopy}
-                      aria-label="Copy deposit address"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line/80 bg-bg-card text-muted transition-colors hover:border-brand/50 hover:bg-bg-hover hover:text-white"
-                    >
-                      {copied ? <Check className="h-4 w-4 text-bull" /> : <Copy className="h-4 w-4" />}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Amount to confirm (simulated) */}
-              <div className="rounded-xl border border-line bg-bg-input px-3.5 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 dark:border-[#22252C] dark:bg-[#1E2026]">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-muted">Amount ({selectedBase})</span>
-                  <span className="tabular text-[11px] font-semibold text-bull">0.00 Fee</span>
-                </div>
-                <input
-                  type="number"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="0.00"
-                  className="tabular mt-1 w-full bg-transparent text-base font-semibold text-white placeholder:text-muted focus:outline-none"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={handleConfirm}
-                disabled={loading}
-                className="flex items-center justify-center gap-2 rounded-xl bg-bull py-3 text-sm font-semibold text-onBrand transition-all hover:bg-bullDim active:scale-[0.98] disabled:opacity-60"
-              >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                Confirm Deposit
-              </button>
-            </div>
-
-            {toast && (
-              <div
-                className={`absolute inset-x-5 bottom-5 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg ${
-                  toast.kind === 'ok'
-                    ? 'border-bull/30 bg-bg-card text-bull dark:bg-[#17191E]'
-                    : 'border-bear/30 bg-bg-card text-bear dark:bg-[#17191E]'
+                onClick={() => {
+                  setSelectedBase(s.base);
+                  setNetwork(s.networks[0]);
+                }}
+                className={`min-h-[44px] md:min-h-0 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                  selectedBase === s.base
+                    ? 'bg-brand text-onBrand'
+                    : 'border border-line bg-bg-input text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
                 }`}
               >
-                {toast.kind === 'ok' ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
-                {toast.msg}
+                {s.base}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Network selector */}
+        <div>
+          <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+            Network
+          </label>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {networks.map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setNetwork(n)}
+                className={`min-h-[44px] md:min-h-0 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                  network === n
+                    ? 'border-brand/50 bg-brand/15 text-brand'
+                    : 'border-line/80 bg-bg-input text-muted hover:border-brand/40 hover:text-white'
+                }`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Warning */}
+        <div className="flex items-start gap-2 rounded-xl border border-bear/25 bg-bear/10 px-3.5 py-2.5 text-[11px] leading-relaxed text-bear">
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            Only send {selectedBase} via the {network} network. Sending other assets or using a
+            different network may result in permanent loss.
+          </span>
+        </div>
+
+        {/* Deposit address + QR */}
+        <div>
+          <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+            Deposit Address
+          </label>
+          <div className="mt-1.5 flex flex-col items-center gap-3 rounded-2xl border border-line bg-bg-input p-4 dark:border-[#22252C] dark:bg-[#1E2026]">
+            <DepositQR address={address} network={network} />
+            <div className="flex w-full items-center gap-2">
+              <div className="tabular flex-1 truncate rounded-xl border border-line bg-bg-card px-3 py-2 text-xs font-medium text-white dark:border-[#22252C] dark:bg-[#121316]">
+                {address}
               </div>
-            )}
-          </motion.div>
+              <button
+                type="button"
+                onClick={handleCopy}
+                aria-label="Copy deposit address"
+                className="flex h-11 w-11 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-xl border border-line/80 bg-bg-card text-muted transition-colors hover:border-brand/50 hover:bg-bg-hover hover:text-white"
+              >
+                {copied ? <Check className="h-4 w-4 text-bull" /> : <Copy className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Amount to confirm (simulated) */}
+        <div className="rounded-xl border border-line bg-bg-input px-3.5 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 dark:border-[#22252C] dark:bg-[#1E2026]">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-medium text-muted">Amount ({selectedBase})</span>
+            <span className="tabular text-[11px] font-semibold text-bull">0.00 Fee</span>
+          </div>
+          <input
+            type="number"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+            className="tabular mt-1 w-full bg-transparent text-base font-semibold text-white placeholder:text-muted focus:outline-none"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleConfirm}
+          disabled={loading}
+          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-bull py-3 text-sm font-semibold text-onBrand transition-all hover:bg-bullDim active:scale-[0.98] disabled:opacity-60"
+        >
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+          Confirm Deposit
+        </button>
+      </div>
+
+      {toast && (
+        <div
+          className={`absolute inset-x-5 bottom-5 z-20 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg ${
+            toast.kind === 'ok'
+              ? 'border-bull/30 bg-bg-card text-bull dark:bg-[#17191E]'
+              : 'border-bear/30 bg-bg-card text-bear dark:bg-[#17191E]'
+          }`}
+        >
+          {toast.kind === 'ok' ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+          {toast.msg}
         </div>
       )}
-    </AnimatePresence>
+    </BottomSheet>
   );
 }
 

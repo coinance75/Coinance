@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, ArrowLeftRight, Loader2, Check, AlertCircle } from 'lucide-react';
+import { ArrowLeftRight, Loader2, Check, AlertCircle } from 'lucide-react';
 import type { WalletType } from '@/types';
 import { useWallet } from '@/context/WalletContext';
+import { BottomSheet } from '@/motion/MotionPrimitives';
 
 interface TransferModalProps {
   open: boolean;
@@ -79,149 +79,110 @@ export function TransferModal({
   };
 
   return (
-    <AnimatePresence>
-      {open && (
-        <div
-          className="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4 safe-top"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Internal wallet transfer"
-        >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/80"
-            onClick={onClose}
-          />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 20 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className="relative flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-line bg-bg-card shadow-2xl dark:border-[#22252C] dark:bg-[#121316] sm:max-h-[90vh] sm:rounded-2xl"
-          >
-            {/* Mobile sheet handle */}
-            <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
-              <div className="h-1 w-10 rounded-full bg-line" />
-            </div>
-
-            {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4 dark:border-[#22252C]">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-brand/30 bg-brand/10 text-brand">
-                  <ArrowLeftRight className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="font-display text-base font-bold tracking-tight text-white sm:text-lg">
-                    Internal Transfer
-                  </h3>
-                  <p className="text-[11px] text-muted">Instant zero-fee move between wallets</p>
-                </div>
-              </div>
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      maxWidthClass="max-w-md"
+      title={
+        <span className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-brand/30 bg-brand/10 text-brand">
+            <ArrowLeftRight className="h-4 w-4" />
+          </span>
+          <span className="font-display font-bold tracking-tight">Internal Transfer</span>
+        </span>
+      }
+      subtitle="Instant zero-fee move between wallets"
+    >
+      <div className="flex flex-col gap-4">
+        {/* Asset */}
+        <div>
+          <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+            Asset
+          </label>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {ASSETS.map((a) => (
               <button
+                key={a}
                 type="button"
-                onClick={onClose}
-                aria-label="Close transfer modal"
-                className="rounded-lg p-1.5 text-muted transition-colors hover:bg-bg-hover hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="thin-scroll ios-scroll flex flex-1 flex-col gap-4 overflow-y-auto p-5 safe-bottom">
-              {/* Asset */}
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  Asset
-                </label>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {ASSETS.map((a) => (
-                    <button
-                      key={a}
-                      type="button"
-                      onClick={() => setAsset(a)}
-                      className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                        asset === a
-                          ? 'bg-brand text-onBrand'
-                          : 'border border-line bg-bg-input text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
-                      }`}
-                    >
-                      {a}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* From → To */}
-              <div className="relative flex flex-col gap-2">
-                <WalletSelectRow label="From" value={from} onChange={setFrom} balance={availBalance} />
-                <div className="flex justify-center">
-                  <button
-                    type="button"
-                    onClick={handleSwap}
-                    aria-label="Swap source and destination wallets"
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-line/80 bg-bg-elevate text-brand shadow-sm transition-transform hover:rotate-180 hover:border-brand/50"
-                  >
-                    <ArrowLeftRight className="h-4 w-4" />
-                  </button>
-                </div>
-                <WalletSelectRow
-                  label="To"
-                  value={to}
-                  onChange={setTo}
-                  balance={getBalance(asset, to)}
-                />
-              </div>
-
-              {/* Amount */}
-              <div className="rounded-xl border border-line bg-bg-input px-3.5 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 dark:border-[#22252C] dark:bg-[#1E2026]">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-muted">Amount ({asset})</span>
-                  <button
-                    type="button"
-                    onClick={() => setAmount(String(availBalance))}
-                    className="tabular text-[11px] font-semibold text-brand hover:underline"
-                  >
-                    Max {availBalance.toFixed(4)}
-                  </button>
-                </div>
-                <input
-                  type="number"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="0.00"
-                  className="tabular mt-1 w-full bg-transparent text-base font-semibold text-white placeholder:text-muted focus:outline-none"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={handleConfirm}
-                disabled={loading}
-                className="flex items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-onBrand transition-colors hover:bg-brand-400 active:scale-[0.98] disabled:opacity-60"
-              >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowLeftRight className="h-4 w-4" />}
-                Transfer
-              </button>
-            </div>
-
-            {toast && (
-              <div
-                className={`absolute inset-x-5 bottom-5 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg ${
-                  toast.kind === 'ok'
-                    ? 'border-bull/30 bg-bg-card text-bull dark:bg-[#17191E]'
-                    : 'border-bear/30 bg-bg-card text-bear dark:bg-[#17191E]'
+                onClick={() => setAsset(a)}
+                className={`min-h-[44px] md:min-h-0 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                  asset === a
+                    ? 'bg-brand text-onBrand'
+                    : 'border border-line bg-bg-input text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
                 }`}
               >
-                {toast.kind === 'ok' ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
-                {toast.msg}
-              </div>
-            )}
-          </motion.div>
+                {a}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* From → To */}
+        <div className="relative flex flex-col gap-2">
+          <WalletSelectRow label="From" value={from} onChange={setFrom} balance={availBalance} />
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={handleSwap}
+              aria-label="Swap source and destination wallets"
+              className="flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full border border-line/80 bg-bg-elevate text-brand shadow-sm transition-transform hover:rotate-180 hover:border-brand/50"
+            >
+              <ArrowLeftRight className="h-4 w-4" />
+            </button>
+          </div>
+          <WalletSelectRow
+            label="To"
+            value={to}
+            onChange={setTo}
+            balance={getBalance(asset, to)}
+          />
+        </div>
+
+        {/* Amount */}
+        <div className="rounded-xl border border-line bg-bg-input px-3.5 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 dark:border-[#22252C] dark:bg-[#1E2026]">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-medium text-muted">Amount ({asset})</span>
+            <button
+              type="button"
+              onClick={() => setAmount(String(availBalance))}
+              className="tabular min-h-[44px] md:min-h-0 px-1 text-[11px] font-semibold text-brand hover:underline"
+            >
+              Max {availBalance.toFixed(4)}
+            </button>
+          </div>
+          <input
+            type="number"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+            className="tabular mt-1 w-full bg-transparent text-base font-semibold text-white placeholder:text-muted focus:outline-none"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleConfirm}
+          disabled={loading}
+          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-onBrand transition-colors hover:bg-brand-400 active:scale-[0.98] disabled:opacity-60"
+        >
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowLeftRight className="h-4 w-4" />}
+          Transfer
+        </button>
+      </div>
+
+      {toast && (
+        <div
+          className={`absolute inset-x-5 bottom-5 z-20 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg ${
+            toast.kind === 'ok'
+              ? 'border-bull/30 bg-bg-card text-bull dark:bg-[#17191E]'
+              : 'border-bear/30 bg-bg-card text-bear dark:bg-[#17191E]'
+          }`}
+        >
+          {toast.kind === 'ok' ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+          {toast.msg}
         </div>
       )}
-    </AnimatePresence>
+    </BottomSheet>
   );
 }
 
@@ -248,7 +209,7 @@ function WalletSelectRow({
             key={w}
             type="button"
             onClick={() => onChange(w)}
-            className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all ${
+            className={`min-h-[44px] md:min-h-0 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all ${
               value === w
                 ? 'border-brand/50 bg-brand/15 text-brand'
                 : 'border-transparent text-muted hover:bg-bg-hover hover:text-white'
