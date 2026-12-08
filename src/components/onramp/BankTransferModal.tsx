@@ -121,7 +121,7 @@ export function BankTransferModal({ open, onClose }: BankTransferModalProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/75 backdrop-blur-md"
+            className="absolute inset-0 bg-black/80"
             onClick={onClose}
           />
           <motion.div
@@ -129,20 +129,15 @@ export function BankTransferModal({ open, onClose }: BankTransferModalProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 20 }}
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className="relative flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-line/80 bg-bg-card/95 shadow-2xl backdrop-blur-xl sm:max-h-[90vh] sm:rounded-2xl"
+            className="relative flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-line bg-bg-card shadow-2xl dark:border-[#22252C] dark:bg-[#121316] sm:max-h-[90vh] sm:rounded-2xl"
           >
-            {/* Subtle top coral hairline glow */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/55 to-transparent"
-            />
             {/* Mobile sheet handle */}
             <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
               <div className="h-1 w-10 rounded-full bg-line" />
             </div>
 
             {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-line/80 px-5 py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4 dark:border-[#22252C]">
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-brand/30 bg-brand/10 text-brand">
                   <Landmark className="h-4 w-4" />
@@ -206,7 +201,7 @@ export function BankTransferModal({ open, onClose }: BankTransferModalProps) {
                   <button
                     type="button"
                     onClick={onClose}
-                    className="w-full rounded-xl bg-gradient-to-r from-brand to-brand-400 py-2.5 text-sm font-semibold text-onBrand shadow-glow transition-all hover:brightness-110"
+                    className="w-full rounded-xl bg-brand py-2.5 text-sm font-semibold text-onBrand transition-colors hover:bg-brand-400"
                   >
                     Done
                   </button>
@@ -227,8 +222,8 @@ export function BankTransferModal({ open, onClose }: BankTransferModalProps) {
                           }}
                           className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
                             fiat === f
-                              ? 'bg-brand text-onBrand shadow-glow'
-                              : 'border border-line/80 bg-bg-input text-muted hover:border-brand/40 hover:text-white'
+                              ? 'bg-brand text-onBrand'
+                              : 'border border-line bg-bg-input text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
                           }`}
                         >
                           {f}
@@ -255,7 +250,7 @@ export function BankTransferModal({ open, onClose }: BankTransferModalProps) {
                   </div>
 
                   {/* Deposit Amount */}
-                  <div className="rounded-xl border border-line bg-bg-input p-3.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+                  <div className="rounded-xl border border-line bg-bg-input p-3.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 dark:border-[#22252C] dark:bg-[#1E2026]">
                     <div className="flex justify-between gap-2 text-[11px] text-muted">
                       <span className="font-medium">Transfer Amount ({fiat})</span>
                       <span className="tabular">
@@ -274,7 +269,7 @@ export function BankTransferModal({ open, onClose }: BankTransferModalProps) {
                   </div>
 
                   {/* Beneficiary Details */}
-                  <div className="space-y-2 rounded-2xl border border-line/80 bg-bg-input/60 p-3.5 text-xs">
+                  <div className="space-y-2 rounded-2xl border border-line bg-bg-input p-3.5 text-xs dark:border-[#22252C] dark:bg-[#1E2026]">
                     <div className="font-display text-xs font-bold uppercase tracking-wider text-white">
                       Coinance Official Beneficiary Details
                     </div>
@@ -328,7 +323,7 @@ export function BankTransferModal({ open, onClose }: BankTransferModalProps) {
                       value={utrRef}
                       onChange={(e) => setUtrRef(e.target.value)}
                       placeholder="Enter UTR / wire confirmation number"
-                      className="mt-1.5 h-10 w-full rounded-xl border border-line bg-bg-input px-3.5 text-xs text-white placeholder:text-muted transition-all focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                      className="mt-1.5 h-10 w-full rounded-xl border border-line bg-bg-input px-3.5 text-xs text-white placeholder:text-muted transition-all focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-[#22252C] dark:bg-[#1E2026]"
                     />
                   </div>
 
@@ -343,7 +338,7 @@ export function BankTransferModal({ open, onClose }: BankTransferModalProps) {
                     type="button"
                     onClick={handleConfirm}
                     disabled={loading}
-                    className="tabular flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-brand-400 py-3 text-sm font-semibold text-onBrand shadow-glow transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
+                    className="tabular flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-onBrand transition-colors hover:bg-brand-400 active:scale-[0.98] disabled:opacity-50"
                   >
                     {loading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />

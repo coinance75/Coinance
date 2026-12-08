@@ -27,6 +27,7 @@ import {
   COUNTRY_CODES,
   DEFAULT_PHONE_COUNTRY,
   sanitizePhoneDigits,
+  splitE164Phone,
   useAuth,
   validatePhoneDigits,
   type PhoneCountry,
@@ -44,10 +45,18 @@ import { CoinanceLogo } from '@/components/CoinanceLogo';
 
 export { ProfileDrawer } from '@/components/auth/ProfileDrawer';
 
+export interface AuthModalPrefill {
+  email?: string;
+  phone?: string;
+  channel?: 'email' | 'phone';
+  nonce?: number;
+}
+
 interface AuthModalProps {
   open: boolean;
   onClose: () => void;
   initialMode?: 'login' | 'signup';
+  prefill?: AuthModalPrefill | null;
 }
 
 type AuthChannel = 'email' | 'phone';
@@ -91,7 +100,7 @@ function resolveCountryByDialCode(dialCode?: string): PhoneCountry {
   return COUNTRY_CODES.find((c) => c.dialCode === dialCode) ?? DEFAULT_PHONE_COUNTRY;
 }
 
-export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalProps) {
+export function AuthModal({ open, onClose, initialMode = 'login', prefill = null }: AuthModalProps) {
   const initialRememberedEmail = readRememberedEmail();
   const initialRememberedPhone = readRememberedPhone();
 
@@ -160,6 +169,69 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
     setResetSentTo(null);
     setResetFallbackNote(null);
   }, [open, initialMode]);
+
+  useEffect(() => {
+    if (!open || !prefill) return;
+    if (prefill.channel === 'phone' || (prefill.phone && !prefill.email)) {
+      const rawPhone = (prefill.phone ?? '').trim();
+      setAuthChannel('phone');
+      if (rawPhone.startsWith('+')) {
+        const parsed = splitE164Phone(rawPhone);
+        setPhoneCountry(parsed.country);
+        setPhoneDigits(parsed.digits);
+      } else {
+        setPhoneDigits(sanitizePhoneDigits(rawPhone));
+      }
+    } else if (prefill.email) {
+      setAuthChannel('email');
+      setEmail(prefill.email.trim());
+    }
+    setOtpSentTo(null);
+    setOtpCode('');
+  }, [open, prefill]);
+
+  useEffect(() => {
+    const handleOpenAuthDetail = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          mode?: 'login' | 'signup';
+          channel?: 'email' | 'phone';
+          email?: string;
+          phone?: string;
+          prefill?: string;
+          identifier?: string;
+          value?: string;
+        } | undefined>
+      ).detail;
+      if (!detail) return;
+      if (detail.mode === 'login' || detail.mode === 'signup') {
+        setMode(detail.mode);
+      }
+      const raw = (detail.email ?? detail.phone ?? detail.prefill ?? detail.identifier ?? detail.value ?? '').trim();
+      if (!raw) return;
+      const isPhone =
+        detail.channel === 'phone' ||
+        Boolean(detail.phone) ||
+        (!detail.email && !raw.includes('@') && /^[\d+\s()-]{4,}$/.test(raw));
+      if (isPhone) {
+        setAuthChannel('phone');
+        if (raw.startsWith('+')) {
+          const parsed = splitE164Phone(raw);
+          setPhoneCountry(parsed.country);
+          setPhoneDigits(parsed.digits);
+        } else {
+          setPhoneDigits(sanitizePhoneDigits(raw));
+        }
+      } else {
+        setAuthChannel('email');
+        setEmail(raw);
+      }
+      setOtpSentTo(null);
+      setOtpCode('');
+    };
+    window.addEventListener('coinance:open-auth', handleOpenAuthDetail);
+    return () => window.removeEventListener('coinance:open-auth', handleOpenAuthDetail);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -652,7 +724,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/75 backdrop-blur-md"
+            className="absolute inset-0 bg-black/80"
             onClick={onClose}
           />
 
@@ -661,7 +733,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className="relative flex max-h-[94dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-line bg-bg-card shadow-2xl sm:max-h-[90vh] sm:rounded-2xl md:flex-row"
+            className="relative flex max-h-[94dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-line bg-bg-card shadow-2xl dark:border-[#22252C] dark:bg-[#121316] sm:max-h-[90vh] sm:rounded-2xl md:flex-row"
           >
             {/* Left institutional brand panel (md+) */}
             <AuthBrandPanel />
@@ -678,7 +750,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="mb-2 flex items-center md:hidden">
-                      <CoinanceLogo size={28} markClassName="shadow-glow" wordmarkClassName="text-base" />
+                      <CoinanceLogo size={28} wordmarkClassName="text-base" />
                     </div>
                     <h3 className="font-display text-xl font-bold tracking-tight text-white sm:text-2xl">
                       {view === 'forgot'
@@ -759,8 +831,8 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                         {error && <ErrorBanner message={error} />}
 
                         {resetFallbackNote && (
-                          <div className="flex items-start gap-2 rounded-xl border border-brand/30 bg-brand/10 px-3.5 py-2.5 text-xs leading-relaxed text-white">
-                            <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                          <div className="flex items-start gap-2 rounded-xl border border-line bg-bg-elevate px-3.5 py-2.5 text-xs leading-relaxed text-white dark:border-[#22252C] dark:bg-[#1E2026]">
+                            <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand dark:text-lime" />
                             <span>{resetFallbackNote}</span>
                           </div>
                         )}
@@ -768,7 +840,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                         <button
                           type="submit"
                           disabled={loading}
-                          className="flex items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-onBrand shadow-glow transition-colors hover:bg-brand-400 disabled:opacity-60"
+                          className="flex items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-onBrand transition-colors hover:bg-brand-400 disabled:opacity-60"
                         >
                           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                           Send Reset Link
@@ -780,7 +852,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                   <>
                     {/* Animated Log In / Sign Up pill switcher */}
                     <div
-                      className="mt-5 grid grid-cols-2 rounded-xl border border-line bg-bg-input p-1"
+                      className="mt-5 grid grid-cols-2 rounded-xl border border-line bg-bg-input p-1 dark:border-[#22252C] dark:bg-[#1E2026]"
                       role="tablist"
                       aria-label="Authentication mode"
                     >
@@ -801,7 +873,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                               <motion.span
                                 layoutId="auth-mode-pill"
                                 transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                                className="absolute inset-0 -z-10 rounded-lg bg-brand shadow-glow"
+                                className="absolute inset-0 -z-10 rounded-lg bg-brand"
                               />
                             )}
                             {tab === 'login' ? 'Log In' : 'Sign Up'}
@@ -812,7 +884,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
 
                     {/* Email | Mobile Number segmented toggle */}
                     <div
-                      className="mt-3 grid grid-cols-2 gap-1.5 rounded-xl border border-line/80 bg-bg-input/60 p-1"
+                      className="mt-3 grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-bg-input/60 p-1 dark:border-[#22252C] dark:bg-[#0A0B0D]"
                       role="tablist"
                       aria-label="Sign-in method"
                     >
@@ -1093,7 +1165,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                       ) : (
                         <>
                           {/* Collapsible Referral Code */}
-                          <div className="rounded-xl border border-line/80 bg-bg-input/60 px-3 py-2">
+                          <div className="rounded-xl border border-line bg-bg-input/60 px-3 py-2 dark:border-[#22252C] dark:bg-[#1E2026]">
                             <button
                               type="button"
                               onClick={() => setReferralOpen((prev) => !prev)}
@@ -1173,23 +1245,23 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                       )}
 
                       {smsFallbackNotice && (
-                        <div className="flex flex-col gap-2 rounded-xl border border-brand/35 bg-brand/10 p-3 text-xs text-white">
+                        <div className="flex flex-col gap-2 rounded-xl border border-line bg-bg-elevate p-3 text-xs text-white dark:border-[#22252C] dark:bg-[#1E2026]">
                           <div className="flex items-start gap-2">
-                            <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                            <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand dark:text-lime" />
                             <span className="leading-relaxed">{smsFallbackNotice}</span>
                           </div>
                           <div className="flex flex-wrap gap-2 pl-6">
                             <button
                               type="button"
                               onClick={() => switchPhoneMethod('password')}
-                              className="rounded-lg border border-brand/40 bg-brand/15 px-2.5 py-1 text-[11px] font-semibold text-brand transition-colors hover:bg-brand/25"
+                              className="rounded-lg border border-brand/30 bg-brand/10 px-2.5 py-1 text-[11px] font-semibold text-brand transition-colors hover:bg-brand/20"
                             >
                               Use Mobile + Password
                             </button>
                             <button
                               type="button"
                               onClick={() => switchChannel('email')}
-                              className="rounded-lg border border-line bg-bg-card px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:border-brand/40"
+                              className="rounded-lg border border-line bg-bg-card px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:border-brand/40 dark:border-[#22252C] dark:bg-[#121316]"
                             >
                               Use Email + Mobile
                             </button>
@@ -1212,7 +1284,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                       <button
                         type="submit"
                         disabled={loading || isOtpSendLocked}
-                        className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-onBrand shadow-glow transition-all hover:bg-brand-400 active:scale-[0.99] disabled:opacity-60"
+                        className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-onBrand transition-colors hover:bg-brand-400 active:scale-[0.99] disabled:opacity-60"
                       >
                         {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                         {primaryButtonLabel}
@@ -1234,7 +1306,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                               'Google OAuth is not configured in this environment. Use email or mobile sign-in to continue.',
                             )
                           }
-                          className="flex items-center justify-center gap-2 rounded-xl border border-line bg-bg-input px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:border-brand/50 hover:bg-bg-hover"
+                          className="flex items-center justify-center gap-2 rounded-xl border border-line bg-bg-input px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:border-brand/50 hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#1E2026]"
                         >
                           <GoogleGlyph />
                           <span>Continue with Google</span>
@@ -1246,7 +1318,7 @@ export function AuthModal({ open, onClose, initialMode = 'login' }: AuthModalPro
                               'Passkey authentication is not configured yet. Please sign in with email or mobile number.',
                             )
                           }
-                          className="flex items-center justify-center gap-2 rounded-xl border border-line bg-bg-input px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:border-brand/50 hover:bg-bg-hover"
+                          className="flex items-center justify-center gap-2 rounded-xl border border-line bg-bg-input px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:border-brand/50 hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#1E2026]"
                         >
                           <Fingerprint className="h-4 w-4 text-brand" />
                           <span>Passkey</span>
@@ -1366,7 +1438,7 @@ function PhoneField({
         )}
       </div>
 
-      <div className="relative flex items-center rounded-xl border border-line bg-bg-input transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+      <div className="relative flex items-center rounded-xl border border-line bg-bg-input transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 dark:border-[#22252C] dark:bg-[#1E2026]">
         <button
           type="button"
           onClick={() => {
@@ -1498,7 +1570,7 @@ function LabeledInput({
       <label htmlFor={id} className="text-xs font-semibold text-white">
         {label}
       </label>
-      <div className="flex items-center gap-2.5 rounded-xl border border-line bg-bg-input px-3.5 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+      <div className="flex items-center gap-2.5 rounded-xl border border-line bg-bg-input px-3.5 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 dark:border-[#22252C] dark:bg-[#1E2026]">
         {icon}
         <input
           id={id}
@@ -1538,10 +1610,10 @@ function OtpVerificationCard({
   onResend: () => void;
 }) {
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-brand/25 bg-brand/5 p-3">
+    <div className="flex flex-col gap-2 rounded-xl border border-line bg-bg-elevate p-3 dark:border-[#22252C] dark:bg-[#17191E]">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-white">
-          <KeyRound className="h-3.5 w-3.5 shrink-0 text-brand" />
+          <KeyRound className="h-3.5 w-3.5 shrink-0 text-brand dark:text-lime" />
           <span className="truncate">
             OTP sent to <span className="tabular font-semibold">{target}</span>
           </span>
@@ -1566,7 +1638,7 @@ function OtpVerificationCard({
         onChange={(e) => onOtpChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
         placeholder="000000"
         aria-label="6-digit OTP verification code"
-        className="tabular w-full rounded-xl border border-line bg-bg-input px-3.5 py-2.5 text-center text-base font-semibold tracking-[0.35em] text-white placeholder:tracking-[0.35em] placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+        className="tabular w-full rounded-xl border border-line bg-bg-input px-3.5 py-2.5 text-center text-base font-semibold tracking-[0.35em] text-white placeholder:tracking-[0.35em] placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-[#22252C] dark:bg-[#1E2026]"
       />
       <div className="flex items-center justify-between text-[10px] text-muted">
         <span>Enter the 6-digit verification code</span>

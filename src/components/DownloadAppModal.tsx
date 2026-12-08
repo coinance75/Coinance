@@ -353,7 +353,7 @@ export function ApkStatusPill({ status }: { status: ApkStatus }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/10 px-2.5 py-1 text-[11px] font-semibold text-brand">
+    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-600 dark:border-lime/30 dark:bg-lime/10 dark:text-lime">
       <Clock className="h-3 w-3" /> Build Pending
     </span>
   );
@@ -372,7 +372,7 @@ export function PlayStoreIcon({ size = 18 }: { size?: number }) {
         fill="#FACC15"
         opacity="0.9"
       />
-      <path d="M13.5 12l3.7 2.2 2.6-1.5-6.3 3.7z" fill="#FB5577" opacity="0.9" />
+      <path d="M13.5 12l3.7 2.2 2.6-1.5-6.3 3.7z" fill="#EA4335" opacity="0.9" />
     </svg>
   );
 }
@@ -558,7 +558,7 @@ export function DownloadAppModal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/80"
           />
 
           <DownloadReleaseBoundary active={open}>
@@ -576,15 +576,15 @@ export function DownloadAppModal({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 18, scale: 0.98 }}
                   transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-                  className="relative flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-line bg-bg-card shadow-2xl sm:rounded-2xl safe-bottom"
+                  className="relative flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-line bg-bg-card shadow-2xl dark:border-[#22252C] dark:bg-[#121316] sm:rounded-2xl safe-bottom"
                 >
                   {/* Mobile bottom-sheet handle */}
                   <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" />
 
                   {/* Modal Header */}
-                  <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4">
+                  <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4 dark:border-[#22252C]">
                     <div className="flex min-w-0 items-center gap-3">
-                      <CoinanceLogo size="sm" showWordmark={false} markClassName="shadow-glow" />
+                      <CoinanceLogo size="sm" showWordmark={false} />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3
@@ -593,7 +593,7 @@ export function DownloadAppModal({
                           >
                             Download Coinance Mobile
                           </h3>
-                          <span className="rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-[11px] font-semibold text-brand">
+                          <span className="rounded-full border border-line bg-bg-input px-2 py-0.5 text-[11px] font-semibold text-white dark:border-lime/30 dark:bg-lime/10 dark:text-lime">
                             {release.displayVersion}
                           </span>
                           <OsDetectionBadge os={release.detectedOs} />
@@ -615,7 +615,7 @@ export function DownloadAppModal({
                   </div>
 
                   {/* Segmented Filter + Release Guide Action */}
-                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line/70 bg-bg-elevate/50 px-5 py-2.5">
+                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-bg-elevate px-5 py-2.5 dark:border-[#22252C] dark:bg-[#0A0B0D]">
                     {showGuide ? (
                       <button
                         type="button"
@@ -719,8 +719,8 @@ export function DownloadAppModal({
                                 aria-disabled={release.apkStatus === 'pending'}
                                 className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all sm:flex-initial ${
                                   release.apkStatus === 'pending'
-                                    ? 'border border-line bg-bg-elevate text-white hover:border-brand/50'
-                                    : 'bg-gradient-to-r from-brand to-brand-400 text-onBrand shadow-glow-brand hover:brightness-110 active:scale-[0.98]'
+                                    ? 'border border-line bg-bg-elevate text-white hover:border-brand/50 dark:border-[#22252C] dark:bg-[#1E2026]'
+                                    : 'bg-brand text-onBrand hover:bg-brand-400 active:scale-[0.98]'
                                 }`}
                               >
                                 <Download className="h-4 w-4" />
@@ -740,19 +740,19 @@ export function DownloadAppModal({
                               <div
                                 className={`mt-3 rounded-xl border p-3 text-xs transition-colors ${
                                   showPendingHint
-                                    ? 'border-brand/50 bg-brand/10 text-white'
-                                    : 'border-line bg-bg-input/80 text-muted'
+                                    ? 'border-brand/40 bg-brand/10 text-white dark:border-lime/40 dark:bg-lime/10'
+                                    : 'border-line bg-bg-input text-muted dark:border-[#22252C] dark:bg-[#1E2026]'
                                 }`}
                               >
                                 <div className="flex items-start gap-2">
-                                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand dark:text-lime" />
                                   <div className="space-y-1">
                                     <div className="font-semibold text-white">
                                       APK release binary not uploaded yet
                                     </div>
                                     <p>
                                       No binary was detected at{' '}
-                                      <code className="text-brand">{release.apkUrl}</code> and{' '}
+                                      <code className="text-brand dark:text-lime">{release.apkUrl}</code> and{' '}
                                       <code className="text-white">VITE_APK_DOWNLOAD_URL</code> is
                                       not set. Build and drop{' '}
                                       <code className="text-white">coinance-latest.apk</code> into{' '}
@@ -798,7 +798,7 @@ export function DownloadAppModal({
                                   className="rounded-xl border border-line/80 bg-bg-elevate/55 p-2.5"
                                 >
                                   <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand/15 text-[11px] font-bold text-brand">
+                                    <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line bg-bg-input text-[11px] font-bold text-brand dark:border-[#22252C] dark:bg-[#1E2026] dark:text-lime">
                                       {item.step}
                                     </span>
                                     {item.title}

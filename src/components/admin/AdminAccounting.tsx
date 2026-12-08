@@ -272,7 +272,7 @@ export function AdminAccounting({ onNavigateToTaxSuite }: AdminAccountingProps) 
             <button
               type="button"
               onClick={() => onNavigateToTaxSuite('tds')}
-              className="glass-panel flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-brand transition-all hover:border-brand/40 hover:shadow-glow-brand"
+              className="okx-panel flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-brand transition-all hover:border-brand/40 dark:border-[#22252C] dark:bg-[#121316]"
             >
               <span>TDS 194S Ledger</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -280,7 +280,7 @@ export function AdminAccounting({ onNavigateToTaxSuite }: AdminAccountingProps) 
             <button
               type="button"
               onClick={() => onNavigateToTaxSuite('tax')}
-              className="glass-panel flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-cyan-500 dark:text-cyan transition-all hover:border-cyan/40 hover:shadow-glow-cyan"
+              className="okx-panel flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-cyan-500 dark:text-cyan transition-all hover:border-cyan/40 dark:border-[#22252C] dark:bg-[#121316]"
             >
               <span>GST / Tax Summary</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -288,8 +288,7 @@ export function AdminAccounting({ onNavigateToTaxSuite }: AdminAccountingProps) 
             <button
               type="button"
               onClick={() => onNavigateToTaxSuite('invoices')}
-              data-force-white="true"
-              className="flex items-center gap-1.5 rounded-xl bg-brand px-3 py-1.5 text-xs font-semibold text-white shadow-glow-brand transition-all hover:bg-brand-400"
+              className="flex items-center gap-1.5 rounded-xl bg-brand px-3 py-1.5 text-xs font-semibold text-onBrand transition-colors hover:bg-brand-400"
             >
               <span>Invoice Generator</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -302,8 +301,7 @@ export function AdminAccounting({ onNavigateToTaxSuite }: AdminAccountingProps) 
       <div className="grid gap-4 lg:grid-cols-3">
         {/* Balance Sheet & Reserves */}
         <Glass3DTilt maxTilt={4} scaleOnHover={1.01} glare className="rounded-2xl">
-          <div className="glass-panel-elevated relative h-full overflow-hidden rounded-2xl p-5 backdrop-blur-2xl">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/45 to-cyan/35" />
+          <div className="okx-panel-elevated relative h-full overflow-hidden rounded-2xl p-5 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Scale className="h-4 w-4 text-brand" />
@@ -357,8 +355,7 @@ export function AdminAccounting({ onNavigateToTaxSuite }: AdminAccountingProps) 
 
         {/* Fee Revenue & Statutory Tax Liabilities */}
         <Glass3DTilt maxTilt={4} scaleOnHover={1.01} glare className="rounded-2xl">
-          <div className="glass-panel-elevated relative h-full overflow-hidden rounded-2xl p-5 backdrop-blur-2xl">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/45 to-cyan/35" />
+          <div className="okx-panel-elevated relative h-full overflow-hidden rounded-2xl p-5 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Receipt className="h-4 w-4 text-brand" />
@@ -401,8 +398,7 @@ export function AdminAccounting({ onNavigateToTaxSuite }: AdminAccountingProps) 
 
         {/* Fee breakdown by pair */}
         <Glass3DTilt maxTilt={4} scaleOnHover={1.01} glare className="rounded-2xl">
-          <div className="glass-panel-elevated relative h-full overflow-hidden rounded-2xl p-5 backdrop-blur-2xl">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan/40 to-brand/35" />
+          <div className="okx-panel-elevated relative h-full overflow-hidden rounded-2xl p-5 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="mb-4 flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-brand" />
               <h2 className="font-display text-sm font-semibold tracking-tight">Fee Breakdown by Pair</h2>
@@ -417,7 +413,7 @@ export function AdminAccounting({ onNavigateToTaxSuite }: AdminAccountingProps) 
                     <div className="flex flex-1 items-center gap-2">
                       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-bg-input">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-brand to-cyan transition-all"
+                          className="h-full rounded-full bg-bull transition-all"
                           style={{
                             width: `${Math.min(100, (f.amount / (feeBreakdown[0]?.amount || 1)) * 100)}%`,
                           }}
@@ -436,9 +432,7 @@ export function AdminAccounting({ onNavigateToTaxSuite }: AdminAccountingProps) 
       </div>
 
       {/* General Ledger table */}
-      <div className="glass-panel-elevated relative overflow-hidden rounded-2xl backdrop-blur-2xl">
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/40 to-cyan/35" />
-
+      <div className="okx-panel-elevated relative overflow-hidden rounded-2xl dark:border-[#22252C] dark:bg-[#121316]">
         {/* Ledger header + CSV / Excel (.xls) / JSON exports */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 px-4 py-3.5">
           <div className="flex items-center gap-2.5">
@@ -554,7 +548,7 @@ export function AdminAccounting({ onNavigateToTaxSuite }: AdminAccountingProps) 
 
         <div className="thin-scroll max-h-[520px] overflow-auto">
           <table className="w-full text-left text-xs">
-            <thead className="sticky top-0 z-10 border-b border-line/60 bg-bg-card/95 backdrop-blur-xl text-muted">
+            <thead className="sticky top-0 z-10 border-b border-line bg-bg-card text-muted dark:border-[#22252C] dark:bg-[#121316]">
               <tr>
                 <th className="px-4 py-2.5 font-medium">Entry ID</th>
                 <th className="hidden px-4 py-2.5 font-medium md:table-cell">Date</th>

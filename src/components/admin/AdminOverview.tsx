@@ -22,14 +22,12 @@ interface KpiCardProps {
   glow?: string;
 }
 
-function KpiCard({ label, value, sublabel, icon: Icon, accent, glow }: KpiCardProps) {
+function KpiCard({ label, value, sublabel, icon: Icon, accent }: KpiCardProps) {
   return (
     <motion.div
       whileHover={{ y: -2, transition: { duration: 0.15 } }}
-      className={`glass-panel-elevated relative overflow-hidden rounded-2xl p-4 backdrop-blur-2xl transition-shadow hover:shadow-lg ${glow ?? ''}`}
+      className="okx-panel-elevated relative overflow-hidden rounded-2xl p-4 transition-colors dark:border-[#22252C] dark:bg-[#121316]"
     >
-      {/* Subtle hairline top accent */}
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/35 to-cyan/25" />
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-muted">{label}</span>
         <div className={`flex h-8 w-8 items-center justify-center rounded-xl ${accent}`}>
@@ -120,7 +118,6 @@ export function AdminOverview() {
           sublabel="Total locked value"
           icon={DollarSign}
           accent="bg-brand/15 text-brand"
-          glow="hover:shadow-brand/10"
         />
         <KpiCard
           label="Spot Vol 24h"
@@ -142,7 +139,6 @@ export function AdminOverview() {
           sublabel="Total collected fees"
           icon={Receipt}
           accent="bg-brand/15 text-brand"
-          glow="hover:shadow-brand/10"
         />
         <KpiCard
           label="Pending Withdrawals"
@@ -161,19 +157,17 @@ export function AdminOverview() {
       </div>
 
       {/* Revenue & Volume trend */}
-      <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-5 backdrop-blur-2xl">
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/35 to-cyan/25" />
+      <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-5 dark:border-[#22252C] dark:bg-[#121316]">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display text-sm font-semibold tracking-tight">Revenue & Volume Trend</h2>
-          <div className="flex gap-1 rounded-lg border border-line/60 bg-bg-input/60 p-0.5">
+          <div className="flex gap-1 rounded-lg border border-line bg-bg-input p-0.5 dark:border-[#22252C] dark:bg-[#1E2026]">
             {(['7D', '30D'] as const).map((r) => (
               <button
                 key={r}
                 onClick={() => setTrendRange(r)}
-                data-force-white={trendRange === r ? 'true' : undefined}
                 className={`rounded-md px-3 py-1 text-xs font-semibold transition-all ${
                   trendRange === r
-                    ? 'bg-brand text-white shadow-[0_0_8px_rgba(251,85,119,0.4)]'
+                    ? 'bg-brand text-onBrand'
                     : 'text-muted hover:text-brand'
                 }`}
               >
@@ -186,13 +180,13 @@ export function AdminOverview() {
           <div>
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-brand shadow-[0_0_6px_rgba(251,85,119,0.6)]" />
+                <div className="h-2 w-2 rounded-full bg-brand dark:bg-lime" />
                 <span className="text-xs text-muted">Fee Revenue ({trendRange})</span>
               </div>
-              <span className="tabular tabular-nums text-xs font-semibold text-brand">${formatCompact(trendData.revenueSum)}</span>
+              <span className="tabular tabular-nums text-xs font-semibold text-brand dark:text-lime">${formatCompact(trendData.revenueSum)}</span>
             </div>
-            <div className="h-32 overflow-hidden rounded-xl border border-line/40 bg-bg-input/40 p-2">
-              <TrendChart data={trendData.revenue} color="#FB5577" />
+            <div className="h-32 overflow-hidden rounded-xl border border-line bg-bg-input p-2 dark:border-[#22252C] dark:bg-[#0A0B0D]">
+              <TrendChart data={trendData.revenue} color="#B8FF00" />
             </div>
           </div>
           <div>
@@ -203,16 +197,15 @@ export function AdminOverview() {
               </div>
               <span className="tabular tabular-nums text-xs font-semibold text-bull">${formatCompact(trendData.volumeSum)}</span>
             </div>
-            <div className="h-32 overflow-hidden rounded-xl border border-line/40 bg-bg-input/40 p-2">
-              <TrendChart data={trendData.volume} color="#0ECB81" />
+            <div className="h-32 overflow-hidden rounded-xl border border-line bg-bg-input p-2 dark:border-[#22252C] dark:bg-[#0A0B0D]">
+              <TrendChart data={trendData.volume} color="#00C076" />
             </div>
           </div>
         </div>
       </div>
 
       {/* Recent system alerts / admin actions */}
-      <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-5 backdrop-blur-2xl">
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/35 to-cyan/25" />
+      <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-5 dark:border-[#22252C] dark:bg-[#121316]">
         <h2 className="mb-4 flex items-center gap-2 font-display text-sm font-semibold tracking-tight">
           <AlertTriangle className="h-4 w-4 text-brand" />
           Recent System Activity

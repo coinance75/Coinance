@@ -323,7 +323,7 @@ export function DownloadPage({ onNavigate, onBack }: DownloadPageProps = {}) {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-brand/30 bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand">
+                <span className="rounded-full border border-line bg-bg-input px-2.5 py-1 text-xs font-semibold text-white dark:border-lime/30 dark:bg-lime/10 dark:text-lime">
                   {release.displayVersion} (Build {release.versionCode})
                 </span>
                 <ApkStatusPill status={release.apkStatus} />
@@ -340,11 +340,7 @@ export function DownloadPage({ onNavigate, onBack }: DownloadPageProps = {}) {
             </header>
 
             {/* (a) OS Auto-Detection Banner */}
-            <section className="glass-panel-elevated glass-mesh-bg relative overflow-hidden rounded-3xl p-5 md:p-7">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/50 to-transparent"
-              />
+            <section className="okx-panel-elevated relative overflow-hidden rounded-3xl p-5 dark:border-[#22252C] dark:bg-[#121316] md:p-7">
               <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                 <div className="max-w-2xl space-y-2.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -372,7 +368,7 @@ export function DownloadPage({ onNavigate, onBack }: DownloadPageProps = {}) {
                     <button
                       type="button"
                       onClick={handlePrimaryBannerAction}
-                      className="glass-shimmer inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand to-brand-400 px-4 py-2.5 text-xs font-semibold text-onBrand shadow-glow-brand transition-all hover:brightness-110 active:scale-[0.98]"
+                      className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-onBrand transition-colors hover:bg-brand-400 active:scale-[0.98]"
                     >
                       <Download className="h-4 w-4" />
                       {recommendation.primaryLabel}
@@ -412,7 +408,7 @@ export function DownloadPage({ onNavigate, onBack }: DownloadPageProps = {}) {
                           <span>{opt.label}</span>
                           {isDetected && (
                             <span
-                              className={`text-[10px] ${selected ? 'text-white/90' : 'text-bull'}`}
+                              className={`text-[10px] ${selected ? 'text-onBrand' : 'text-bull'}`}
                             >
                               •
                             </span>
@@ -527,8 +523,8 @@ export function DownloadPage({ onNavigate, onBack }: DownloadPageProps = {}) {
                       aria-disabled={release.apkStatus === 'pending'}
                       className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs font-semibold transition-all sm:flex-initial ${
                         release.apkStatus === 'pending'
-                          ? 'border border-line bg-bg-elevate text-white hover:border-brand/50'
-                          : 'bg-gradient-to-r from-brand to-brand-400 text-onBrand shadow-glow-brand hover:brightness-110 active:scale-[0.98]'
+                          ? 'border border-line bg-bg-elevate text-white hover:border-brand/50 dark:border-[#22252C] dark:bg-[#1E2026]'
+                          : 'bg-brand text-onBrand hover:bg-brand-400 active:scale-[0.98]'
                       }`}
                     >
                       <Download className="h-4 w-4" />
@@ -547,8 +543,8 @@ export function DownloadPage({ onNavigate, onBack }: DownloadPageProps = {}) {
                     <div
                       className={`rounded-2xl border p-3.5 text-xs transition-colors ${
                         showPendingHint
-                          ? 'border-brand/50 bg-brand/10 text-white'
-                          : 'border-line bg-bg-input/80 text-muted'
+                          ? 'border-brand/40 bg-brand/10 text-white dark:border-lime/40 dark:bg-lime/10'
+                          : 'border-line bg-bg-input text-muted dark:border-[#22252C] dark:bg-[#1E2026]'
                       }`}
                     >
                       <div className="flex items-start gap-2.5">
@@ -595,7 +591,7 @@ export function DownloadPage({ onNavigate, onBack }: DownloadPageProps = {}) {
                       className="rounded-xl border border-line/80 bg-bg-elevate/55 p-3"
                     >
                       <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                        <span className="tabular rounded-md bg-brand/15 px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                        <span className="tabular rounded-md border border-line bg-bg-input px-1.5 py-0.5 text-[10px] font-bold text-brand dark:border-[#22252C] dark:bg-[#1E2026] dark:text-lime">
                           {item.step}
                         </span>
                         {item.title}
@@ -673,7 +669,7 @@ export function DownloadPage({ onNavigate, onBack }: DownloadPageProps = {}) {
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="rounded-full border border-brand/30 bg-brand/10 px-2.5 py-0.5 text-[11px] font-semibold text-brand">
+                          <span className="rounded-full border border-line bg-bg-input px-2.5 py-0.5 text-[11px] font-semibold text-muted dark:border-lime/30 dark:bg-lime/10 dark:text-lime">
                             Pre-Register
                           </span>
                           <Info className="h-4 w-4 text-muted transition-colors group-hover:text-white" />
@@ -936,7 +932,7 @@ export function DownloadPage({ onNavigate, onBack }: DownloadPageProps = {}) {
                                   type="checkbox"
                                   checked={checked}
                                   onChange={() => toggleChecklistItem(item.id)}
-                                  className="mt-0.5 h-4 w-4 rounded border-line accent-[#FB5577]"
+                                  className="mt-0.5 h-4 w-4 rounded border-line accent-[#00C076]"
                                 />
                                 <span>{item.label}</span>
                               </label>
@@ -995,7 +991,7 @@ export function DownloadPage({ onNavigate, onBack }: DownloadPageProps = {}) {
                                   type="checkbox"
                                   checked={checked}
                                   onChange={() => toggleChecklistItem(item.id)}
-                                  className="mt-0.5 h-4 w-4 rounded border-line accent-[#FB5577]"
+                                  className="mt-0.5 h-4 w-4 rounded border-line accent-[#00C076]"
                                 />
                                 <span>{item.label}</span>
                               </label>
@@ -1086,13 +1082,13 @@ export function DownloadPage({ onNavigate, onBack }: DownloadPageProps = {}) {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     onClick={() => setStoreDialog(null)}
-                    className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+                    className="absolute inset-0 bg-black/80"
                   />
                   <motion.div
                     initial={{ opacity: 0, y: 16, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 12, scale: 0.98 }}
-                    className="relative w-full max-w-md rounded-2xl border border-line bg-bg-card p-5 shadow-2xl"
+                    className="relative w-full max-w-md rounded-2xl border border-line bg-bg-card p-5 shadow-2xl dark:border-[#22252C] dark:bg-[#121316]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">

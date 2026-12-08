@@ -175,7 +175,7 @@ export function WithdrawModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/75 backdrop-blur-md"
+            className="absolute inset-0 bg-black/80"
             onClick={onClose}
           />
           <motion.div
@@ -183,20 +183,15 @@ export function WithdrawModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 20 }}
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className="relative flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-line/80 bg-bg-card/95 shadow-2xl backdrop-blur-xl sm:max-h-[90vh] sm:rounded-2xl"
+            className="relative flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-line bg-bg-card shadow-2xl dark:border-[#22252C] dark:bg-[#121316] sm:max-h-[90vh] sm:rounded-2xl"
           >
-            {/* Subtle top coral hairline glow */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/55 to-transparent"
-            />
             {/* Mobile sheet handle */}
             <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
               <div className="h-1 w-10 rounded-full bg-line" />
             </div>
 
             {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-line/80 px-5 py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4 dark:border-[#22252C]">
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-bear/30 bg-bear/10 text-bear">
                   <ArrowUp className="h-4 w-4" />
@@ -252,7 +247,7 @@ export function WithdrawModal({
                       type="button"
                       disabled={kycUpgrading}
                       onClick={handleCompleteKyc}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-[11px] font-semibold text-onBrand shadow-glow transition-colors hover:bg-brand-400 disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-[11px] font-semibold text-onBrand transition-colors hover:bg-brand-400 disabled:opacity-60"
                     >
                       {kycUpgrading ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -289,8 +284,8 @@ export function WithdrawModal({
                       }}
                       className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
                         selectedBase === s.base
-                          ? 'bg-brand text-onBrand shadow-glow'
-                          : 'border border-line/80 bg-bg-input text-muted hover:border-brand/40 hover:text-white'
+                          ? 'bg-brand text-onBrand'
+                          : 'border border-line bg-bg-input text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
                       }`}
                     >
                       {s.base}
@@ -324,7 +319,7 @@ export function WithdrawModal({
 
               {/* Whitelist mode helper / quick picker */}
               {whitelistEnabled && (
-                <div className="flex flex-col gap-2 rounded-xl border border-brand/30 bg-brand/5 p-3">
+                <div className="flex flex-col gap-2 rounded-xl border border-line bg-bg-elevate p-3 dark:border-[#22252C] dark:bg-[#17191E]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand">
                       <Lock className="h-3.5 w-3.5" />
@@ -380,10 +375,10 @@ export function WithdrawModal({
 
               {/* Address */}
               <div
-                className={`rounded-xl border bg-bg-input px-3.5 py-2.5 transition-all focus-within:ring-2 ${
+                className={`rounded-xl border bg-bg-input px-3.5 py-2.5 transition-all focus-within:ring-2 dark:bg-[#1E2026] ${
                   isWhitelistBlocked
                     ? 'border-bear/60 focus-within:border-bear focus-within:ring-bear/20'
-                    : 'border-line focus-within:border-brand focus-within:ring-brand/20'
+                    : 'border-line focus-within:border-brand focus-within:ring-brand/20 dark:border-[#22252C]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -427,7 +422,7 @@ export function WithdrawModal({
               )}
 
               {/* Amount */}
-              <div className="rounded-xl border border-line bg-bg-input px-3.5 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+              <div className="rounded-xl border border-line bg-bg-input px-3.5 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 dark:border-[#22252C] dark:bg-[#1E2026]">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-muted">Amount ({selectedBase})</span>
                   <button
@@ -503,10 +498,10 @@ export function WithdrawModal({
 
             {toast && (
               <div
-                className={`absolute inset-x-5 bottom-5 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg backdrop-blur-md ${
+                className={`absolute inset-x-5 bottom-5 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg ${
                   toast.kind === 'ok'
-                    ? 'border-bull/30 bg-bull/15 text-bull'
-                    : 'border-bear/30 bg-bear/15 text-bear'
+                    ? 'border-bull/30 bg-bg-card text-bull dark:bg-[#17191E]'
+                    : 'border-bear/30 bg-bg-card text-bear dark:bg-[#17191E]'
                 }`}
               >
                 {toast.kind === 'ok' ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}

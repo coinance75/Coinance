@@ -244,12 +244,8 @@ export function AssetsPage({ prices }: AssetsPageProps) {
     return (
       <div className="mx-auto flex min-h-[65vh] max-w-md flex-col items-center justify-center px-6 pb-nav text-center">
         <Glass3DTilt maxTilt={5} scaleOnHover={1.015} glare className="w-full rounded-3xl" innerClassName="rounded-3xl">
-          <div className="glass-panel-elevated glass-shimmer relative w-full overflow-hidden rounded-3xl p-8">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/55 to-transparent"
-            />
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-brand/30 bg-brand/10 text-brand shadow-glow">
+          <div className="okx-panel-elevated relative w-full overflow-hidden rounded-3xl p-8 dark:border-[#22252C] dark:bg-[#121316]">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-line bg-bg-input text-brand dark:border-[#22252C] dark:bg-[#1E2026] dark:text-lime">
               <Wallet className="h-7 w-7" />
             </div>
             <h1 className="font-display mt-5 text-2xl font-bold tracking-tight text-white">Assets &amp; Wallet</h1>
@@ -259,7 +255,7 @@ export function AssetsPage({ prices }: AssetsPageProps) {
             <button
               type="button"
               onClick={openProfileSecurity}
-              className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-brand-400 px-5 py-2.5 text-sm font-semibold text-onBrand shadow-glow-brand transition-all hover:brightness-110 active:scale-[0.98]"
+              className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-onBrand transition-colors hover:bg-brand-400 active:scale-[0.98]"
             >
               <ShieldCheck className="h-4 w-4" />
               Log In to Manage KYC &amp; Security
@@ -289,7 +285,7 @@ export function AssetsPage({ prices }: AssetsPageProps) {
             <ShieldCheck className="h-3.5 w-3.5" /> Segregated Custody
           </span>
           {profile && (
-            <span className="rounded-full border border-line/80 bg-bg-card/80 px-3 py-1 text-xs font-medium text-muted backdrop-blur-sm">
+            <span className="rounded-full border border-line bg-bg-card px-3 py-1 text-xs font-medium text-muted dark:border-[#22252C] dark:bg-[#121316]">
               {profile.displayName ?? profile.email}
             </span>
           )}
@@ -299,7 +295,7 @@ export function AssetsPage({ prices }: AssetsPageProps) {
       {/* Security & KYC Tier Banner */}
       <section
         aria-label="Security and KYC status"
-        className="mb-4 flex flex-col gap-3 rounded-2xl border border-line/80 bg-bg-card/85 px-4 py-3 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between"
+        className="mb-4 flex flex-col gap-3 rounded-2xl border border-line bg-bg-card px-4 py-3 dark:border-[#22252C] dark:bg-[#121316] sm:flex-row sm:items-center sm:justify-between"
       >
         <div className="flex flex-wrap items-center gap-2">
           {effectiveKycTier >= 2 ? (
@@ -340,7 +336,7 @@ export function AssetsPage({ prices }: AssetsPageProps) {
         <button
           type="button"
           onClick={openProfileSecurity}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-brand/40 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand transition-colors hover:bg-brand/20 active:scale-[0.98]"
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand px-3 py-1.5 text-xs font-semibold text-onBrand transition-colors hover:bg-brand-400 active:scale-[0.98]"
         >
           <ShieldCheck className="h-3.5 w-3.5" />
           Manage KYC &amp; Security
@@ -353,38 +349,24 @@ export function AssetsPage({ prices }: AssetsPageProps) {
         </div>
       ) : (
         <>
-          {/* 3D Institutional Glass Portfolio Hero Card */}
+          {/* 3D Institutional Portfolio Hero Card */}
           <Glass3DTilt maxTilt={7} scaleOnHover={1.015} glare className="rounded-3xl" innerClassName="rounded-3xl">
             <motion.section
               data-force-white="true"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
-              className="glass-card-dark relative overflow-hidden rounded-3xl p-5 text-white md:p-7"
+              className="glass-card-dark relative overflow-hidden rounded-3xl border border-[#22252C] bg-[#121316] p-5 text-white md:p-7"
             >
-              {/* Subtle top coral-to-cyan hairline glow */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/70 to-cyan/50"
-              />
               {/* Architectural grid */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-[0.06]"
+                className="pointer-events-none absolute inset-0 opacity-[0.05]"
                 style={{
                   backgroundImage:
                     'linear-gradient(to right, rgba(255,255,255,0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.45) 1px, transparent 1px)',
                   backgroundSize: '26px 26px',
                 }}
-              />
-              {/* Ambient Coral/Pink + Cyan radial glows */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-brand/25 blur-3xl"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-20 left-1/4 h-52 w-52 rounded-full bg-cyan/15 blur-3xl"
               />
 
               <div className="relative z-10">
@@ -393,14 +375,14 @@ export function AssetsPage({ prices }: AssetsPageProps) {
                     <span className="text-xs font-semibold uppercase tracking-wider text-white/70">
                       Total Estimated Balance
                     </span>
-                    <span className="rounded-full border border-brand/35 bg-brand/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand">
+                    <span className="rounded-full border border-lime/35 bg-lime/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-lime">
                       Portfolio
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2">
                     {/* Currency selector */}
-                    <div className="flex items-center rounded-xl border border-white/10 bg-white/[0.06] p-0.5 backdrop-blur-sm">
+                    <div className="flex items-center rounded-xl border border-[#22252C] bg-[#0A0B0D] p-0.5">
                       {CURRENCIES.map((c) => (
                         <button
                           key={c}
@@ -408,7 +390,7 @@ export function AssetsPage({ prices }: AssetsPageProps) {
                           onClick={() => setCurrency(c)}
                           className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all ${
                             currency === c
-                              ? 'bg-brand text-onBrand shadow-glow'
+                              ? 'bg-white text-black'
                               : 'text-white/65 hover:text-white'
                           }`}
                         >
@@ -503,9 +485,9 @@ export function AssetsPage({ prices }: AssetsPageProps) {
                   <button
                     type="button"
                     onClick={() => openTransfer('funding', 'spot')}
-                    className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.08] py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:border-brand/50 hover:bg-white/[0.14] active:scale-[0.98]"
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-[#22252C] bg-[#1E2026] py-2.5 text-sm font-semibold text-white transition-all hover:border-white/30 hover:bg-[#262930] active:scale-[0.98]"
                   >
-                    <ArrowLeftRight className="h-4 w-4 text-brand" /> Transfer
+                    <ArrowLeftRight className="h-4 w-4 text-lime" /> Transfer
                   </button>
                 </div>
               </div>
@@ -528,11 +510,11 @@ export function AssetsPage({ prices }: AssetsPageProps) {
                   className="rounded-2xl"
                   innerClassName="h-full rounded-2xl"
                 >
-                  <div className="glass-panel glass-shimmer group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-4 transition-colors hover:border-brand/45">
+                  <div className="okx-panel group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-4 transition-colors hover:border-brand/45 dark:border-[#22252C] dark:bg-[#121316]">
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2.5">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-brand/25 bg-brand/10 text-brand">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-bg-input text-brand dark:border-[#22252C] dark:bg-[#1E2026] dark:text-lime">
                             <Icon className="h-4 w-4" />
                           </div>
                           <div>
@@ -567,11 +549,11 @@ export function AssetsPage({ prices }: AssetsPageProps) {
           </div>
 
           {/* Asset breakdown */}
-          <div className="glass-panel-elevated relative mt-4 overflow-hidden rounded-2xl">
-            <div className="flex items-center justify-between border-b border-line/70 px-4 py-3.5">
+          <div className="okx-panel-elevated relative mt-4 overflow-hidden rounded-2xl dark:border-[#22252C] dark:bg-[#121316]">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3.5 dark:border-[#22252C]">
               <div className="flex items-center gap-2">
                 <h3 className="font-display text-sm font-bold tracking-tight text-white">Holdings Breakdown</h3>
-                <span className="tabular rounded-full border border-line/80 bg-bg-elevate/90 px-2 py-0.5 text-[10px] font-semibold text-muted">
+                <span className="tabular rounded-full border border-line bg-bg-elevate px-2 py-0.5 text-[10px] font-semibold text-muted dark:border-[#22252C] dark:bg-[#1E2026]">
                   {assetBreakdown.length}
                 </span>
               </div>
@@ -583,7 +565,7 @@ export function AssetsPage({ prices }: AssetsPageProps) {
                   aria-checked={hideZero}
                   onClick={() => setHideZero((h) => !h)}
                   className={`relative h-5 w-9 rounded-full border transition-colors ${
-                    hideZero ? 'border-brand bg-brand' : 'border-line bg-bg-input'
+                    hideZero ? 'border-bull bg-bull' : 'border-line bg-bg-input dark:border-[#22252C] dark:bg-[#1E2026]'
                   }`}
                 >
                   <motion.div
@@ -596,8 +578,8 @@ export function AssetsPage({ prices }: AssetsPageProps) {
             </div>
 
             {/* Search */}
-            <div className="border-b border-line/60 px-4 py-2.5">
-              <div className="flex h-9 items-center gap-2 rounded-xl border border-line/80 bg-bg-input/80 px-3 backdrop-blur-sm transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+            <div className="border-b border-line px-4 py-2.5 dark:border-[#22252C]">
+              <div className="flex h-9 items-center gap-2 rounded-xl border border-line bg-bg-input px-3 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 dark:border-[#22252C] dark:bg-[#1E2026]">
                 <Search className="h-4 w-4 shrink-0 text-muted" />
                 <input
                   value={query}
@@ -681,8 +663,8 @@ export function AssetsPage({ prices }: AssetsPageProps) {
           </div>
 
           {/* Transaction History */}
-          <div className="glass-panel-elevated relative mt-4 overflow-hidden rounded-2xl">
-            <div className="flex items-center justify-between border-b border-line/70 px-4 py-3.5">
+          <div className="okx-panel-elevated relative mt-4 overflow-hidden rounded-2xl dark:border-[#22252C] dark:bg-[#121316]">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3.5 dark:border-[#22252C]">
               <h3 className="font-display flex items-center gap-2 text-sm font-bold tracking-tight text-white">
                 <History className="h-4 w-4 text-brand" /> Transaction History
               </h3>

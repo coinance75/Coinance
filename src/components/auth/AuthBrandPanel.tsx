@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { Zap, ShieldCheck, Wallet, TrendingUp, TrendingDown } from 'lucide-react';
 import { COIN_BY_SYMBOL } from '@/data/coins';
 import { CoinIcon } from '@/components/CoinIcon';
@@ -29,12 +28,12 @@ export function AuthBrandPanel() {
   return (
     <div
       data-force-white="true"
-      className="relative hidden md:flex md:w-[44%] shrink-0 flex-col justify-between overflow-hidden border-r border-white/10 bg-gradient-to-br from-[#0B0E14] via-[#121622] to-[#1D1221] p-7 text-white"
+      className="relative hidden md:flex md:w-[44%] shrink-0 flex-col justify-between overflow-hidden border-r border-[#22252C] bg-[#0A0B0D] p-7 text-white"
     >
       {/* Subtle architectural grid */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        className="pointer-events-none absolute inset-0 opacity-[0.05]"
         style={{
           backgroundImage:
             'linear-gradient(to right, rgba(255,255,255,0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.45) 1px, transparent 1px)',
@@ -42,26 +41,17 @@ export function AuthBrandPanel() {
         }}
       />
 
-      {/* Animated ambient coral & emerald orbs */}
-      <motion.div
-        aria-hidden="true"
-        animate={{ scale: [1, 1.12, 1], opacity: [0.32, 0.48, 0.32] }}
-        transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -right-16 -top-16 h-60 w-60 rounded-full bg-brand/30 blur-3xl"
-      />
-      <motion.div
-        aria-hidden="true"
-        animate={{ scale: [1, 1.1, 1], opacity: [0.18, 0.3, 0.18] }}
-        transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-        className="pointer-events-none absolute -bottom-20 -left-12 h-56 w-56 rounded-full bg-bull/20 blur-3xl"
-      />
-
       {/* Top brand + headline */}
       <div className="relative z-10">
-        <CoinanceLogo size={36} markClassName="shadow-glow" wordmarkClassName="text-xl" />
+        <CoinanceLogo size={36} wordmarkClassName="text-xl" />
 
-        <h2 className="font-display mt-6 text-2xl font-bold leading-snug tracking-tight text-white lg:text-[28px]">
-          Trade Smarter on <span className="text-brand">Coinance</span>
+        <div className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-lime/30 bg-lime/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-lime">
+          <span className="h-1.5 w-1.5 rounded-full bg-lime" />
+          Institutional Trading Platform
+        </div>
+
+        <h2 className="font-display mt-3 text-2xl font-bold leading-snug tracking-tight text-white lg:text-[28px]">
+          Trade Smarter on <span className="text-lime">Coinance</span>
         </h2>
         <p className="mt-2 text-xs leading-relaxed text-white/65">
           Institutional-grade execution, deep liquidity, and unified multi-wallet custody built for active traders.
@@ -73,7 +63,7 @@ export function AuthBrandPanel() {
             const Icon = item.icon;
             return (
               <li key={item.title} className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.06] text-brand">
+                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#22252C] bg-[#121316] text-lime">
                   <Icon className="h-4 w-4" />
                 </div>
                 <div>
@@ -87,12 +77,12 @@ export function AuthBrandPanel() {
       </div>
 
       {/* Bottom mini BTC/USDT & ETH/USDT stat card */}
-      <div className="relative z-10 mt-6 rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 backdrop-blur-md">
+      <div className="relative z-10 mt-6 rounded-2xl border border-[#22252C] bg-[#121316] p-3.5">
         <div className="mb-2.5 flex items-center justify-between">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">
             Live Market Pulse
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-bull">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-bull/25 bg-bull/10 px-2 py-0.5 text-[10px] font-medium text-bull">
             <span className="h-1.5 w-1.5 rounded-full bg-bull animate-pulse" />
             24h Stream
           </span>
@@ -105,7 +95,7 @@ export function AuthBrandPanel() {
             return (
               <div
                 key={sym}
-                className="rounded-xl border border-white/10 bg-black/25 px-3 py-2.5"
+                className="rounded-xl border border-[#22252C] bg-[#0A0B0D] px-3 py-2.5"
               >
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5 min-w-0">

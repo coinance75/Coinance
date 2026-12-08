@@ -136,17 +136,16 @@ function ChallanModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+          className="absolute inset-0 bg-black/80"
           onClick={onClose}
         />
         <motion.div
           initial={{ opacity: 0, scale: 0.96, y: 8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 8 }}
-          className="glass-panel-elevated relative w-full max-w-md overflow-hidden rounded-2xl backdrop-blur-2xl"
+          className="okx-panel-elevated relative w-full max-w-md overflow-hidden rounded-2xl dark:border-[#22252C] dark:bg-[#121316]"
         >
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/50 to-cyan/40" />
-          <div className="flex items-center justify-between border-b border-line/60 px-5 py-4">
+          <div className="flex items-center justify-between border-b border-line px-5 py-4 dark:border-[#22252C]">
             <h3 className="font-display text-sm font-semibold tracking-tight">
               TDS Challan & Filing Tracker — {record.certificateNo}
             </h3>
@@ -182,9 +181,8 @@ function ChallanModal({
                     key={st}
                     type="button"
                     onClick={() => setStatus(st)}
-                    data-force-white={status === st ? 'true' : undefined}
                     className={`rounded-lg py-1.5 text-xs font-semibold capitalize transition-all ${
-                      status === st ? 'bg-brand text-white shadow-glow-brand' : 'text-muted hover:text-brand'
+                      status === st ? 'bg-brand text-onBrand' : 'text-muted hover:text-brand'
                     }`}
                   >
                     {st}
@@ -216,12 +214,11 @@ function ChallanModal({
 
             <button
               type="button"
-              data-force-white="true"
               onClick={() => {
                 onSave(record.id, status, status === 'pending' ? null : challanRef.trim() || null, bsrCode.trim() || null);
                 onClose();
               }}
-              className="w-full rounded-xl bg-brand py-2.5 text-xs font-semibold text-white shadow-glow-brand transition-all hover:bg-brand-400"
+              className="w-full rounded-xl bg-brand py-2.5 text-xs font-semibold text-onBrand transition-colors hover:bg-brand-400"
             >
               Save Filing Status
             </button>
@@ -258,14 +255,14 @@ function TdsCertificateModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="absolute inset-0 bg-black/70 backdrop-blur-sm print:hidden"
+          className="absolute inset-0 bg-black/80 print:hidden"
           onClick={onClose}
         />
         <motion.div
           initial={{ opacity: 0, scale: 0.96, y: 8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 8 }}
-          className="glass-panel-elevated relative w-full max-w-2xl overflow-hidden rounded-2xl backdrop-blur-2xl print:max-w-none print:border print:border-slate-300 print:bg-white print:text-slate-900 print:shadow-none"
+          className="okx-panel-elevated relative w-full max-w-2xl overflow-hidden rounded-2xl dark:border-[#22252C] dark:bg-[#121316] print:max-w-none print:border print:border-slate-300 print:bg-white print:text-slate-900 print:shadow-none"
         >
           <div className="flex items-center justify-between border-b border-line/60 px-6 py-4 print:hidden">
             <div className="flex items-center gap-2">
@@ -275,9 +272,8 @@ function TdsCertificateModal({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                data-force-white="true"
                 onClick={() => window.print()}
-                className="flex items-center gap-1.5 rounded-xl bg-brand px-3 py-1.5 text-xs font-semibold text-white shadow-glow-brand hover:bg-brand-400"
+                className="flex items-center gap-1.5 rounded-xl bg-brand px-3 py-1.5 text-xs font-semibold text-onBrand hover:bg-brand-400"
               >
                 <Printer className="h-3.5 w-3.5" />
                 Print / Save PDF
@@ -502,8 +498,7 @@ function TdsLedgerTab() {
     <div className="flex flex-col gap-5">
       {/* Configurable TDS Rates & Threshold Tracker */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-5 backdrop-blur-2xl lg:col-span-7">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/45 to-cyan/35" />
+        <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-5 dark:border-[#22252C] dark:bg-[#121316] lg:col-span-7">
           <div className="mb-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Percent className="h-4 w-4 text-brand" />
@@ -574,8 +569,7 @@ function TdsLedgerTab() {
           </div>
         </div>
 
-        <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-5 backdrop-blur-2xl lg:col-span-5">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan/45 to-brand/35" />
+        <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-5 dark:border-[#22252C] dark:bg-[#121316] lg:col-span-5">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="font-display text-sm font-semibold tracking-tight">194S Threshold Tracker</h3>
             <div className="flex rounded-lg border border-line/60 bg-bg-input/60 p-0.5 text-[11px]">
@@ -583,10 +577,9 @@ function TdsLedgerTab() {
                 <button
                   key={th}
                   type="button"
-                  data-force-white={thresholdMode === th ? 'true' : undefined}
                   onClick={() => setThresholdMode(th)}
                   className={`tabular tabular-nums rounded-md px-2.5 py-1 font-semibold transition-all ${
-                    thresholdMode === th ? 'bg-brand text-white shadow-glow-brand' : 'text-muted hover:text-brand'
+                    thresholdMode === th ? 'bg-brand text-onBrand' : 'text-muted hover:text-brand'
                   }`}
                 >
                   ₹{th.toLocaleString('en-IN')}
@@ -625,7 +618,7 @@ function TdsLedgerTab() {
 
       {/* Per-user & Per-period Summary Cards */}
       {deducteeSummary.length > 0 && (
-        <div className="glass-panel rounded-2xl p-4 backdrop-blur-2xl">
+        <div className="okx-panel rounded-2xl p-4 dark:border-[#22252C] dark:bg-[#121316]">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="font-display text-xs font-semibold uppercase tracking-wider text-muted">
               Per-Deductee & Period TDS Summary
@@ -658,8 +651,7 @@ function TdsLedgerTab() {
       )}
 
       {/* TDS Ledger Table */}
-      <div className="glass-panel-elevated relative overflow-hidden rounded-2xl backdrop-blur-2xl">
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/45 to-cyan/35" />
+      <div className="okx-panel-elevated relative overflow-hidden rounded-2xl dark:border-[#22252C] dark:bg-[#121316]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 px-4 py-3.5">
           <div className="flex items-center gap-2">
             <h3 className="font-display text-sm font-semibold tracking-tight">TDS Deduction & Challan Ledger</h3>
@@ -974,8 +966,7 @@ function TaxGstSummaryTab() {
   return (
     <div className="flex flex-col gap-5">
       {/* Controls Bar: Jurisdiction Selector & Period Filter */}
-      <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-4 backdrop-blur-2xl">
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/45 to-cyan/35" />
+      <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-4 dark:border-[#22252C] dark:bg-[#121316]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-muted">Tax Regime:</span>
@@ -989,11 +980,10 @@ function TaxGstSummaryTab() {
               <button
                 key={opt.id}
                 type="button"
-                data-force-white={taxMode === opt.id ? 'true' : undefined}
                 onClick={() => setTaxMode(opt.id)}
                 className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
                   taxMode === opt.id
-                    ? 'bg-brand text-white shadow-glow-brand'
+                    ? 'bg-brand text-onBrand'
                     : 'border border-line/60 bg-bg-input/70 text-muted hover:text-brand'
                 }`}
               >
@@ -1045,8 +1035,7 @@ function TaxGstSummaryTab() {
       {/* Net vs Gross Revenue KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Glass3DTilt maxTilt={5} scaleOnHover={1.015} glare className="rounded-2xl">
-          <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-4 backdrop-blur-2xl">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/40 to-transparent" />
+          <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-4 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="text-xs font-medium text-muted">Gross Fee Revenue</div>
             <div className="tabular tabular-nums mt-2 font-display text-2xl font-bold">
               ${formatCompact(totals.gross)}
@@ -1056,8 +1045,7 @@ function TaxGstSummaryTab() {
         </Glass3DTilt>
 
         <Glass3DTilt maxTilt={5} scaleOnHover={1.015} glare className="rounded-2xl">
-          <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-4 backdrop-blur-2xl">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/40 to-transparent" />
+          <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-4 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="text-xs font-medium text-muted">Output GST / Tax Payable</div>
             <div className="tabular tabular-nums mt-2 font-display text-2xl font-bold text-brand">
               ${formatCompact(totals.tax)}
@@ -1073,8 +1061,7 @@ function TaxGstSummaryTab() {
         </Glass3DTilt>
 
         <Glass3DTilt maxTilt={5} scaleOnHover={1.015} glare className="rounded-2xl">
-          <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-4 backdrop-blur-2xl">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan/40 to-transparent" />
+          <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-4 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="text-xs font-medium text-muted">Net Post-Tax Revenue</div>
             <div className="tabular tabular-nums mt-2 font-display text-2xl font-bold text-bull">
               ${formatCompact(totals.net)}
@@ -1084,8 +1071,7 @@ function TaxGstSummaryTab() {
         </Glass3DTilt>
 
         <Glass3DTilt maxTilt={5} scaleOnHover={1.015} glare className="rounded-2xl">
-          <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-4 backdrop-blur-2xl">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan/40 to-transparent" />
+          <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-4 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="text-xs font-medium text-muted">Taxable Events</div>
             <div className="tabular tabular-nums mt-2 font-display text-2xl font-bold text-cyan-500 dark:text-cyan">
               {totals.txCount.toLocaleString()}
@@ -1096,8 +1082,7 @@ function TaxGstSummaryTab() {
       </div>
 
       {/* Fee Streams Tax Table */}
-      <div className="glass-panel-elevated relative overflow-hidden rounded-2xl backdrop-blur-2xl">
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/45 to-cyan/35" />
+      <div className="okx-panel-elevated relative overflow-hidden rounded-2xl dark:border-[#22252C] dark:bg-[#121316]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 px-4 py-3.5">
           <div>
             <h3 className="font-display text-sm font-semibold tracking-tight">
@@ -1159,7 +1144,7 @@ function TaxGstSummaryTab() {
                     <div className="font-semibold">{row.label}</div>
                     <div className="mt-1 h-1 w-28 overflow-hidden rounded-full bg-bg-input">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-brand to-cyan"
+                        className="h-full rounded-full bg-bull"
                         style={{ width: `${Math.round((row.grossRevenue / maxGross) * 100)}%` }}
                       />
                     </div>
@@ -1390,8 +1375,7 @@ function InvoicesBillingTab() {
     <div className="flex flex-col gap-5">
       <div className="grid gap-5 xl:grid-cols-12">
         {/* Interactive Builder Form */}
-        <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-5 backdrop-blur-2xl xl:col-span-5 print:hidden">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/45 to-cyan/35" />
+        <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-5 dark:border-[#22252C] dark:bg-[#121316] xl:col-span-5 print:hidden">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ReceiptText className="h-4 w-4 text-brand" />
@@ -1669,9 +1653,8 @@ function InvoicesBillingTab() {
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
-                data-force-white="true"
                 onClick={handleIssueInvoice}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-white shadow-glow-brand transition-all hover:bg-brand-400"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-onBrand transition-colors hover:bg-brand-400"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Save & Issue Invoice
@@ -1706,8 +1689,8 @@ function InvoicesBillingTab() {
         </div>
 
         {/* Live Branded Invoice Preview (Printable) */}
-        <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-6 backdrop-blur-2xl xl:col-span-7 print:border print:border-slate-300 print:bg-white print:text-slate-900 print:shadow-none">
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand via-brand-400 to-cyan" />
+        <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-6 dark:border-[#22252C] dark:bg-[#121316] xl:col-span-7 print:border print:border-slate-300 print:bg-white print:text-slate-900 print:shadow-none">
+          <div className="absolute inset-x-0 top-0 h-1 bg-brand dark:bg-lime" />
 
           <div className="mb-4 flex items-center justify-between border-b border-line/50 pb-3 print:hidden">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
@@ -1724,9 +1707,8 @@ function InvoicesBillingTab() {
               </button>
               <button
                 type="button"
-                data-force-white="true"
                 onClick={() => window.print()}
-                className="flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-brand-400"
+                className="flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1 text-[11px] font-semibold text-onBrand hover:bg-brand-400"
               >
                 <Printer className="h-3 w-3" />
                 Print / PDF
@@ -1873,8 +1855,7 @@ function InvoicesBillingTab() {
       </div>
 
       {/* Interactive Invoice History List */}
-      <div className="glass-panel-elevated relative overflow-hidden rounded-2xl backdrop-blur-2xl print:hidden">
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/40 to-cyan/35" />
+      <div className="okx-panel-elevated relative overflow-hidden rounded-2xl dark:border-[#22252C] dark:bg-[#121316] print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 px-4 py-3.5">
           <div className="flex items-center gap-2">
             <h3 className="font-display text-sm font-semibold tracking-tight">Issued Invoice History</h3>
@@ -2046,7 +2027,7 @@ export function AdminInvoicesTax({ initialSubTab = 'tds' }: { initialSubTab?: Ta
         </div>
 
         {/* Sub-tab pill rail */}
-        <div className="glass-panel flex flex-wrap items-center gap-1 rounded-2xl p-1 backdrop-blur-2xl">
+        <div className="okx-panel flex flex-wrap items-center gap-1 rounded-2xl p-1 dark:border-[#22252C] dark:bg-[#121316]">
           {tabs.map((t) => {
             const Icon = t.icon;
             const active = subTab === t.id;
@@ -2054,10 +2035,9 @@ export function AdminInvoicesTax({ initialSubTab = 'tds' }: { initialSubTab?: Ta
               <button
                 key={t.id}
                 type="button"
-                data-force-white={active ? 'true' : undefined}
                 onClick={() => setSubTab(t.id)}
                 className={`relative flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
-                  active ? 'bg-brand text-white shadow-glow-brand' : 'text-muted hover:text-brand'
+                  active ? 'bg-brand text-onBrand' : 'text-muted hover:text-brand'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -2071,8 +2051,7 @@ export function AdminInvoicesTax({ initialSubTab = 'tds' }: { initialSubTab?: Ta
       {/* Top KPI strip */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 print:hidden">
         <Glass3DTilt maxTilt={5} scaleOnHover={1.015} glare className="rounded-2xl">
-          <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-4 backdrop-blur-2xl">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/45 to-transparent" />
+          <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-4 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="text-xs font-medium text-muted">TDS Deducted (Ledger)</div>
             <div className="tabular tabular-nums mt-1.5 font-display text-2xl font-bold text-brand">
               ${formatCompact(kpiSummary.tdsTotal)}
@@ -2082,8 +2061,7 @@ export function AdminInvoicesTax({ initialSubTab = 'tds' }: { initialSubTab?: Ta
         </Glass3DTilt>
 
         <Glass3DTilt maxTilt={5} scaleOnHover={1.015} glare className="rounded-2xl">
-          <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-4 backdrop-blur-2xl">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan/45 to-transparent" />
+          <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-4 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="text-xs font-medium text-muted">GST / Output Tax Accrued</div>
             <div className="tabular tabular-nums mt-1.5 font-display text-2xl font-bold text-cyan-500 dark:text-cyan">
               ${formatCompact(kpiSummary.gstTaxEst)}
@@ -2093,8 +2071,7 @@ export function AdminInvoicesTax({ initialSubTab = 'tds' }: { initialSubTab?: Ta
         </Glass3DTilt>
 
         <Glass3DTilt maxTilt={5} scaleOnHover={1.015} glare className="rounded-2xl">
-          <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-4 backdrop-blur-2xl">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-bull/45 to-transparent" />
+          <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-4 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="text-xs font-medium text-muted">Cumulative Fee Streams</div>
             <div className="tabular tabular-nums mt-1.5 font-display text-2xl font-bold text-bull">
               ${formatCompact(kpiSummary.grossStreams)}
@@ -2104,8 +2081,7 @@ export function AdminInvoicesTax({ initialSubTab = 'tds' }: { initialSubTab?: Ta
         </Glass3DTilt>
 
         <Glass3DTilt maxTilt={5} scaleOnHover={1.015} glare className="rounded-2xl">
-          <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-4 backdrop-blur-2xl">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/45 to-transparent" />
+          <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-4 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="text-xs font-medium text-muted">Invoices Issued</div>
             <div className="tabular tabular-nums mt-1.5 font-display text-2xl font-bold">
               {invoices.length}
