@@ -33,7 +33,7 @@ const PreviewTickerRow = memo(function PreviewTickerRow({
   const up = pct >= 0;
 
   return (
-    <div className="glass-panel glass-shimmer flex items-center justify-between rounded-xl px-2.5 py-2">
+    <div className="flex items-center justify-between rounded-xl border border-line bg-bg-card px-2.5 py-2 dark:border-[#22252C] dark:bg-[#17191E]">
       <div className="flex items-center gap-2">
         <CoinIcon base={coin.base} size={22} />
         <span className="text-xs font-semibold text-white">{coin.base}/USDT</span>
@@ -57,16 +57,10 @@ export function CrossPlatformShowcase({
   if (Capacitor.isNativePlatform()) return null;
 
   return (
-    <section className="glass-panel-elevated glass-mesh-bg relative overflow-hidden rounded-3xl p-5 md:p-8">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none !absolute inset-0 !z-0 overflow-hidden rounded-3xl"
-      >
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/45 to-transparent" />
-      </div>
+    <section className="relative overflow-hidden rounded-3xl border border-line bg-bg-card p-5 dark:border-[#22252C] dark:bg-[#0A0B0D] md:p-8">
       <div className="relative z-10 grid items-center gap-6 md:grid-cols-2">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg-elevate px-3 py-1 text-xs font-semibold text-white dark:border-[#22252C] dark:bg-[#121316] dark:text-[#B8FF00]">
             <Smartphone className="h-3.5 w-3.5" /> Multi-Platform Exchange
           </span>
           <h2 className="font-display mt-3 text-2xl font-bold tracking-tight text-white md:text-3xl">
@@ -94,7 +88,7 @@ export function CrossPlatformShowcase({
               <button
                 type="button"
                 onClick={onOpenDownload}
-                className="glass-shimmer flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand to-brand-400 px-4 py-2.5 text-xs font-semibold text-onBrand shadow-glow-brand transition-all hover:brightness-110 active:scale-[0.98]"
+                className="flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-xs font-semibold text-onBrand transition-opacity hover:opacity-90 active:scale-[0.98]"
               >
                 <Download className="h-4 w-4" /> Download App (APK / Stores)
               </button>
@@ -102,16 +96,16 @@ export function CrossPlatformShowcase({
             <button
               type="button"
               onClick={() => onNavigate('trade')}
-              className="glass-panel glass-shimmer flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-white transition-all hover:border-brand/40 active:scale-[0.98]"
+              className="flex items-center gap-2 rounded-full border border-line bg-bg-elevate px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] active:scale-[0.98]"
             >
-              <Smartphone className="h-4 w-4 text-brand" /> Launch Web Terminal
+              <Smartphone className="h-4 w-4 text-white dark:text-[#B8FF00]" /> Launch Web Terminal
             </button>
             <button
               type="button"
               onClick={() => onNavigate('assets')}
-              className="glass-panel glass-shimmer flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-white transition-all hover:border-brand/40 active:scale-[0.98]"
+              className="flex items-center gap-2 rounded-full border border-line bg-bg-elevate px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] active:scale-[0.98]"
             >
-              <Shield className="h-4 w-4 text-brand" /> Manage Wallets
+              <Shield className="h-4 w-4 text-white dark:text-[#B8FF00]" /> Manage Wallets
             </button>
           </div>
 
@@ -126,10 +120,10 @@ export function CrossPlatformShowcase({
                   key={store.label}
                   type="button"
                   onClick={onOpenDownload}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line/80 bg-bg-input/70 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:border-brand/50 hover:text-brand"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg-elevate px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:border-brand/40 dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026]"
                 >
                   <span>{store.label}</span>
-                  <span className="rounded bg-bg-elevate px-1.5 py-0.5 text-[10px] text-muted">
+                  <span className="rounded bg-bg-hover px-1.5 py-0.5 text-[10px] text-muted dark:bg-[#1E2026]">
                     {store.badge}
                   </span>
                 </button>
@@ -138,26 +132,21 @@ export function CrossPlatformShowcase({
           )}
         </div>
 
-        {/* Crisp 3D glass mobile preview frame */}
+        {/* Crisp obsidian mobile preview frame */}
         <div className="perspective-1200 relative flex justify-center md:justify-end">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute right-6 top-6 h-48 w-48 rounded-full bg-brand/15 blur-3xl"
-          />
           <Glass3DTilt
             maxTilt={6}
-            scaleOnHover={1.02}
-            glare
+            scaleOnHover={1.015}
+            glare={false}
             className="w-full max-w-[290px] rounded-[28px]"
             innerClassName="rounded-[28px] preserve-3d"
           >
-            <div className="glass-panel-elevated preserve-3d relative w-full rounded-[28px] border-2 border-line/80 p-4 shadow-glass-lg">
-              <div className="mx-auto mb-3 h-1.5 w-14 rounded-full bg-line" />
+            <div className="preserve-3d relative w-full rounded-[28px] border border-line bg-bg-elevate p-4 dark:border-[#22252C] dark:bg-[#121316]">
+              <div className="mx-auto mb-3 h-1.5 w-14 rounded-full bg-line dark:bg-[#22252C]" />
               <div className="flex items-center justify-between">
                 <CoinanceLogo
                   size="sm"
                   wordmarkSuffix="Mobile"
-                  markClassName="shadow-sm"
                   wordmarkClassName="text-xs"
                 />
                 <span className="rounded-full border border-bull/30 bg-bull/10 px-2 py-0.5 text-[10px] font-semibold text-bull">
@@ -166,7 +155,7 @@ export function CrossPlatformShowcase({
               </div>
 
               <div
-                className="glass-panel glass-shimmer mt-3 rounded-xl p-3"
+                className="mt-3 rounded-xl border border-line bg-bg-card p-3 dark:border-[#22252C] dark:bg-[#17191E]"
                 style={{ transform: 'translateZ(14px)' }}
               >
                 <div className="text-[10px] text-muted">Portfolio Snapshot</div>
@@ -175,7 +164,7 @@ export function CrossPlatformShowcase({
                   <span className="rounded-lg bg-bull/15 py-1 text-center text-[10px] font-semibold text-bull">
                     Deposit
                   </span>
-                  <span className="rounded-lg bg-brand/15 py-1 text-center text-[10px] font-semibold text-brand">
+                  <span className="rounded-lg border border-line bg-bg-elevate py-1 text-center text-[10px] font-semibold text-white dark:border-[#22252C] dark:bg-[#121316]">
                     Transfer
                   </span>
                 </div>

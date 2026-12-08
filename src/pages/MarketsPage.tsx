@@ -71,11 +71,11 @@ const ASSET_CLASS_LABEL: Record<AssetClass, string> = {
 const CATEGORY_BADGE: Record<MarketCategory, { label: string; cls: string }> = {
   'Crypto Major': {
     label: 'Major',
-    cls: 'border-brand/30 bg-brand/10 text-brand',
+    cls: 'border-line bg-bg-elevate text-white dark:border-[#22252C] dark:bg-[#17191E]',
   },
   'Crypto Minor': {
     label: 'Minor',
-    cls: 'border-line bg-bg-elevate text-muted',
+    cls: 'border-line bg-bg-elevate text-muted dark:border-[#22252C] dark:bg-[#17191E]',
   },
   'Metals & Commodities': {
     label: 'Metal/Oil',
@@ -87,7 +87,7 @@ const CATEGORY_BADGE: Record<MarketCategory, { label: string; cls: string }> = {
   },
   Futures: {
     label: 'Perp',
-    cls: 'border-brand/35 bg-brand/10 text-brand',
+    cls: 'border-brand/30 bg-brand/10 text-brand dark:border-[#B8FF00]/35 dark:bg-[#B8FF00]/10 dark:text-[#B8FF00]',
   },
 };
 
@@ -203,8 +203,8 @@ const MarketRow = memo(function MarketRow({
           onSelectSymbol(symbol);
         }
       }}
-      className={`group grid h-[68px] w-full cursor-pointer grid-cols-[1.65fr_1fr_0.95fr_0.7fr] items-center gap-2 border-b border-line/40 px-3 text-left transition-colors hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 md:grid-cols-[1.75fr_0.95fr_0.95fr_0.95fr_0.9fr_0.85fr] md:px-4 ${
-        inspected ? 'bg-brand/5' : ''
+      className={`group grid h-[68px] w-full cursor-pointer grid-cols-[1.55fr_0.95fr_0.85fr_0.65fr] items-center gap-2 border-b border-line/70 px-3 text-left transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:hover:bg-[#1E2026] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 md:grid-cols-[1.75fr_0.85fr_0.9fr_0.85fr_0.8fr_1.15fr] md:px-4 ${
+        inspected ? 'bg-bg-hover/70 dark:bg-[#17191E]' : ''
       }`}
     >
       {/* Name + favorite star + category/leverage/new badges + inline specs */}
@@ -215,12 +215,12 @@ const MarketRow = memo(function MarketRow({
             e.stopPropagation();
             onToggleFav(symbol);
           }}
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-bg-elevate"
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-bg-elevate dark:hover:bg-[#17191E]"
           aria-label={fav ? 'Remove from favorites' : 'Add to favorites'}
         >
           <Star
             className={`h-3.5 w-3.5 transition-colors ${
-              fav ? 'fill-brand text-brand' : 'text-muted hover:text-white'
+              fav ? 'fill-brand text-brand dark:fill-[#B8FF00] dark:text-[#B8FF00]' : 'text-muted hover:text-white'
             }`}
           />
         </button>
@@ -232,12 +232,12 @@ const MarketRow = memo(function MarketRow({
               <span className="font-sans text-xs font-normal text-muted">/{quote}</span>
             </span>
             {isNewListing && (
-              <span className="shrink-0 rounded border border-emerald-500/35 bg-emerald-500/15 px-1 py-[1px] text-[9px] font-bold uppercase tracking-wider text-emerald-500 dark:text-emerald-300">
+              <span className="shrink-0 rounded border border-bull/35 bg-bull/15 px-1 py-[1px] text-[9px] font-bold uppercase tracking-wider text-bull dark:border-[#B8FF00]/35 dark:bg-[#B8FF00]/10 dark:text-[#B8FF00]">
                 NEW
               </span>
             )}
             {isFuturesFilter && category !== 'Futures' && (
-              <span className="shrink-0 rounded border border-brand/30 bg-brand/10 px-1 py-[1px] text-[9px] font-bold uppercase tracking-wider text-brand">
+              <span className="shrink-0 rounded border border-brand/30 bg-brand/10 px-1 py-[1px] text-[9px] font-bold uppercase tracking-wider text-brand dark:border-[#B8FF00]/35 dark:bg-[#B8FF00]/10 dark:text-[#B8FF00]">
                 Perp
               </span>
             )}
@@ -246,7 +246,7 @@ const MarketRow = memo(function MarketRow({
             >
               {badge.label}
             </span>
-            <span className="tabular hidden shrink-0 rounded border border-line bg-bg-elevate px-1 py-[1px] text-[9px] font-semibold text-muted sm:inline-flex">
+            <span className="tabular hidden shrink-0 rounded border border-line bg-bg-elevate px-1 py-[1px] text-[9px] font-semibold text-muted dark:border-[#22252C] dark:bg-[#17191E] sm:inline-flex">
               {maxLeverage}x
             </span>
           </div>
@@ -295,7 +295,7 @@ const MarketRow = memo(function MarketRow({
       {/* Change badge (mobile + desktop) */}
       <div className="flex justify-end">
         <span
-          className={`tabular inline-block min-w-[66px] rounded-md px-2 py-1 text-right text-xs font-semibold ${
+          className={`tabular inline-block min-w-[62px] rounded-md px-2 py-1 text-right text-xs font-semibold ${
             up ? 'bg-bull/15 text-bull' : 'bg-bear/15 text-bear'
           }`}
         >
@@ -309,9 +309,16 @@ const MarketRow = memo(function MarketRow({
         {formatCompact(volume24h)}
       </div>
 
-      {/* Sparkline + Specs button */}
+      {/* Sparkline + Specs + Trade CTA */}
       <div className="flex items-center justify-end gap-1.5">
-        <Sparkline data={spark} width={60} height={24} />
+        <Sparkline
+          data={spark}
+          width={56}
+          height={24}
+          stroke={up ? '#00C076' : '#F6465D'}
+          fill={up ? 'rgba(0, 192, 118, 0.16)' : 'rgba(246, 70, 93, 0.16)'}
+          className="hidden sm:block"
+        />
         <button
           type="button"
           title={specsTooltip}
@@ -321,13 +328,24 @@ const MarketRow = memo(function MarketRow({
           }}
           aria-label={`Inspect ${base}/${quote} instrument specs`}
           aria-pressed={inspected}
-          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors ${
+          className={`hidden h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors sm:flex ${
             inspected
-              ? 'border-brand/50 bg-brand/15 text-brand'
-              : 'border-line bg-bg-elevate text-muted hover:border-brand/40 hover:text-white'
+              ? 'border-brand/50 bg-brand/10 text-brand dark:border-[#B8FF00]/45 dark:bg-[#B8FF00]/10 dark:text-[#B8FF00]'
+              : 'border-line bg-bg-elevate text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#17191E]'
           }`}
         >
           <FileText className="h-3 w-3" />
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelectSymbol(symbol);
+          }}
+          aria-label={`Trade ${base}/${quote}`}
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-bg-elevate px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:border-transparent hover:bg-brand hover:text-onBrand group-hover:border-transparent group-hover:bg-brand group-hover:text-onBrand dark:border-[#22252C] dark:bg-[#17191E]"
+        >
+          Trade
         </button>
       </div>
     </div>
@@ -599,7 +617,7 @@ export const MarketsPage = memo(function MarketsPage({
         {/* Header */}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand">
+            <span className="inline-flex items-center gap-1.5 rounded border border-line bg-bg-elevate px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand dark:border-[#B8FF00]/35 dark:bg-[#B8FF00]/10 dark:text-[#B8FF00]">
               Multi-Asset Markets
             </span>
             <h1 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-white md:text-3xl">
@@ -612,13 +630,13 @@ export const MarketsPage = memo(function MarketsPage({
 
           <div className="flex items-center gap-2">
             <StreamStatusBadge compact className="md:hidden" />
-            <div className="rounded-lg border border-line bg-bg-card px-3 py-1.5 text-xs">
+            <div className="rounded-lg border border-line bg-bg-card px-3 py-1.5 text-xs dark:border-[#22252C] dark:bg-[#121316]">
               <span className="text-muted">Pairs </span>
               <span className="tabular font-semibold text-white">{rows.length}</span>
             </div>
-            <div className="hidden items-center gap-2 rounded-lg border border-line bg-bg-card px-3 py-1.5 text-xs sm:flex">
+            <div className="hidden items-center gap-2 rounded-lg border border-line bg-bg-card px-3 py-1.5 text-xs dark:border-[#22252C] dark:bg-[#121316] sm:flex">
               <span className="tabular font-semibold text-bull">{gainersCount} Up</span>
-              <span className="text-line">·</span>
+              <span className="text-line dark:text-[#22252C]">·</span>
               <span className="tabular font-semibold text-bear">{losersCount} Down</span>
             </div>
           </div>
@@ -633,7 +651,7 @@ export const MarketsPage = memo(function MarketsPage({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search symbol, name, asset class, or pair"
               aria-label="Search markets"
-              className="h-10 w-full rounded-xl border border-line bg-bg-card pl-9 pr-9 text-sm text-white placeholder:text-muted transition-colors focus:border-brand focus:outline-none"
+              className="h-9 w-full rounded-lg border border-line bg-bg-input pl-9 pr-9 text-sm text-white placeholder:text-muted transition-colors focus:border-brand/50 focus:outline-none dark:border-[#22252C] dark:bg-[#121316]"
             />
             {query && (
               <button
@@ -655,10 +673,10 @@ export const MarketsPage = memo(function MarketsPage({
                   key={f}
                   type="button"
                   onClick={() => setFilter(f)}
-                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                     active
                       ? 'border-brand bg-brand text-onBrand'
-                      : 'border-line bg-bg-card text-muted hover:border-brand/40 hover:text-white'
+                      : 'border-line bg-bg-card text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]'
                   }`}
                 >
                   {f === 'Favorites' && <Star className={`h-3 w-3 ${active ? 'fill-onBrand' : ''}`} />}
@@ -690,15 +708,17 @@ export const MarketsPage = memo(function MarketsPage({
                   onClick={() => handleSelectSubBoard(board.id)}
                   className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
                     active
-                      ? 'border-brand/50 bg-brand/15 text-brand'
-                      : 'border-line bg-bg-card text-muted hover:border-brand/40 hover:text-white'
+                      ? 'border-brand/40 bg-brand/10 text-brand dark:border-[#B8FF00]/45 dark:bg-[#B8FF00]/10 dark:text-[#B8FF00]'
+                      : 'border-line bg-bg-card text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
                   <span>{board.label}</span>
                   <span
                     className={`tabular rounded-full px-1.5 py-[1px] text-[10px] ${
-                      active ? 'bg-brand/20 text-brand' : 'bg-bg-elevate text-muted'
+                      active
+                        ? 'bg-brand/15 text-brand dark:bg-[#B8FF00]/15 dark:text-[#B8FF00]'
+                        : 'bg-bg-elevate text-muted dark:bg-[#17191E]'
                     }`}
                   >
                     {count}
@@ -708,15 +728,15 @@ export const MarketsPage = memo(function MarketsPage({
             })}
           </div>
           <div className="hidden items-center gap-1.5 text-[11px] text-muted md:flex">
-            <FileText className="h-3.5 w-3.5 text-brand" />
+            <FileText className="h-3.5 w-3.5 text-white dark:text-[#B8FF00]" />
             <span>Click the spec icon on any row to expand full instrument specs</span>
           </div>
         </div>
 
         {/* Expandable Instrument Specs Strip (auto-measured by ResizeObserver) */}
         {inspectedCoin && (
-          <div className="rounded-xl border border-brand/35 bg-bg-card p-3 shadow-card">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-2">
+          <div className="rounded-xl border border-line bg-bg-card p-3 dark:border-[#22252C] dark:bg-[#121316]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 dark:border-[#22252C]">
               <div className="flex items-center gap-2">
                 <CoinIcon base={inspectedCoin.base} size={22} />
                 <span className="font-display text-sm font-bold text-white">
@@ -731,7 +751,7 @@ export const MarketsPage = memo(function MarketsPage({
                   {ASSET_CLASS_LABEL[inspectedCoin.assetClass]} · {inspectedCoin.category}
                 </span>
                 {inspectedCoin.isNewListing && (
-                  <span className="rounded border border-emerald-500/35 bg-emerald-500/15 px-1.5 py-[1px] text-[10px] font-bold uppercase tracking-wider text-emerald-500 dark:text-emerald-300">
+                  <span className="rounded border border-bull/35 bg-bull/15 px-1.5 py-[1px] text-[10px] font-bold uppercase tracking-wider text-bull dark:border-[#B8FF00]/35 dark:bg-[#B8FF00]/10 dark:text-[#B8FF00]">
                     NEW
                   </span>
                 )}
@@ -740,7 +760,7 @@ export const MarketsPage = memo(function MarketsPage({
                 <button
                   type="button"
                   onClick={() => handleSelectSymbol(inspectedCoin.symbol)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1 text-xs font-semibold text-onBrand transition-opacity hover:opacity-95"
+                  className="inline-flex items-center gap-1 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-onBrand transition-opacity hover:opacity-90"
                 >
                   Trade {inspectedCoin.base}
                   <ArrowUpRight className="h-3.5 w-3.5" />
@@ -749,7 +769,7 @@ export const MarketsPage = memo(function MarketsPage({
                   type="button"
                   onClick={() => setInspectedSymbol(null)}
                   aria-label="Close instrument specs strip"
-                  className="rounded-lg border border-line bg-bg-elevate p-1 text-muted transition-colors hover:border-brand/50 hover:text-white"
+                  className="rounded-lg border border-line bg-bg-elevate p-1 text-muted transition-colors hover:border-brand/50 hover:text-white dark:border-[#22252C] dark:bg-[#17191E]"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -757,40 +777,40 @@ export const MarketsPage = memo(function MarketsPage({
             </div>
 
             <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3 lg:grid-cols-6">
-              <div className="rounded-lg border border-line/70 bg-bg-elevate px-2.5 py-1.5">
+              <div className="rounded-lg border border-line bg-bg-elevate px-2.5 py-1.5 dark:border-[#22252C] dark:bg-[#17191E]">
                 <div className="text-[10px] uppercase tracking-wider text-muted">Tick Size</div>
                 <div className="tabular mt-0.5 font-semibold text-white">
                   {formatSpecDecimal(inspectedCoin.tickSize)} {inspectedCoin.quote}
                 </div>
               </div>
-              <div className="rounded-lg border border-line/70 bg-bg-elevate px-2.5 py-1.5">
+              <div className="rounded-lg border border-line bg-bg-elevate px-2.5 py-1.5 dark:border-[#22252C] dark:bg-[#17191E]">
                 <div className="text-[10px] uppercase tracking-wider text-muted">Lot Size</div>
                 <div className="tabular mt-0.5 font-semibold text-white">
                   {formatSpecDecimal(inspectedCoin.lotSize)} {inspectedCoin.base}
                 </div>
               </div>
-              <div className="rounded-lg border border-line/70 bg-bg-elevate px-2.5 py-1.5">
+              <div className="rounded-lg border border-line bg-bg-elevate px-2.5 py-1.5 dark:border-[#22252C] dark:bg-[#17191E]">
                 <div className="text-[10px] uppercase tracking-wider text-muted">Min Notional</div>
                 <div className="tabular mt-0.5 font-semibold text-white">
                   {quotePrefix(inspectedCoin.quote)}
                   {formatSpecDecimal(inspectedCoin.minNotional)} {inspectedCoin.quote}
                 </div>
               </div>
-              <div className="rounded-lg border border-line/70 bg-bg-elevate px-2.5 py-1.5">
+              <div className="rounded-lg border border-line bg-bg-elevate px-2.5 py-1.5 dark:border-[#22252C] dark:bg-[#17191E]">
                 <div className="text-[10px] uppercase tracking-wider text-muted">Max Leverage</div>
-                <div className="tabular mt-0.5 font-semibold text-brand">
+                <div className="tabular mt-0.5 font-semibold text-brand dark:text-[#B8FF00]">
                   {inspectedCoin.maxLeverage}x
                 </div>
               </div>
-              <div className="rounded-lg border border-line/70 bg-bg-elevate px-2.5 py-1.5">
+              <div className="rounded-lg border border-line bg-bg-elevate px-2.5 py-1.5 dark:border-[#22252C] dark:bg-[#17191E]">
                 <div className="text-[10px] uppercase tracking-wider text-muted">Maker / Taker Fee</div>
                 <div className="tabular mt-0.5 font-semibold text-white">
                   {formatFeePct(inspectedCoin.makerFee)} / {formatFeePct(inspectedCoin.takerFee)}
                 </div>
               </div>
-              <div className="rounded-lg border border-line/70 bg-bg-elevate px-2.5 py-1.5">
+              <div className="rounded-lg border border-line bg-bg-elevate px-2.5 py-1.5 dark:border-[#22252C] dark:bg-[#17191E]">
                 <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-muted">
-                  <Clock className="h-2.5 w-2.5 text-brand" />
+                  <Clock className="h-2.5 w-2.5 text-white dark:text-[#B8FF00]" />
                   Trading Hours
                 </div>
                 <div className="mt-0.5 truncate font-semibold text-white" title={inspectedCoin.tradingHours}>
@@ -803,9 +823,9 @@ export const MarketsPage = memo(function MarketsPage({
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-2xl border border-line bg-bg-card shadow-card">
+      <div className="overflow-hidden rounded-2xl border border-line bg-bg-card dark:border-[#22252C] dark:bg-[#121316]">
         {/* Header row */}
-        <div className="grid grid-cols-[1.65fr_1fr_0.95fr_0.7fr] items-center gap-2 border-b border-line bg-bg-elevate px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted md:grid-cols-[1.75fr_0.95fr_0.95fr_0.95fr_0.9fr_0.85fr] md:px-4">
+        <div className="grid grid-cols-[1.55fr_0.95fr_0.85fr_0.65fr] items-center gap-2 border-b border-line bg-bg-elevate px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted dark:border-[#22252C] dark:bg-[#0A0B0D] md:grid-cols-[1.75fr_0.85fr_0.9fr_0.85fr_0.8fr_1.15fr] md:px-4">
           <div className="pl-8">Pair</div>
           <div className="text-right md:hidden">Price / Vol</div>
           <div className="hidden justify-end md:flex">
@@ -818,7 +838,7 @@ export const MarketsPage = memo(function MarketsPage({
           <div className="hidden justify-end md:flex">
             <SortHeader label="24h Volume" k="volume24h" />
           </div>
-          <div className="text-right">Trend / Specs</div>
+          <div className="text-right">Action</div>
         </div>
 
         {/* Virtualized rows — GPU translate3d + cell-level useSymbolPrice */}
