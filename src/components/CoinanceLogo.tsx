@@ -38,7 +38,7 @@ function getGapClass(px: number): string {
 /**
  * Coinance institutional brand mark and wordmark.
  * Renders a geometric interlocking "C" and faceted diamond/prism coin emblem
- * inside a Coral/Pink squircle badge with unique per-instance SVG IDs.
+ * inside an OKX Obsidian squircle badge with unique per-instance SVG IDs.
  */
 export function CoinanceLogo({
   size = 'md',
@@ -50,10 +50,8 @@ export function CoinanceLogo({
   wordmarkClassName = '',
 }: CoinanceLogoProps) {
   const uid = useId().replace(/:/g, '');
-  const bgGradId = `coinance-bg-${uid}`;
-  const edgeGradId = `coinance-edge-${uid}`;
-  const sheenGradId = `coinance-sheen-${uid}`;
   const markGradId = `coinance-mark-${uid}`;
+  const limeGradId = `coinance-lime-${uid}`;
 
   const px = typeof size === 'number' ? size : SIZE_MAP[size];
   const gapClass = getGapClass(px);
@@ -71,43 +69,28 @@ export function CoinanceLogo({
         className={`shrink-0 rounded-[26.5%] ${markClassName}`.trim()}
       >
         <defs>
-          <linearGradient id={bgGradId} x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FF4D6D" />
-            <stop offset="100%" stopColor="#FF758F" />
-          </linearGradient>
-          <linearGradient id={edgeGradId} x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.58" />
-            <stop offset="45%" stopColor="#FFFFFF" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.06" />
-          </linearGradient>
-          <linearGradient id={sheenGradId} x1="16" y1="0" x2="16" y2="14" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.24" />
-            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id={markGradId} x1="8" y1="6" x2="24" y2="26" gradientUnits="userSpaceOnUse">
+          <linearGradient id={markGradId} x1="6" y1="6" x2="24" y2="26" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="100%" stopColor="#FFE5EC" />
+            <stop offset="100%" stopColor="#E2E5EB" />
+          </linearGradient>
+          <linearGradient id={limeGradId} x1="11.8" y1="11.6" x2="17.6" y2="20.4" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#B8FF00" />
+            <stop offset="100%" stopColor="#8ACC00" />
           </linearGradient>
         </defs>
 
-        {/* Rounded squircle badge */}
-        <rect x="0" y="0" width="32" height="32" rx="8.5" fill={`url(#${bgGradId})`} />
+        {/* OKX Obsidian squircle badge */}
+        <rect x="0" y="0" width="32" height="32" rx="8.5" fill="#121316" />
 
-        {/* Subtle top-left glass sheen */}
-        <path
-          d="M8.5 0 H23.5 A8.5 8.5 0 0 1 32 8.5 V12.5 C23 10.2 12 10.6 0 14 V8.5 A8.5 8.5 0 0 1 8.5 0 Z"
-          fill={`url(#${sheenGradId})`}
-        />
-
-        {/* Inner specular highlight edge */}
+        {/* 1px hairline border */}
         <rect
-          x="0.6"
-          y="0.6"
-          width="30.8"
-          height="30.8"
-          rx="7.9"
-          stroke={`url(#${edgeGradId})`}
-          strokeWidth="1.2"
+          x="0.5"
+          y="0.5"
+          width="31"
+          height="31"
+          rx="8"
+          stroke="#2B303A"
+          strokeWidth="1"
         />
 
         {/* Geometric "C" architectural ring opening into the prism */}
@@ -117,10 +100,10 @@ export function CoinanceLogo({
         />
 
         {/* Precision faceted diamond/prism coin emblem interlocking with the "C" jaws */}
-        <path d="M17.6 11.6 L17.6 16 L11.8 16 Z" fill="#FFFFFF" />
-        <path d="M11.8 16 L17.6 16 L17.6 20.4 Z" fill="#FFFFFF" fillOpacity="0.86" />
-        <path d="M17.6 11.6 L25.4 16 L17.6 16 Z" fill="#FFFFFF" fillOpacity="0.92" />
-        <path d="M17.6 16 L25.4 16 L17.6 20.4 Z" fill="#FFFFFF" fillOpacity="0.64" />
+        <path d="M17.6 11.6 L17.6 16 L11.8 16 Z" fill={`url(#${limeGradId})`} />
+        <path d="M11.8 16 L17.6 16 L17.6 20.4 Z" fill="#B8FF00" fillOpacity="0.72" />
+        <path d="M17.6 11.6 L25.4 16 L17.6 16 Z" fill="#FFFFFF" />
+        <path d="M17.6 16 L25.4 16 L17.6 20.4 Z" fill="#FFFFFF" fillOpacity="0.78" />
       </svg>
 
       {showWordmark && (
@@ -130,7 +113,7 @@ export function CoinanceLogo({
           >
             Coinance
             {wordmarkSuffix ? (
-              <span className="ml-1.5 font-semibold text-brand">{wordmarkSuffix}</span>
+              <span className="ml-1.5 font-semibold text-[#B8FF00]">{wordmarkSuffix}</span>
             ) : null}
           </span>
           {subtitle ? (

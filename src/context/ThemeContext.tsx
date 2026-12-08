@@ -13,14 +13,13 @@ interface ThemeContextValue {
   toggleWorkspaceMode: () => void;
 }
 
-const STORAGE_KEY = 'coinance.theme.v1';
-const LEGACY_STORAGE_KEY = 'novax.theme.v1';
+const STORAGE_KEY = 'coinance.theme.v2';
 const WORKSPACE_MODE_STORAGE_KEY = 'coinance.workspaceMode.v1';
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function getInitialTheme(): Theme {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
+    const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === 'light' || saved === 'dark') return saved;
   } catch {
     /* ignore storage errors */
@@ -51,7 +50,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#0B0E11' : '#F2F3F8');
+      meta.setAttribute('content', theme === 'dark' ? '#0A0B0D' : '#F5F6FA');
     }
     try {
       localStorage.setItem(STORAGE_KEY, theme);

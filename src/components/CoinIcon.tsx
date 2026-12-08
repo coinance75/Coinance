@@ -7,32 +7,32 @@ interface CoinIconProps {
 }
 
 const PALETTE: Record<string, string> = {
-  BTC: '#FB5577',
+  BTC: '#F7931A',
   ETH: '#627EEA',
   SOL: '#14F195',
-  BNB: '#F23860',
+  BNB: '#F3BA2F',
   XRP: '#23292F',
   ADA: '#0033AD',
-  DOGE: '#06B6D4',
+  DOGE: '#C2A633',
   PEPE: '#4CA64C',
   SHIB: '#F00500',
-  WIF: '#D7B6FF',
+  WIF: '#9C7A54',
   FET: '#1E1E1E',
   RENDER: '#C83838',
   TAO: '#1E1E1E',
   GRT: '#0052FF',
   AVAX: '#E84142',
   LINK: '#2A5ADA',
-  DOT: '#E6007A',
+  DOT: '#552BBF',
   MATIC: '#8247E5',
-  LTC: '#BFBBBB',
+  LTC: '#345D9D',
   NEAR: '#00C08B',
   ARB: '#28A0F0',
   OP: '#C83838',
   APT: '#1E1E1E',
   INJ: '#00D2FF',
   TRX: '#FF060A',
-  WBTC: '#E11D48',
+  WBTC: '#F7931A',
   SUI: '#4DA2FF',
   XAU: '#D97706',
   XAG: '#64748B',
@@ -70,7 +70,7 @@ export const CoinIcon = memo(function CoinIcon({ base, size = 32, className }: C
       className={`flex items-center justify-center rounded-full font-semibold text-white shrink-0 ${className ?? ''}`}
       style={{ width: size, height: size, backgroundColor: bg, fontSize: size * 0.34 }}
     >
-      <span style={{ letterSpacing: '-0.02em', textShadow: '0 1px 2px rgba(11,14,17,0.35)' }}>{label}</span>
+      <span style={{ letterSpacing: '-0.02em', textShadow: '0 1px 2px rgba(10,11,13,0.45)' }}>{label}</span>
     </div>
   );
 });
