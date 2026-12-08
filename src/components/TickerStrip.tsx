@@ -56,8 +56,21 @@ export const TickerStrip = memo(function TickerStrip({ prices, symbols }: Ticker
   if (validSymbols.length === 0) return null;
 
   return (
-    <div className="relative overflow-hidden bg-bg-card">
-      <div className="okx-ticker-track flex w-max">
+    <div
+      tabIndex={0}
+      aria-label="Live market ticker strip"
+      className="group relative overflow-hidden bg-bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+    >
+      {/* Left & Right Edge Fade Masks */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-bg-card to-transparent sm:w-12"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-bg-card to-transparent sm:w-12"
+      />
+      <div className="okx-ticker-track flex w-max hover:[animation-play-state:paused] group-hover:[animation-play-state:paused] group-focus:[animation-play-state:paused] group-focus-within:[animation-play-state:paused]">
         {validSymbols.map((sym) => (
           <TickerPill key={`a-${sym}`} symbol={sym} fallbackTicker={prices?.[sym]} />
         ))}

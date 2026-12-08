@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { motion, useReducedMotion } from 'framer-motion';
 import { CheckCircle2, Smartphone, Download, Shield } from 'lucide-react';
 import type { Page, TickerPrice } from '@/types';
 import { COIN_BY_SYMBOL } from '@/data/coins';
@@ -8,6 +9,14 @@ import { CoinIcon } from '@/components/CoinIcon';
 import { CoinanceLogo } from '@/components/CoinanceLogo';
 import Glass3DTilt from '@/components/ui/Glass3DTilt';
 import { useSymbolPrice } from '@/hooks/useMarketStore';
+import {
+  fadeSlideUp,
+  PRESS_TAP,
+  SPRING_SNAPPY,
+  staggerContainer,
+  staggerItem,
+  VIEWPORT_REVEAL,
+} from '@/motion/tokens';
 
 interface CrossPlatformShowcaseProps {
   prices?: Record<string, TickerPrice>;
@@ -53,11 +62,19 @@ export function CrossPlatformShowcase({
   onNavigate,
   onOpenDownload,
 }: CrossPlatformShowcaseProps) {
+  const shouldReduceMotion = Boolean(useReducedMotion());
+
   // Hide download marketing inside the native Android/iOS Capacitor app itself.
   if (Capacitor.isNativePlatform()) return null;
 
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-line bg-bg-card p-5 dark:border-[#22252C] dark:bg-[#0A0B0D] md:p-8">
+    <motion.section
+      initial={shouldReduceMotion ? false : 'hidden'}
+      whileInView="visible"
+      viewport={VIEWPORT_REVEAL}
+      variants={fadeSlideUp}
+      className="apple-glass-card relative overflow-hidden rounded-3xl p-5 md:p-8"
+    >
       <div className="relative z-10 grid items-center gap-6 md:grid-cols-2">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg-elevate px-3 py-1 text-xs font-semibold text-white dark:border-[#22252C] dark:bg-[#121316] dark:text-[#B8FF00]">
@@ -70,43 +87,59 @@ export function CrossPlatformShowcase({
             Consistent spot, perpetual futures, and multi-wallet control synced seamlessly across web, Android, and iOS.
           </p>
 
-          <ul className="mt-4 space-y-2.5 text-sm">
+          <motion.ul
+            variants={staggerContainer}
+            initial={shouldReduceMotion ? false : 'hidden'}
+            whileInView="visible"
+            viewport={VIEWPORT_REVEAL}
+            className="mt-4 space-y-2.5 text-sm"
+          >
             {[
               'All your Funding, Spot & Futures assets in one unified wallet',
               'Up to 125x perpetual futures & one-tap Copy Trading',
               'Safe-area optimized native Android & iOS mobile experience',
             ].map((line) => (
-              <li key={line} className="flex items-start gap-2 text-white">
+              <motion.li
+                key={line}
+                variants={staggerItem}
+                className="flex items-start gap-2 text-white"
+              >
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-bull" />
                 <span>{line}</span>
-              </li>
+              </motion.li>
             ))}
-          </ul>
+          </motion.ul>
 
           <div className="mt-5 flex flex-wrap gap-2.5">
             {onOpenDownload && (
-              <button
+              <motion.button
                 type="button"
+                whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+                transition={SPRING_SNAPPY}
                 onClick={onOpenDownload}
-                className="flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-xs font-semibold text-onBrand transition-opacity hover:opacity-90 active:scale-[0.98]"
+                className="flex min-h-[44px] items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-xs font-semibold text-onBrand transition-opacity hover:opacity-90 sm:min-h-0"
               >
                 <Download className="h-4 w-4" /> Download App (APK / Stores)
-              </button>
+              </motion.button>
             )}
-            <button
+            <motion.button
               type="button"
+              whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+              transition={SPRING_SNAPPY}
               onClick={() => onNavigate('trade')}
-              className="flex items-center gap-2 rounded-full border border-line bg-bg-elevate px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] active:scale-[0.98]"
+              className="flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-bg-elevate px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] sm:min-h-0"
             >
               <Smartphone className="h-4 w-4 text-white dark:text-[#B8FF00]" /> Launch Web Terminal
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+              transition={SPRING_SNAPPY}
               onClick={() => onNavigate('assets')}
-              className="flex items-center gap-2 rounded-full border border-line bg-bg-elevate px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] active:scale-[0.98]"
+              className="flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-bg-elevate px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] sm:min-h-0"
             >
               <Shield className="h-4 w-4 text-white dark:text-[#B8FF00]" /> Manage Wallets
-            </button>
+            </motion.button>
           </div>
 
           {onOpenDownload && (
@@ -116,17 +149,19 @@ export function CrossPlatformShowcase({
                 { label: 'Google Play', badge: 'Android' },
                 { label: 'App Store', badge: 'iOS' },
               ].map((store) => (
-                <button
+                <motion.button
                   key={store.label}
                   type="button"
+                  whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+                  transition={SPRING_SNAPPY}
                   onClick={onOpenDownload}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg-elevate px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:border-brand/40 dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026]"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-line bg-bg-elevate px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:border-brand/40 dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026]"
                 >
                   <span>{store.label}</span>
                   <span className="rounded bg-bg-hover px-1.5 py-0.5 text-[10px] text-muted dark:bg-[#1E2026]">
                     {store.badge}
                   </span>
-                </button>
+                </motion.button>
               ))}
             </div>
           )}
@@ -179,6 +214,6 @@ export function CrossPlatformShowcase({
           </Glass3DTilt>
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 }
