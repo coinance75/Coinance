@@ -24,7 +24,7 @@ function FeeField({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-line/60 bg-bg-input/60 px-3 py-2.5 transition-colors hover:border-brand/30">
+    <div className="flex items-center justify-between rounded-xl border border-line bg-bg-input px-3 py-2.5 transition-colors hover:border-brand/30 dark:border-[#22252C] dark:bg-[#0A0B0D]">
       <span className="text-xs text-muted">{label}</span>
       <div className="flex items-center gap-1.5">
         <input
@@ -32,7 +32,7 @@ function FeeField({
           step="0.001"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="tabular tabular-nums w-20 rounded-lg border border-line/60 bg-bg-base px-2 py-1 text-right text-sm focus:border-brand/60 focus:outline-none focus:ring-1 focus:ring-brand/20"
+          className="tabular tabular-nums w-20 rounded-lg border border-line bg-bg-base px-2 py-1 text-right text-sm focus:border-brand/60 focus:outline-none focus:ring-1 focus:ring-brand/20 dark:border-[#22252C] dark:bg-[#121316]"
         />
         <span className="text-xs text-muted">%</span>
       </div>
@@ -112,8 +112,7 @@ export function AdminSettings() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Fee Configuration */}
-        <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-5 backdrop-blur-2xl">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/35 to-cyan/25" />
+        <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-5 dark:border-[#22252C] dark:bg-[#121316]">
           <div className="mb-5 flex items-center gap-2">
             <SettingsIcon className="h-4 w-4 text-brand" />
             <h2 className="font-display text-sm font-semibold tracking-tight">Trading Fee Configuration</h2>
@@ -145,7 +144,7 @@ export function AdminSettings() {
             />
 
             <div className="mb-1 mt-4 text-[10px] font-bold uppercase tracking-widest text-muted">Withdrawal</div>
-            <div className="flex items-center justify-between rounded-xl border border-line/60 bg-bg-input/60 px-3 py-2.5 transition-colors hover:border-brand/30">
+            <div className="flex items-center justify-between rounded-xl border border-line bg-bg-input px-3 py-2.5 transition-colors hover:border-brand/30 dark:border-[#22252C] dark:bg-[#0A0B0D]">
               <span className="text-xs text-muted">USDT Flat Fee</span>
               <div className="flex items-center gap-1.5">
                 <input
@@ -153,7 +152,7 @@ export function AdminSettings() {
                   step="0.1"
                   value={form.withdrawalFeeUsdt}
                   onChange={(e) => setForm({ ...form, withdrawalFeeUsdt: parseFloat(e.target.value) || 0 })}
-                  className="tabular tabular-nums w-20 rounded-lg border border-line/60 bg-bg-base px-2 py-1 text-right text-sm focus:border-brand/60 focus:outline-none"
+                  className="tabular tabular-nums w-20 rounded-lg border border-line bg-bg-base px-2 py-1 text-right text-sm focus:border-brand/60 focus:outline-none dark:border-[#22252C] dark:bg-[#121316]"
                 />
                 <span className="text-xs text-muted">USDT</span>
               </div>
@@ -166,12 +165,12 @@ export function AdminSettings() {
               onChange={(e) => setReason(e.target.value)}
               placeholder="Audit reason for settings change (required)"
               rows={2}
-              className="mb-2 w-full rounded-xl border border-line/60 bg-bg-input px-3 py-2 text-sm placeholder:text-muted focus:border-brand/60 focus:outline-none"
+              className="mb-2 w-full rounded-xl border border-line bg-bg-input px-3 py-2 text-sm placeholder:text-muted focus:border-brand/60 focus:outline-none dark:border-[#22252C] dark:bg-[#0A0B0D]"
             />
             <button
               onClick={handleSave}
               disabled={!hasChanges || saving || reason.trim().length < 3}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-2.5 text-sm font-semibold text-white shadow-[0_0_12px_rgba(251,85,119,0.3)] transition-all hover:bg-brand/90 disabled:opacity-40 disabled:shadow-none"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-2.5 text-sm font-semibold text-onBrand transition-colors hover:bg-brand-400 disabled:opacity-40"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               Save Settings
@@ -183,8 +182,7 @@ export function AdminSettings() {
         </div>
 
         {/* Trading pair pause / resume */}
-        <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-5 backdrop-blur-2xl">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/35 to-cyan/25" />
+        <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-5 dark:border-[#22252C] dark:bg-[#121316]">
           <div className="mb-4 flex items-center gap-2">
             <Pause className="h-4 w-4 text-brand" />
             <h2 className="font-display text-sm font-semibold tracking-tight">Trading Pair Pause / Resume</h2>
@@ -199,7 +197,7 @@ export function AdminSettings() {
               return (
                 <div
                   key={sym}
-                  className="flex items-center justify-between rounded-xl border border-line/60 bg-bg-input/40 px-3 py-2.5 transition-colors hover:border-brand/20"
+                  className="flex items-center justify-between rounded-xl border border-line bg-bg-input px-3 py-2.5 transition-colors hover:border-brand/20 dark:border-[#22252C] dark:bg-[#0A0B0D]"
                 >
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold">{sym}</span>
@@ -249,10 +247,10 @@ export function AdminSettings() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold shadow-2xl backdrop-blur-xl ${
+            className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl border bg-bg-card px-4 py-3 text-sm font-semibold shadow-glass-lg dark:bg-[#121316] ${
               toast.kind === 'ok'
-                ? 'border-bull/30 bg-bull/15 text-bull'
-                : 'border-bear/30 bg-bear/15 text-bear'
+                ? 'border-bull/40 text-bull'
+                : 'border-bear/40 text-bear'
             }`}
           >
             {toast.kind === 'ok' ? <Check className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
