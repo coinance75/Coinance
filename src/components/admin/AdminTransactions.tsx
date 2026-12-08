@@ -49,10 +49,9 @@ function ApproveRejectModal({ tx, onClose }: ApproveModalProps) {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="glass-panel-elevated relative w-full max-w-md overflow-hidden rounded-2xl shadow-2xl backdrop-blur-2xl">
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/40 to-transparent" />
-        <div className="flex items-center justify-between border-b border-line/60 px-5 py-4">
+      <div className="absolute inset-0 bg-black/80" onClick={onClose} />
+      <div className="okx-panel-elevated relative w-full max-w-md overflow-hidden rounded-2xl dark:border-[#22252C] dark:bg-[#121316]">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4 dark:border-[#22252C]">
           <h3 className="font-display text-sm font-semibold tracking-tight">
             {isDeposit ? 'Fiat Deposit Review' : 'Withdrawal Review'}
           </h3>
@@ -62,7 +61,7 @@ function ApproveRejectModal({ tx, onClose }: ApproveModalProps) {
         </div>
         <div className="p-5">
           {/* Transaction details */}
-          <div className="mb-4 space-y-1.5 rounded-xl border border-line/40 bg-bg-input/50 p-3 text-xs">
+          <div className="mb-4 space-y-1.5 rounded-xl border border-line bg-bg-input p-3 text-xs dark:border-[#22252C] dark:bg-[#0A0B0D]">
             <div className="flex justify-between">
               <span className="text-muted">Type</span>
               <span className="font-medium capitalize">{tx.type}</span>
@@ -90,7 +89,7 @@ function ApproveRejectModal({ tx, onClose }: ApproveModalProps) {
           </div>
 
           {/* Mode toggle */}
-          <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl border border-line/60 bg-bg-input/60 p-1">
+          <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl border border-line bg-bg-input p-1 dark:border-[#22252C] dark:bg-[#0A0B0D]">
             <button
               onClick={() => setMode('approve')}
               className={`rounded-lg py-2 text-xs font-semibold transition-all ${
@@ -114,7 +113,7 @@ function ApproveRejectModal({ tx, onClose }: ApproveModalProps) {
             onChange={(e) => setReason(e.target.value)}
             placeholder="Audit reason (required)"
             rows={2}
-            className="mb-3 w-full rounded-xl border border-line/60 bg-bg-input px-3 py-2 text-sm placeholder:text-muted focus:border-brand/60 focus:outline-none"
+            className="mb-3 w-full rounded-xl border border-line bg-bg-input px-3 py-2 text-sm placeholder:text-muted focus:border-brand/60 focus:outline-none dark:border-[#22252C] dark:bg-[#0A0B0D]"
           />
 
           <button
@@ -177,7 +176,7 @@ export function AdminTransactions() {
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'all' | TxType)}
-            className="h-9 rounded-xl border border-line/60 bg-bg-input px-3 text-sm focus:border-brand/60 focus:outline-none"
+            className="h-9 rounded-xl border border-line bg-bg-input px-3 text-sm focus:border-brand/60 focus:outline-none dark:border-[#22252C] dark:bg-[#121316]"
           >
             <option value="all">All Types</option>
             <option value="deposit">Deposits</option>
@@ -187,7 +186,7 @@ export function AdminTransactions() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | TxStatus)}
-            className="h-9 rounded-xl border border-line/60 bg-bg-input px-3 text-sm focus:border-brand/60 focus:outline-none"
+            className="h-9 rounded-xl border border-line bg-bg-input px-3 text-sm focus:border-brand/60 focus:outline-none dark:border-[#22252C] dark:bg-[#121316]"
           >
             <option value="all">All Status</option>
             <option value="pending">Pending</option>
@@ -197,10 +196,9 @@ export function AdminTransactions() {
         </div>
       </div>
 
-      <div className="glass-panel-elevated relative overflow-hidden overflow-x-auto rounded-2xl backdrop-blur-2xl">
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/35 to-cyan/25" />
+      <div className="okx-panel-elevated relative overflow-hidden overflow-x-auto rounded-2xl dark:border-[#22252C] dark:bg-[#121316]">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-line/60 text-muted">
+          <thead className="border-b border-line text-muted dark:border-[#22252C]">
             <tr>
               <th className="px-4 py-3 font-medium">Type</th>
               <th className="px-4 py-3 font-medium">Asset</th>
@@ -223,7 +221,7 @@ export function AdminTransactions() {
               filtered.map((t) => {
                 const TypeIcon = TYPE_ICONS[t.type] ?? ArrowLeftRight;
                 return (
-                  <tr key={t.id} className="border-b border-line/40 transition-colors hover:bg-bg-hover/40">
+                  <tr key={t.id} className="border-b border-line/40 transition-colors hover:bg-bg-hover/40 dark:border-[#22252C]/60 dark:hover:bg-[#17191E]">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <TypeIcon

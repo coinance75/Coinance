@@ -64,17 +64,16 @@ function ReasonModal({ open, title, onClose, onConfirm, confirmLabel, confirmCla
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/80"
             onClick={onClose}
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
-            className="glass-panel-elevated relative w-full max-w-md overflow-hidden rounded-2xl shadow-2xl backdrop-blur-2xl"
+            className="okx-panel-elevated relative w-full max-w-md overflow-hidden rounded-2xl dark:border-[#22252C] dark:bg-[#121316]"
           >
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/40 to-transparent" />
-            <div className="flex items-center justify-between border-b border-line/60 px-5 py-4">
+            <div className="flex items-center justify-between border-b border-line px-5 py-4 dark:border-[#22252C]">
               <h3 className="font-display text-sm font-semibold tracking-tight">{title}</h3>
               <button onClick={onClose} className="rounded-lg p-1 text-muted transition-colors hover:bg-bg-hover hover:text-brand">
                 <X className="h-4 w-4" />
@@ -87,13 +86,13 @@ function ReasonModal({ open, title, onClose, onConfirm, confirmLabel, confirmCla
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Enter reason for this action…"
                 rows={3}
-                className="w-full rounded-xl border border-line/60 bg-bg-input px-3 py-2 text-sm placeholder:text-muted focus:border-brand/60 focus:outline-none focus:ring-1 focus:ring-brand/20"
+                className="w-full rounded-xl border border-line bg-bg-input px-3 py-2 text-sm placeholder:text-muted focus:border-brand/60 focus:outline-none focus:ring-1 focus:ring-brand/20 dark:border-[#22252C] dark:bg-[#0A0B0D]"
               />
               <button
                 onClick={handleConfirm}
                 disabled={reason.trim().length < 3 || loading}
-                className={`mt-3 w-full rounded-xl py-2.5 text-sm font-semibold transition-all disabled:opacity-40 ${
-                  confirmClass ?? 'bg-brand text-white hover:bg-brand/90 shadow-[0_0_12px_rgba(251,85,119,0.3)]'
+                className={`mt-3 w-full rounded-xl py-2.5 text-sm font-semibold transition-colors disabled:opacity-40 ${
+                  confirmClass ?? 'bg-brand text-onBrand hover:bg-brand-400'
                 }`}
               >
                 {loading ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : confirmLabel}
@@ -158,17 +157,16 @@ function BalanceAdjustModal({ user, onClose }: BalanceModalProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+          className="absolute inset-0 bg-black/80"
           onClick={onClose}
         />
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 8 }}
-          className="glass-panel-elevated relative w-full max-w-md overflow-hidden rounded-2xl shadow-2xl backdrop-blur-2xl"
+          className="okx-panel-elevated relative w-full max-w-md overflow-hidden rounded-2xl dark:border-[#22252C] dark:bg-[#121316]"
         >
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/40 to-transparent" />
-          <div className="flex items-center justify-between border-b border-line/60 px-5 py-4">
+          <div className="flex items-center justify-between border-b border-line px-5 py-4 dark:border-[#22252C]">
             <h3 className="font-display text-sm font-semibold tracking-tight">
               Adjust Balance — {user.displayName ?? user.email}
             </h3>
@@ -178,13 +176,13 @@ function BalanceAdjustModal({ user, onClose }: BalanceModalProps) {
           </div>
           <div className="flex flex-col gap-3 p-5">
             {/* Wallet type */}
-            <div className="grid grid-cols-3 gap-1 rounded-xl border border-line/60 bg-bg-input/60 p-1">
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-bg-input p-1 dark:border-[#22252C] dark:bg-[#0A0B0D]">
               {(['funding', 'spot', 'futures'] as const).map((w) => (
                 <button
                   key={w}
                   onClick={() => setWalletType(w)}
-                  className={`rounded-lg py-2 text-xs font-semibold capitalize transition-all ${
-                    walletType === w ? 'bg-brand text-white shadow-[0_0_8px_rgba(251,85,119,0.3)]' : 'text-muted hover:text-brand'
+                  className={`rounded-lg py-2 text-xs font-semibold capitalize transition-colors ${
+                    walletType === w ? 'bg-brand text-onBrand' : 'text-muted hover:text-brand'
                   }`}
                 >
                   {w}
@@ -217,14 +215,14 @@ function BalanceAdjustModal({ user, onClose }: BalanceModalProps) {
                 value={asset}
                 onChange={(e) => setAsset(e.target.value.toUpperCase())}
                 placeholder="ASSET"
-                className="w-24 rounded-xl border border-line/60 bg-bg-input px-3 py-2 text-sm focus:border-brand/60 focus:outline-none"
+                className="w-24 rounded-xl border border-line bg-bg-input px-3 py-2 text-sm focus:border-brand/60 focus:outline-none dark:border-[#22252C] dark:bg-[#0A0B0D]"
               />
               <input
                 type="number"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0.00"
-                className="tabular flex-1 rounded-xl border border-line/60 bg-bg-input px-3 py-2 text-sm placeholder:text-muted focus:border-brand/60 focus:outline-none"
+                className="tabular flex-1 rounded-xl border border-line bg-bg-input px-3 py-2 text-sm placeholder:text-muted focus:border-brand/60 focus:outline-none dark:border-[#22252C] dark:bg-[#0A0B0D]"
               />
             </div>
             <textarea
@@ -232,7 +230,7 @@ function BalanceAdjustModal({ user, onClose }: BalanceModalProps) {
               onChange={(e) => setReason(e.target.value)}
               placeholder="Audit reason (required)"
               rows={2}
-              className="w-full rounded-xl border border-line/60 bg-bg-input px-3 py-2 text-sm placeholder:text-muted focus:border-brand/60 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-bg-input px-3 py-2 text-sm placeholder:text-muted focus:border-brand/60 focus:outline-none dark:border-[#22252C] dark:bg-[#0A0B0D]"
             />
             {toast && (
               <div
@@ -303,13 +301,13 @@ export function AdminUsers() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search users…"
-              className="h-9 w-48 rounded-xl border border-line/60 bg-bg-input pl-9 pr-3 text-sm placeholder:text-muted focus:border-brand/60 focus:outline-none focus:ring-1 focus:ring-brand/20"
+              className="h-9 w-48 rounded-xl border border-line bg-bg-input pl-9 pr-3 text-sm placeholder:text-muted focus:border-brand/60 focus:outline-none focus:ring-1 focus:ring-brand/20 dark:border-[#22252C] dark:bg-[#121316]"
             />
           </div>
           <select
             value={kycFilter}
             onChange={(e) => setKycFilter(e.target.value as 'all' | KycStatus)}
-            className="h-9 rounded-xl border border-line/60 bg-bg-input px-3 text-sm focus:border-brand/60 focus:outline-none"
+            className="h-9 rounded-xl border border-line bg-bg-input px-3 text-sm focus:border-brand/60 focus:outline-none dark:border-[#22252C] dark:bg-[#121316]"
           >
             <option value="all">All KYC</option>
             <option value="unverified">Unverified</option>
@@ -319,10 +317,9 @@ export function AdminUsers() {
         </div>
       </div>
 
-      <div className="glass-panel-elevated relative overflow-hidden overflow-x-auto rounded-2xl backdrop-blur-2xl">
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/35 to-cyan/25" />
+      <div className="okx-panel-elevated relative overflow-hidden overflow-x-auto rounded-2xl dark:border-[#22252C] dark:bg-[#121316]">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-line/60 text-muted">
+          <thead className="border-b border-line text-muted dark:border-[#22252C]">
             <tr>
               <th className="px-4 py-3 font-medium">User</th>
               <th className="hidden px-4 py-3 font-medium md:table-cell">KYC</th>
@@ -345,7 +342,7 @@ export function AdminUsers() {
               filtered.map((u) => {
                 const isSelf = u.id === currentUser?.id;
                 return (
-                  <tr key={u.id} className="border-b border-line/40 transition-colors hover:bg-bg-hover/40">
+                  <tr key={u.id} className="border-b border-line/40 transition-colors hover:bg-bg-hover/40 dark:border-[#22252C]/60 dark:hover:bg-[#17191E]">
                     <td className="px-4 py-3">
                       <div className="font-medium">{u.displayName ?? 'Unknown'}</div>
                       <div className="text-muted">{u.email}</div>

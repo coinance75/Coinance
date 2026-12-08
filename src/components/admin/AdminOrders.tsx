@@ -43,24 +43,23 @@ function ForceCancelModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+          className="absolute inset-0 bg-black/80"
           onClick={onClose}
         />
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 8 }}
-          className="glass-panel-elevated relative w-full max-w-md overflow-hidden rounded-2xl shadow-2xl backdrop-blur-2xl"
+          className="okx-panel-elevated relative w-full max-w-md overflow-hidden rounded-2xl dark:border-[#22252C] dark:bg-[#121316]"
         >
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/40 to-transparent" />
-          <div className="flex items-center justify-between border-b border-line/60 px-5 py-4">
+          <div className="flex items-center justify-between border-b border-line px-5 py-4 dark:border-[#22252C]">
             <h3 className="font-display text-sm font-semibold tracking-tight">Force-Cancel Order</h3>
             <button onClick={onClose} className="rounded-lg p-1 text-muted transition-colors hover:bg-bg-hover hover:text-brand">
               <X className="h-4 w-4" />
             </button>
           </div>
           <div className="p-5">
-            <div className="mb-3 space-y-1.5 rounded-xl border border-line/40 bg-bg-input/50 p-3 text-xs">
+            <div className="mb-3 space-y-1.5 rounded-xl border border-line bg-bg-input p-3 text-xs dark:border-[#22252C] dark:bg-[#0A0B0D]">
               <div className="flex justify-between">
                 <span className="text-muted">Pair</span>
                 <span className="font-medium">{order.symbol}</span>
@@ -85,7 +84,7 @@ function ForceCancelModal({
               onChange={(e) => setReason(e.target.value)}
               placeholder="Reason for force-cancelling this order (required)"
               rows={2}
-              className="mb-3 w-full rounded-xl border border-line/60 bg-bg-input px-3 py-2 text-sm placeholder:text-muted focus:border-brand/60 focus:outline-none"
+              className="mb-3 w-full rounded-xl border border-line bg-bg-input px-3 py-2 text-sm placeholder:text-muted focus:border-brand/60 focus:outline-none dark:border-[#22252C] dark:bg-[#0A0B0D]"
             />
             <button
               onClick={handleConfirm}
@@ -118,15 +117,14 @@ function PairPauseBar() {
   };
 
   return (
-    <div className="glass-panel-elevated relative overflow-hidden rounded-2xl p-4 backdrop-blur-2xl">
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/35 to-cyan/25" />
+    <div className="okx-panel-elevated relative overflow-hidden rounded-2xl p-4 dark:border-[#22252C] dark:bg-[#121316]">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-xs font-semibold text-muted uppercase tracking-wide">Trading Pair Controls</h3>
         <input
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder="Audit reason (optional)"
-          className="h-7 w-44 rounded-lg border border-line/60 bg-bg-input px-2 text-[11px] placeholder:text-muted focus:border-brand/60 focus:outline-none"
+          className="h-7 w-44 rounded-lg border border-line bg-bg-input px-2 text-[11px] placeholder:text-muted focus:border-brand/60 focus:outline-none dark:border-[#22252C] dark:bg-[#0A0B0D]"
         />
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -201,15 +199,14 @@ export function AdminOrders() {
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         {/* Segmented tab rail */}
-        <div className="flex items-center gap-1 rounded-xl border border-line/60 bg-bg-input/60 p-1">
+        <div className="flex items-center gap-1 rounded-xl border border-line bg-bg-input p-1 dark:border-[#22252C] dark:bg-[#121316]">
           {tabs.map((t) => (
             <button
               key={t.id}
               onClick={() => setSubTab(t.id)}
-              data-force-white={subTab === t.id ? 'true' : undefined}
-              className={`relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+              className={`relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 subTab === t.id
-                  ? 'bg-brand text-white shadow-[0_0_8px_rgba(251,85,119,0.35)]'
+                  ? 'bg-brand text-onBrand'
                   : 'text-muted hover:text-brand'
               }`}
             >
@@ -217,7 +214,7 @@ export function AdminOrders() {
               {t.count > 0 && (
                 <span
                   className={`rounded-full px-1.5 text-[10px] ${
-                    subTab === t.id ? 'bg-white/20 text-white' : 'bg-bg-input text-muted'
+                    subTab === t.id ? 'bg-onBrand/15 text-onBrand' : 'bg-bg-hover text-muted dark:bg-[#1E2026]'
                   }`}
                 >
                   {t.count}
@@ -232,16 +229,15 @@ export function AdminOrders() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search pair, user…"
-            className="h-8 w-44 rounded-xl border border-line/60 bg-bg-input pl-8 pr-3 text-xs placeholder:text-muted focus:border-brand/60 focus:outline-none"
+            className="h-8 w-44 rounded-xl border border-line bg-bg-input pl-8 pr-3 text-xs placeholder:text-muted focus:border-brand/60 focus:outline-none dark:border-[#22252C] dark:bg-[#121316]"
           />
         </div>
       </div>
 
       {subTab === 'futures' ? (
-        <div className="glass-panel-elevated relative overflow-hidden overflow-x-auto rounded-2xl backdrop-blur-2xl">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/35 to-cyan/25" />
+        <div className="okx-panel-elevated relative overflow-hidden overflow-x-auto rounded-2xl dark:border-[#22252C] dark:bg-[#121316]">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-line/60 text-muted">
+            <thead className="border-b border-line text-muted dark:border-[#22252C]">
               <tr>
                 <th className="px-4 py-3 font-medium">Pair</th>
                 <th className="px-4 py-3 font-medium">Side</th>
@@ -260,7 +256,7 @@ export function AdminOrders() {
                 </tr>
               ) : (
                 futuresOpen.map((p) => (
-                  <tr key={p.id} className="border-b border-line/40 transition-colors hover:bg-bg-hover/30">
+                  <tr key={p.id} className="border-b border-line/40 transition-colors hover:bg-bg-hover/30 dark:border-[#22252C]/60 dark:hover:bg-[#17191E]">
                     <td className="px-4 py-2.5 font-semibold">{p.symbol}</td>
                     <td className={`px-4 py-2.5 font-semibold ${p.side === 'long' ? 'text-bull' : 'text-bear'}`}>
                       {p.side === 'long' ? 'Long' : 'Short'}
@@ -288,10 +284,9 @@ export function AdminOrders() {
           </table>
         </div>
       ) : (
-        <div className="glass-panel-elevated relative overflow-hidden overflow-x-auto rounded-2xl backdrop-blur-2xl">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/35 to-cyan/25" />
+        <div className="okx-panel-elevated relative overflow-hidden overflow-x-auto rounded-2xl dark:border-[#22252C] dark:bg-[#121316]">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-line/60 text-muted">
+            <thead className="border-b border-line text-muted dark:border-[#22252C]">
               <tr>
                 <th className="px-4 py-3 font-medium">Pair</th>
                 <th className="px-4 py-3 font-medium">Side</th>
@@ -313,7 +308,7 @@ export function AdminOrders() {
                 </tr>
               ) : (
                 (subTab === 'spot_open' ? spotOpen : spotHistory).map((o) => (
-                  <tr key={o.id} className="border-b border-line/40 transition-colors hover:bg-bg-hover/30">
+                  <tr key={o.id} className="border-b border-line/40 transition-colors hover:bg-bg-hover/30 dark:border-[#22252C]/60 dark:hover:bg-[#17191E]">
                     <td className="px-4 py-2.5 font-semibold">{o.symbol}</td>
                     <td className={`px-4 py-2.5 font-semibold ${o.side === 'buy' ? 'text-bull' : 'text-bear'}`}>
                       {o.side === 'buy' ? 'Buy' : 'Sell'}
