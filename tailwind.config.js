@@ -41,6 +41,14 @@ export default {
       fontSize: {
         xxs: '11px',
       },
+      borderRadius: {
+        '2.5xl': '1.25rem',
+        card: '20px',
+        hero: '28px',
+      },
+      transitionTimingFunction: {
+        apple: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
       boxShadow: {
         card: '0 1px 2px rgba(0,0,0,0.20), 0 0 0 1px rgb(var(--line) / 0.85)',
         glow: '0 0 18px rgba(184,255,0,0.18)',
