@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useRef } from 'react';
+import { useTheme } from '@/context/ThemeContext';
 
 export interface SparklineProps {
   data: number[];
@@ -40,6 +41,7 @@ function drawSparkline(
   stroke: string | undefined,
   fill: string | undefined,
   strokeWidth: number,
+  isDark: boolean,
 ): void {
   if (cssW <= 0 || cssH <= 0) return;
 
@@ -55,7 +57,12 @@ function drawSparkline(
   if (!ctx) return;
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, cssW, cssH);
+  if (isDark) {
+    ctx.fillStyle = '#0A0B0D';
+    ctx.fillRect(0, 0, cssW, cssH);
+  } else {
+    ctx.clearRect(0, 0, cssW, cssH);
+  }
 
   if (data.length < 2) return;
 
@@ -68,9 +75,9 @@ function drawSparkline(
   }
 
   const up = data[data.length - 1] >= data[0];
-  const lineColor = stroke ?? (up ? '#0ECB81' : '#F6465D');
+  const lineColor = stroke ?? (up ? '#00C076' : '#F6465D');
   const areaColor =
-    fill ?? (up ? 'rgba(14, 203, 129, 0.18)' : 'rgba(246, 70, 93, 0.18)');
+    fill ?? (up ? 'rgba(0, 192, 118, 0.18)' : 'rgba(246, 70, 93, 0.18)');
 
   const pad = 2;
   const plotW = Math.max(cssW - pad * 2, 1);
@@ -127,6 +134,8 @@ export const Sparkline = memo(function Sparkline({
   strokeWidth = 1.5,
   className,
 }: SparklineProps) {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const measuredSizeRef = useRef<{ w: number; h: number }>({
     w: width,
@@ -145,8 +154,9 @@ export const Sparkline = memo(function Sparkline({
       stroke,
       fill,
       strokeWidth,
+      isDark,
     );
-  }, [data, width, height, stroke, fill, strokeWidth]);
+  }, [data, width, height, stroke, fill, strokeWidth, isDark]);
 
   useEffect(() => {
     measuredSizeRef.current = { w: width, h: height };

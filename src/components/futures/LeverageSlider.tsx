@@ -91,14 +91,14 @@ export const LeverageSlider = memo(function LeverageSlider({
   const prefix = quotePrefix(quote);
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-line/85 bg-bg-elevate/90 p-2.5">
+    <div className="flex flex-col gap-2 rounded border border-line bg-bg-elevate p-2.5 dark:border-[#22252C] dark:bg-[#121316]">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <span className="text-[11px] font-semibold text-muted">Leverage</span>
-          <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${riskClass}`}>
+          <span className={`rounded-sm border px-1.5 py-0.5 text-[10px] font-bold ${riskClass}`}>
             {riskLevel}
           </span>
-          <span className="tabular rounded border border-line bg-bg-card px-1.5 py-0.5 text-[9px] font-semibold text-muted">
+          <span className="tabular rounded-sm border border-line bg-bg-card px-1.5 py-0.5 text-[9px] font-semibold text-muted dark:border-[#22252C] dark:bg-[#0A0B0D]">
             Max {effectiveMax}x
           </span>
         </div>
@@ -109,11 +109,11 @@ export const LeverageSlider = memo(function LeverageSlider({
             aria-label="Decrease leverage"
             onClick={() => clampLev(clampedLeverage - 1)}
             disabled={clampedLeverage <= 1}
-            className="flex h-6 w-6 items-center justify-center rounded-md border border-line bg-bg-card text-muted transition-colors hover:border-brand/50 hover:text-white disabled:opacity-40"
+            className="flex h-6 w-6 items-center justify-center rounded-sm border border-line bg-bg-input text-muted transition-colors hover:border-brand/50 hover:text-white disabled:opacity-40 dark:border-[#22252C] dark:bg-[#1E2026]"
           >
             <Minus className="h-3 w-3" />
           </button>
-          <span className="tabular min-w-[44px] text-center text-xs font-bold text-white">
+          <span className="tabular min-w-[44px] text-center text-xs font-bold text-brand dark:text-[#B8FF00]">
             {clampedLeverage}x
           </span>
           <button
@@ -121,7 +121,7 @@ export const LeverageSlider = memo(function LeverageSlider({
             aria-label="Increase leverage"
             onClick={() => clampLev(clampedLeverage + 1)}
             disabled={clampedLeverage >= effectiveMax}
-            className="flex h-6 w-6 items-center justify-center rounded-md border border-line bg-bg-card text-muted transition-colors hover:border-brand/50 hover:text-white disabled:opacity-40"
+            className="flex h-6 w-6 items-center justify-center rounded-sm border border-line bg-bg-input text-muted transition-colors hover:border-brand/50 hover:text-white disabled:opacity-40 dark:border-[#22252C] dark:bg-[#1E2026]"
           >
             <Plus className="h-3 w-3" />
           </button>
@@ -137,7 +137,7 @@ export const LeverageSlider = memo(function LeverageSlider({
         onChange={(e) => clampLev(Number(e.target.value))}
         aria-label="Leverage slider"
         className="w-full cursor-pointer"
-        style={{ accentColor: side === 'long' ? '#0ECB81' : '#FB5577' }}
+        style={{ accentColor: side === 'long' ? '#00C076' : '#F6465D' }}
       />
 
       <div
@@ -151,10 +151,10 @@ export const LeverageSlider = memo(function LeverageSlider({
               type="button"
               key={l}
               onClick={() => clampLev(l)}
-              className={`tabular rounded-md border py-1 text-[10px] font-bold transition-colors ${
+              className={`tabular rounded-sm border py-1 text-[10px] font-bold transition-colors ${
                 active
-                  ? 'border-brand bg-brand text-onBrand shadow-sm'
-                  : 'border-line/80 bg-bg-card text-muted hover:border-brand/45 hover:text-white'
+                  ? 'border-brand bg-brand text-onBrand'
+                  : 'border-line bg-bg-card text-muted hover:border-brand/45 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
               }`}
             >
               {l}x

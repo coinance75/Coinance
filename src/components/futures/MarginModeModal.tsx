@@ -37,12 +37,8 @@ export const MarginModeModal = memo(function MarginModeModal({
         className="modal-fade-in absolute inset-0 bg-black/65"
         onClick={onClose}
       />
-      <div className="modal-panel-in okx-panel-elevated relative w-full max-w-md overflow-hidden rounded-2xl">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/55 to-transparent"
-        />
-        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+      <div className="modal-panel-in relative w-full max-w-md overflow-hidden rounded-xl border border-line bg-bg-card shadow-2xl dark:border-[#22252C] dark:bg-[#121316]">
+        <div className="flex items-center justify-between border-b border-line px-5 py-3.5 dark:border-[#22252C]">
           <div>
             <h3 className="font-display text-sm font-bold tracking-tight text-white">
               Margin Mode
@@ -55,7 +51,7 @@ export const MarginModeModal = memo(function MarginModeModal({
             type="button"
             onClick={onClose}
             aria-label="Close margin mode modal"
-            className="rounded-lg border border-line bg-bg-elevate p-1.5 text-muted transition-colors hover:border-brand/50 hover:text-white"
+            className="rounded border border-line bg-bg-elevate p-1.5 text-muted transition-colors hover:border-brand/50 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -109,17 +105,17 @@ function ModeCard({
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-colors ${
+      className={`flex items-start gap-3 rounded-lg border p-3.5 text-left transition-colors ${
         active
-          ? 'border-brand bg-brand/10'
-          : 'border-line bg-bg-elevate/85 hover:border-brand/45 hover:bg-bg-hover'
+          ? 'border-brand bg-brand/10 dark:border-white/60 dark:bg-[#1E2026]'
+          : 'border-line bg-bg-elevate hover:border-brand/45 hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#0A0B0D] dark:hover:bg-[#1E2026]'
       }`}
     >
       <div
-        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded ${
           active
             ? 'bg-brand text-onBrand'
-            : 'border border-line bg-bg-card text-muted'
+            : 'border border-line bg-bg-card text-muted dark:border-[#22252C] dark:bg-[#121316]'
         }`}
       >
         {icon}
@@ -128,7 +124,7 @@ function ModeCard({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="font-display text-sm font-bold text-white">{title}</span>
-            <span className="rounded border border-line bg-bg-card px-1.5 py-0.5 text-[10px] font-semibold text-muted">
+            <span className="rounded-sm border border-line bg-bg-card px-1.5 py-0.5 text-[10px] font-semibold text-muted dark:border-[#22252C] dark:bg-[#121316]">
               {badge}
             </span>
           </div>

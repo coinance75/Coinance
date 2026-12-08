@@ -186,8 +186,8 @@ export const PositionsTable = memo(function PositionsTable({
 
   if (positions.length === 0) {
     return (
-      <div className="okx-panel relative flex flex-col items-center justify-center gap-2 rounded-2xl py-12 text-muted">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-bg-elevate text-brand">
+      <div className="relative flex flex-col items-center justify-center gap-2 bg-bg-card py-10 text-muted dark:bg-[#0A0B0D]">
+        <div className="flex h-9 w-9 items-center justify-center rounded border border-line bg-bg-elevate text-brand dark:border-[#22252C] dark:bg-[#121316]">
           <Shield className="h-4 w-4" />
         </div>
         <div className="font-display text-sm font-bold text-white">No open positions</div>
@@ -199,14 +199,14 @@ export const PositionsTable = memo(function PositionsTable({
   }
 
   return (
-    <div className="okx-panel relative overflow-hidden rounded-2xl">
+    <div className="relative overflow-hidden bg-bg-card dark:bg-[#0A0B0D]">
       {!hideHeader && (
-        <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+        <div className="flex items-center justify-between border-b border-line bg-bg-elevate px-3.5 py-2 dark:border-[#22252C] dark:bg-[#121316]">
           <div className="flex items-center gap-2">
             <h3 className="font-display text-xs font-bold uppercase tracking-wider text-white">
               Open Positions
             </h3>
-            <span className="tabular rounded-md border border-brand/30 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">
+            <span className="tabular rounded-sm border border-brand/30 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand dark:border-[#B8FF00]/35 dark:bg-[#B8FF00]/12 dark:text-[#B8FF00]">
               {positions.length}
             </span>
           </div>
@@ -218,7 +218,7 @@ export const PositionsTable = memo(function PositionsTable({
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-xs">
           <thead>
-            <tr className="border-b border-line/80 bg-bg-elevate/60 text-[11px] font-semibold text-muted">
+            <tr className="border-b border-line bg-bg-elevate/60 text-[10px] font-semibold uppercase tracking-wider text-muted dark:border-[#22252C] dark:bg-[#121316]">
               <th className="px-3.5 py-2 text-left font-medium">Contract</th>
               <th className="px-2.5 py-2 text-right font-medium">Size / Margin</th>
               <th className="px-2.5 py-2 text-right font-medium">Entry</th>
@@ -409,7 +409,7 @@ const PositionRow = memo(function PositionRow({
                   type="button"
                   onClick={() => onOpenLev(pos)}
                   title="Adjust leverage"
-                  className="tabular inline-flex items-center gap-1 rounded border border-brand/35 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand transition-colors hover:bg-brand/20"
+                  className="tabular inline-flex items-center gap-1 rounded-sm border border-brand/35 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand transition-colors hover:bg-brand/20 dark:border-[#B8FF00]/35 dark:bg-[#B8FF00]/12 dark:text-[#B8FF00]"
                 >
                   {pos.leverage}x
                   <SlidersHorizontal className="h-2.5 w-2.5" />
@@ -538,7 +538,7 @@ const PositionRow = memo(function PositionRow({
             <button
               type="button"
               onClick={() => onClose(pos.id, mark)}
-              className="rounded-lg border border-bear/35 bg-bear/10 px-2.5 py-1 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-onBrand"
+              className="rounded border border-bear/35 bg-bear/10 px-2.5 py-1 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-white"
             >
               Market
             </button>
@@ -604,7 +604,7 @@ const PositionMobileCard = memo(function PositionMobileCard({
               <button
                 type="button"
                 onClick={() => onOpenLev(pos)}
-                className="tabular inline-flex items-center gap-0.5 rounded border border-brand/35 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand"
+                className="tabular inline-flex items-center gap-0.5 rounded-sm border border-brand/35 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand dark:border-[#B8FF00]/35 dark:bg-[#B8FF00]/12 dark:text-[#B8FF00]"
               >
                 {pos.leverage}x <SlidersHorizontal className="h-2.5 w-2.5" />
               </button>
@@ -701,7 +701,7 @@ const PositionMobileCard = memo(function PositionMobileCard({
         <button
           type="button"
           onClick={() => onClose(pos.id, mark)}
-          className="col-span-3 rounded-lg border border-bear/35 bg-bear/10 py-1.5 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-onBrand"
+          className="col-span-3 rounded border border-bear/35 bg-bear/10 py-1.5 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-white"
         >
           Close @ Market
         </button>
@@ -946,7 +946,7 @@ function PartialCloseModal({
               setError(null);
             }}
             className="w-full cursor-pointer"
-            style={{ accentColor: '#FB5577' }}
+            style={{ accentColor: '#F6465D' }}
           />
 
           <div className="grid grid-cols-4 gap-1.5">
@@ -1012,7 +1012,8 @@ function PartialCloseModal({
           <button
             type="submit"
             disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-bear py-2.5 text-xs font-bold text-onBrand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+            data-force-white="true"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-bear py-2.5 text-xs font-bold text-white transition-colors hover:bg-bearDim disabled:cursor-not-allowed disabled:opacity-45"
           >
             {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             Close {Math.round(ratio * 100)}% @ Market
@@ -1119,7 +1120,7 @@ function AdjustLeverageModal({
               setError(null);
             }}
             className="w-full cursor-pointer"
-            style={{ accentColor: '#FB5577' }}
+            style={{ accentColor: '#B8FF00' }}
           />
 
           <div className="grid grid-cols-4 gap-1.5">
@@ -1302,8 +1303,9 @@ function AdjustMarginModal({
                 setAmountInput('');
                 setError(null);
               }}
-              className={`rounded-lg py-1.5 text-xs font-bold transition-colors ${
-                mode === 'add' ? 'bg-bull text-onBrand' : 'text-muted hover:text-white'
+              data-force-white={mode === 'add' ? 'true' : undefined}
+              className={`rounded py-1.5 text-xs font-bold transition-colors ${
+                mode === 'add' ? 'bg-bull text-white' : 'text-muted hover:text-white'
               }`}
             >
               Add Margin
@@ -1315,8 +1317,9 @@ function AdjustMarginModal({
                 setAmountInput('');
                 setError(null);
               }}
-              className={`rounded-lg py-1.5 text-xs font-bold transition-colors ${
-                mode === 'reduce' ? 'bg-bear text-onBrand' : 'text-muted hover:text-white'
+              data-force-white={mode === 'reduce' ? 'true' : undefined}
+              className={`rounded py-1.5 text-xs font-bold transition-colors ${
+                mode === 'reduce' ? 'bg-bear text-white' : 'text-muted hover:text-white'
               }`}
             >
               Reduce Margin
@@ -1389,8 +1392,9 @@ function AdjustMarginModal({
           <button
             type="submit"
             disabled={invalid || submitting}
-            className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-onBrand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 ${
-              mode === 'add' ? 'bg-bull' : 'bg-bear'
+            data-force-white="true"
+            className={`flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+              mode === 'add' ? 'bg-bull hover:bg-bullDim' : 'bg-bear hover:bg-bearDim'
             }`}
           >
             {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}

@@ -135,11 +135,11 @@ export const DepthCanvas = memo(function DepthCanvas({
     ctx.clearRect(0, 0, cssW, cssH);
 
     // Theme palette
-    const bg = isDark ? '#12151B' : '#FFFFFF';
-    const gridColor = isDark ? 'rgba(43,49,57,0.45)' : 'rgba(222,225,236,0.75)';
-    const textMuted = isDark ? '#848E9C' : '#6B7087';
-    const textStrong = isDark ? '#E5E7EB' : '#181A20';
-    const midLineColor = isDark ? 'rgba(132,142,156,0.45)' : 'rgba(107,112,135,0.45)';
+    const bg = isDark ? '#0A0B0D' : '#FFFFFF';
+    const gridColor = isDark ? '#181A20' : 'rgba(222,225,236,0.75)';
+    const textMuted = isDark ? '#8E929E' : '#6B7087';
+    const textStrong = isDark ? '#FFFFFF' : '#181A20';
+    const midLineColor = isDark ? 'rgba(142,146,158,0.45)' : 'rgba(107,112,135,0.45)';
 
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, cssW, cssH);
@@ -233,8 +233,8 @@ export const DepthCanvas = memo(function DepthCanvas({
     // Stepped Bid area (green)
     if (bids.length > 0) {
       const bidGrad = ctx.createLinearGradient(0, PAD_TOP, 0, PAD_TOP + plotH);
-      bidGrad.addColorStop(0, 'rgba(14, 203, 129, 0.30)');
-      bidGrad.addColorStop(1, 'rgba(14, 203, 129, 0.03)');
+      bidGrad.addColorStop(0, 'rgba(0, 192, 118, 0.28)');
+      bidGrad.addColorStop(1, 'rgba(0, 192, 118, 0.03)');
 
       ctx.beginPath();
       const firstX = xForPrice(bids[0].price);
@@ -265,7 +265,7 @@ export const DepthCanvas = memo(function DepthCanvas({
         ctx.lineTo(nextX, prevY);
         ctx.lineTo(nextX, nextY);
       }
-      ctx.strokeStyle = '#0ECB81';
+      ctx.strokeStyle = '#00C076';
       ctx.lineWidth = 1.75;
       ctx.stroke();
     }
@@ -338,11 +338,11 @@ export const DepthCanvas = memo(function DepthCanvas({
     const pillW = textW + 16;
     const pillX = PAD_LEFT + (plotW - pillW) / 2;
     const pillY = 6;
-    ctx.fillStyle = isDark ? 'rgba(32, 36, 44, 0.92)' : 'rgba(245, 246, 250, 0.94)';
-    ctx.strokeStyle = isDark ? '#2B3139' : '#DEE1EC';
+    ctx.fillStyle = isDark ? 'rgba(18, 19, 22, 0.94)' : 'rgba(245, 246, 250, 0.94)';
+    ctx.strokeStyle = isDark ? '#22252C' : '#DFE2EC';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.roundRect(pillX, pillY, pillW, 18, 5);
+    ctx.roundRect(pillX, pillY, pillW, 18, 4);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = textStrong;
@@ -378,11 +378,11 @@ export const DepthCanvas = memo(function DepthCanvas({
       if (snapped) {
         const sx = xForPrice(snapped.price);
         const sy = yForCum(snapped.cumulative);
-        const dotColor = snapped.side === 'bid' ? '#0ECB81' : '#F6465D';
+        const dotColor = snapped.side === 'bid' ? '#00C076' : '#F6465D';
 
         ctx.save();
         ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = isDark ? 'rgba(229,231,235,0.45)' : 'rgba(24,26,32,0.35)';
+        ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.38)' : 'rgba(24,26,32,0.35)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(sx, PAD_TOP);
@@ -512,7 +512,7 @@ export const DepthCanvas = memo(function DepthCanvas({
       <div
         ref={tooltipRef}
         style={{ opacity: 0, willChange: 'transform, opacity' }}
-        className="okx-panel-elevated pointer-events-none absolute left-0 top-0 z-20 w-[168px] rounded-lg px-2.5 py-2 text-[11px] transition-opacity duration-75"
+        className="pointer-events-none absolute left-0 top-0 z-20 w-[168px] rounded border border-line bg-bg-card px-2.5 py-2 text-[11px] transition-opacity duration-75 dark:border-[#22252C] dark:bg-[#121316]"
       >
         <div className="mb-1 flex items-center justify-between">
           <span ref={sideLabelRef} className="text-[10px] font-bold">

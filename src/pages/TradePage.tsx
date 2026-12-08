@@ -107,7 +107,7 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
         id: `spot-order-${order.id}`,
         price: order.price,
         title: `${order.type === 'oco' ? 'TP' : isBuy ? 'Limit Buy' : 'Limit Sell'} ${order.amount}`,
-        color: isBuy ? '#0ECB81' : '#F6465D',
+        color: isBuy ? '#00C076' : '#F6465D',
         lineStyle: 'dashed',
         lineWidth: 1,
         axisLabelVisible: true,
@@ -247,22 +247,22 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="mx-auto max-w-[1600px] px-2 pb-nav pt-2 safe-left safe-right md:px-3 md:pt-3"
+      className="mx-auto max-w-[1680px] px-1.5 pb-nav pt-1.5 safe-left safe-right md:px-2 md:pt-2"
     >
       {/* Compact Terminal Bar: Quick Pair Prev/Next + Pro | Simple Mode Toggle + Status */}
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 px-0.5">
-        <div className="flex items-center gap-1.5">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => stepPair(-1)}
             title={`Previous pair (${prevCoin.symbol})`}
             aria-label={`Previous pair ${prevCoin.symbol}`}
-            className="inline-flex items-center gap-0.5 rounded-lg border border-line bg-bg-card px-2 py-1 text-[11px] font-semibold text-muted transition-colors hover:border-brand/40 hover:text-white"
+            className="inline-flex items-center gap-0.5 rounded-sm border border-line bg-bg-card px-2 py-0.5 text-[11px] font-semibold text-muted transition-colors hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{prevCoin.base}</span>
           </button>
-          <span className="tabular rounded-md bg-bg-elevate px-2 py-0.5 text-[10px] font-semibold text-muted">
+          <span className="tabular rounded-sm border border-line bg-bg-elevate px-2 py-0.5 text-[10px] font-semibold text-muted dark:border-[#22252C] dark:bg-[#121316]">
             {coinIndex + 1}/{SPOT_COINS.length}
           </span>
           <button
@@ -270,7 +270,7 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
             onClick={() => stepPair(1)}
             title={`Next pair (${nextCoin.symbol})`}
             aria-label={`Next pair ${nextCoin.symbol}`}
-            className="inline-flex items-center gap-0.5 rounded-lg border border-line bg-bg-card px-2 py-1 text-[11px] font-semibold text-muted transition-colors hover:border-brand/40 hover:text-white"
+            className="inline-flex items-center gap-0.5 rounded-sm border border-line bg-bg-card px-2 py-0.5 text-[11px] font-semibold text-muted transition-colors hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]"
           >
             <span className="hidden sm:inline">{nextCoin.base}</span>
             <ChevronRight className="h-3.5 w-3.5" />
@@ -286,22 +286,20 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
             type="button"
             onClick={toggleWorkspaceMode}
             aria-label={`Switch workspace mode (current: ${workspaceMode})`}
-            className="inline-flex items-center gap-1 rounded-lg border border-line bg-bg-card p-0.5 text-[11px] font-semibold shadow-card"
+            className="inline-flex items-center gap-0.5 rounded-sm border border-line bg-bg-card p-0.5 text-[11px] font-semibold dark:border-[#22252C] dark:bg-[#121316]"
           >
             <span
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 transition-colors ${
-                isPro ? 'bg-brand text-white' : 'text-muted hover:text-white'
+              className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 transition-colors ${
+                isPro ? 'bg-brand text-onBrand' : 'text-muted hover:text-white'
               }`}
-              data-force-white={isPro ? 'true' : undefined}
             >
               <SlidersHorizontal className="h-3 w-3" />
               Pro
             </span>
             <span
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 transition-colors ${
-                !isPro ? 'bg-brand text-white' : 'text-muted hover:text-white'
+              className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 transition-colors ${
+                !isPro ? 'bg-brand text-onBrand' : 'text-muted hover:text-white'
               }`}
-              data-force-white={!isPro ? 'true' : undefined}
             >
               <Sparkles className="h-3 w-3" />
               Simple
@@ -321,24 +319,26 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
 
       {!isPro ? (
         /* ─── Simple Mode: Clean Streamlined Chart + Instant OrderPanel + Open Orders ─── */
-        <div className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-[1fr_360px]">
-          <div className="flex min-w-0 flex-col gap-2">
-            <CandleChart
-              candles={candles}
-              timeframe={timeframe}
-              onTimeframeChange={handleTimeframeChange}
-              symbol={coin.symbol}
-              indicators={indicators}
-              depthCurve={depthCurve}
-              midPrice={livePrice}
-              priceLines={priceLines}
-            />
-            <div className="hidden lg:block">
+        <div className="mt-[1px] grid grid-cols-1 gap-[1px] border border-line bg-line dark:border-[#22252C] dark:bg-[#22252C] lg:grid-cols-[minmax(0,1fr)_350px]">
+          <div className="flex min-w-0 flex-col gap-[1px] bg-line dark:bg-[#22252C]">
+            <div className="bg-bg-card dark:bg-[#0A0B0D]">
+              <CandleChart
+                candles={candles}
+                timeframe={timeframe}
+                onTimeframeChange={handleTimeframeChange}
+                symbol={coin.symbol}
+                indicators={indicators}
+                depthCurve={depthCurve}
+                midPrice={livePrice}
+                priceLines={priceLines}
+              />
+            </div>
+            <div className="hidden bg-bg-card dark:bg-[#0A0B0D] lg:block">
               <OrdersHistory symbol={coin.symbol} />
             </div>
           </div>
 
-          <div className="lg:sticky lg:top-20 lg:self-start">
+          <div className="bg-bg-card dark:bg-[#0A0B0D] lg:sticky lg:top-16 lg:self-start">
             <OrderPanel
               coin={coin}
               prices={prices}
@@ -348,30 +348,34 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
             />
           </div>
 
-          <div className="lg:hidden">
+          <div className="bg-bg-card dark:bg-[#0A0B0D] lg:hidden">
             <OrdersHistory symbol={coin.symbol} />
           </div>
         </div>
       ) : (
         /* ─── Pro Mode: High-Density 3-Column Desktop / 2-Column Tablet / Tabbed Mobile ─── */
         <>
-          {/* Desktop: dense OKX 3-column layout */}
-          <div className="mt-2 hidden gap-2 lg:grid lg:grid-cols-[1fr_310px_320px]">
-            <div className="flex min-w-0 flex-col gap-2">
-              <CandleChart
-                candles={candles}
-                timeframe={timeframe}
-                onTimeframeChange={handleTimeframeChange}
-                symbol={coin.symbol}
-                indicators={indicators}
-                depthCurve={depthCurve}
-                midPrice={livePrice}
-                priceLines={priceLines}
-              />
-              <OrdersHistory symbol={coin.symbol} />
+          {/* Desktop: dense OKX 3-column 1px-hairline layout */}
+          <div className="mt-[1px] hidden gap-[1px] border border-line bg-line dark:border-[#22252C] dark:bg-[#22252C] lg:grid lg:grid-cols-[minmax(0,1fr)_296px_310px]">
+            <div className="flex min-w-0 flex-col gap-[1px] bg-line dark:bg-[#22252C]">
+              <div className="bg-bg-card dark:bg-[#0A0B0D]">
+                <CandleChart
+                  candles={candles}
+                  timeframe={timeframe}
+                  onTimeframeChange={handleTimeframeChange}
+                  symbol={coin.symbol}
+                  indicators={indicators}
+                  depthCurve={depthCurve}
+                  midPrice={livePrice}
+                  priceLines={priceLines}
+                />
+              </div>
+              <div className="flex-1 bg-bg-card dark:bg-[#0A0B0D]">
+                <OrdersHistory symbol={coin.symbol} />
+              </div>
             </div>
 
-            <div className="min-w-0">
+            <div className="min-w-0 bg-bg-card dark:bg-[#0A0B0D]">
               <OrderBook
                 book={book}
                 spread={spread}
@@ -390,7 +394,7 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
               />
             </div>
 
-            <div className="sticky top-20 self-start">
+            <div className="bg-bg-card dark:bg-[#0A0B0D] lg:sticky lg:top-16 lg:self-start">
               <OrderPanel
                 coin={coin}
                 prices={prices}
@@ -401,51 +405,59 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
             </div>
           </div>
 
-          {/* Tablet: 2-column layout */}
-          <div className="mt-2 hidden gap-2 md:grid md:grid-cols-[1fr_320px] lg:hidden">
-            <div className="flex min-w-0 flex-col gap-2">
-              <CandleChart
-                candles={candles}
-                timeframe={timeframe}
-                onTimeframeChange={handleTimeframeChange}
-                symbol={coin.symbol}
-                indicators={indicators}
-                depthCurve={depthCurve}
-                midPrice={livePrice}
-                priceLines={priceLines}
-              />
-              <OrdersHistory symbol={coin.symbol} />
+          {/* Tablet: 2-column 1px-hairline layout */}
+          <div className="mt-[1px] hidden gap-[1px] border border-line bg-line dark:border-[#22252C] dark:bg-[#22252C] md:grid md:grid-cols-[minmax(0,1fr)_310px] lg:hidden">
+            <div className="flex min-w-0 flex-col gap-[1px] bg-line dark:bg-[#22252C]">
+              <div className="bg-bg-card dark:bg-[#0A0B0D]">
+                <CandleChart
+                  candles={candles}
+                  timeframe={timeframe}
+                  onTimeframeChange={handleTimeframeChange}
+                  symbol={coin.symbol}
+                  indicators={indicators}
+                  depthCurve={depthCurve}
+                  midPrice={livePrice}
+                  priceLines={priceLines}
+                />
+              </div>
+              <div className="bg-bg-card dark:bg-[#0A0B0D]">
+                <OrdersHistory symbol={coin.symbol} />
+              </div>
             </div>
-            <div className="flex min-w-0 flex-col gap-2">
-              <OrderPanel
-                coin={coin}
-                prices={prices}
-                externalPrice={bookPriceClick}
-                bestBid={bestBid}
-                bestAsk={bestAsk}
-              />
-              <OrderBook
-                book={book}
-                spread={spread}
-                spreadPct={spreadPct}
-                midPrice={livePrice}
-                base={coin.base}
-                quote={coin.quote}
-                symbol={coin.symbol}
-                trades={trades}
-                onPriceClick={handlePriceClick}
-                seqId={seqId}
-                syncState={syncState}
-                gapsDetected={gapsDetected}
-                resyncCount={resyncCount}
-                onForceResync={forceResync}
-              />
+            <div className="flex min-w-0 flex-col gap-[1px] bg-line dark:bg-[#22252C]">
+              <div className="bg-bg-card dark:bg-[#0A0B0D]">
+                <OrderPanel
+                  coin={coin}
+                  prices={prices}
+                  externalPrice={bookPriceClick}
+                  bestBid={bestBid}
+                  bestAsk={bestAsk}
+                />
+              </div>
+              <div className="bg-bg-card dark:bg-[#0A0B0D]">
+                <OrderBook
+                  book={book}
+                  spread={spread}
+                  spreadPct={spreadPct}
+                  midPrice={livePrice}
+                  base={coin.base}
+                  quote={coin.quote}
+                  symbol={coin.symbol}
+                  trades={trades}
+                  onPriceClick={handlePriceClick}
+                  seqId={seqId}
+                  syncState={syncState}
+                  gapsDetected={gapsDetected}
+                  resyncCount={resyncCount}
+                  onForceResync={forceResync}
+                />
+              </div>
             </div>
           </div>
 
           {/* Mobile Pro: Chart | Book | Order | Orders tabs */}
-          <div className="mt-2 flex flex-col gap-2 md:hidden">
-            <div className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-bg-card p-1 shadow-card">
+          <div className="mt-[1px] flex flex-col gap-[1px] border border-line bg-line dark:border-[#22252C] dark:bg-[#22252C] md:hidden">
+            <div className="grid grid-cols-4 gap-1 bg-bg-card p-1 dark:bg-[#121316]">
               {MOBILE_PRO_TABS.map((t) => {
                 const active = mobileTab === t.id;
                 return (
@@ -453,15 +465,15 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
                     type="button"
                     key={t.id}
                     onClick={() => setMobileTab(t.id)}
-                    className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                    className={`flex items-center justify-center gap-1 rounded-sm py-1.5 text-xs font-semibold transition-colors ${
                       active
-                        ? 'bg-bg-elevate text-white'
+                        ? 'bg-bg-elevate text-white dark:bg-[#1E2026]'
                         : 'text-muted hover:text-white'
                     }`}
                   >
                     <span>{t.label}</span>
                     {t.id === 'orders' && openOrderCount > 0 && (
-                      <span className="tabular rounded-full bg-brand/20 px-1.5 text-[10px] font-bold text-brand">
+                      <span className="tabular rounded-sm bg-brand/20 px-1.5 text-[10px] font-bold text-brand">
                         {openOrderCount}
                       </span>
                     )}
@@ -471,48 +483,58 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
             </div>
 
             {mobileTab === 'chart' && (
-              <CandleChart
-                candles={candles}
-                timeframe={timeframe}
-                onTimeframeChange={handleTimeframeChange}
-                symbol={coin.symbol}
-                indicators={indicators}
-                depthCurve={depthCurve}
-                midPrice={livePrice}
-                priceLines={priceLines}
-              />
+              <div className="bg-bg-card dark:bg-[#0A0B0D]">
+                <CandleChart
+                  candles={candles}
+                  timeframe={timeframe}
+                  onTimeframeChange={handleTimeframeChange}
+                  symbol={coin.symbol}
+                  indicators={indicators}
+                  depthCurve={depthCurve}
+                  midPrice={livePrice}
+                  priceLines={priceLines}
+                />
+              </div>
             )}
 
             {mobileTab === 'book' && (
-              <OrderBook
-                book={book}
-                spread={spread}
-                spreadPct={spreadPct}
-                midPrice={livePrice}
-                base={coin.base}
-                quote={coin.quote}
-                symbol={coin.symbol}
-                trades={trades}
-                onPriceClick={handlePriceClick}
-                seqId={seqId}
-                syncState={syncState}
-                gapsDetected={gapsDetected}
-                resyncCount={resyncCount}
-                onForceResync={forceResync}
-              />
+              <div className="bg-bg-card dark:bg-[#0A0B0D]">
+                <OrderBook
+                  book={book}
+                  spread={spread}
+                  spreadPct={spreadPct}
+                  midPrice={livePrice}
+                  base={coin.base}
+                  quote={coin.quote}
+                  symbol={coin.symbol}
+                  trades={trades}
+                  onPriceClick={handlePriceClick}
+                  seqId={seqId}
+                  syncState={syncState}
+                  gapsDetected={gapsDetected}
+                  resyncCount={resyncCount}
+                  onForceResync={forceResync}
+                />
+              </div>
             )}
 
             {mobileTab === 'order' && (
-              <OrderPanel
-                coin={coin}
-                prices={prices}
-                externalPrice={bookPriceClick}
-                bestBid={bestBid}
-                bestAsk={bestAsk}
-              />
+              <div className="bg-bg-card dark:bg-[#0A0B0D]">
+                <OrderPanel
+                  coin={coin}
+                  prices={prices}
+                  externalPrice={bookPriceClick}
+                  bestBid={bestBid}
+                  bestAsk={bestAsk}
+                />
+              </div>
             )}
 
-            {mobileTab === 'orders' && <OrdersHistory symbol={coin.symbol} />}
+            {mobileTab === 'orders' && (
+              <div className="bg-bg-card dark:bg-[#0A0B0D]">
+                <OrdersHistory symbol={coin.symbol} />
+              </div>
+            )}
           </div>
         </>
       )}

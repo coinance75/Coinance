@@ -257,7 +257,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
           id: `pos-entry-${pos.id}`,
           price: pos.entryPrice,
           title: `${isLong ? 'Long' : 'Short'} ${pos.leverage}x Entry`,
-          color: isLong ? '#0ECB81' : '#F6465D',
+          color: isLong ? '#00C076' : '#F6465D',
           lineStyle: 'solid',
           lineWidth: 2,
           axisLabelVisible: true,
@@ -270,7 +270,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
           id: `pos-tp-${pos.id}`,
           price: pos.tp,
           title: 'TP',
-          color: '#0ECB81',
+          color: '#00C076',
           lineStyle: 'dashed',
           lineWidth: 1,
           axisLabelVisible: true,
@@ -325,7 +325,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
           order.type === 'stop' || order.type === 'trigger'
             ? '#F59E0B'
             : isLong
-              ? '#0ECB81'
+              ? '#00C076'
               : '#F6465D',
         lineStyle: 'dashed',
         lineWidth: 1,
@@ -337,7 +337,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
           id: `fut-order-tp-${order.id}`,
           price: order.tp,
           title: 'Order TP',
-          color: '#0ECB81',
+          color: '#00C076',
           lineStyle: 'dotted',
           lineWidth: 1,
           axisLabelVisible: true,
@@ -361,9 +361,9 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
   }, [positions, openOrders, coin.symbol, computeMetrics]);
 
   return (
-    <div className="mx-auto max-w-[1600px] px-2 pb-nav pt-2 safe-left safe-right md:px-4 md:pt-3">
+    <div className="mx-auto max-w-[1680px] px-1.5 pb-nav pt-1.5 safe-left safe-right md:px-2 md:pt-2">
       {/* Dense OKX Account Summary Bar */}
-      <div className="mb-2.5 grid grid-cols-2 gap-2 md:grid-cols-4">
+      <div className="mb-1.5 grid grid-cols-2 gap-[1px] border border-line bg-line dark:border-[#22252C] dark:bg-[#22252C] md:grid-cols-4">
         <SummaryCard
           icon={<Wallet className="h-3.5 w-3.5" />}
           label="Account Equity"
@@ -387,8 +387,8 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
       </div>
 
       {/* Sub-tabs + Pro/Simple Workspace Toggle */}
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="okx-panel flex items-center gap-1 overflow-x-auto rounded-xl p-1 no-scrollbar">
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-0.5 overflow-x-auto border border-line bg-bg-card p-0.5 no-scrollbar dark:border-[#22252C] dark:bg-[#121316]">
           {TABS.map((t) => {
             const active = tab === t.id;
             const Icon = t.icon;
@@ -403,18 +403,18 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
                 type="button"
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 py-1 text-xs font-bold transition-colors ${
                   active
-                    ? 'bg-brand text-onBrand shadow-sm'
-                    : 'text-muted hover:bg-bg-hover hover:text-white'
+                    ? 'bg-brand text-onBrand'
+                    : 'text-muted hover:bg-bg-hover hover:text-white dark:hover:bg-[#1E2026]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span>{t.label}</span>
                 {count !== undefined && count > 0 && (
                   <span
-                    className={`tabular rounded-full px-1.5 text-[10px] font-bold ${
-                      active ? 'bg-white/25 text-onBrand' : 'bg-brand/15 text-brand'
+                    className={`tabular rounded-sm px-1.5 text-[10px] font-bold ${
+                      active ? 'bg-black/15 text-onBrand dark:bg-black/20' : 'bg-brand/15 text-brand'
                     }`}
                   >
                     {count}
@@ -430,16 +430,16 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
 
           {/* Pro / Simple Workspace Mode Toggle */}
           <div
-            className="okx-panel flex items-center rounded-xl p-0.5"
+            className="flex items-center border border-line bg-bg-card p-0.5 dark:border-[#22252C] dark:bg-[#121316]"
             role="group"
             aria-label="Workspace Mode"
           >
             <button
               type="button"
               onClick={() => setWorkspaceMode('pro')}
-              className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+              className={`flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-bold transition-colors ${
                 !isSimpleMode
-                  ? 'bg-brand text-onBrand shadow-sm'
+                  ? 'bg-brand text-onBrand'
                   : 'text-muted hover:text-white'
               }`}
             >
@@ -449,9 +449,9 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
             <button
               type="button"
               onClick={() => setWorkspaceMode('simple')}
-              className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+              className={`flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-bold transition-colors ${
                 isSimpleMode
-                  ? 'bg-brand text-onBrand shadow-sm'
+                  ? 'bg-brand text-onBrand'
                   : 'text-muted hover:text-white'
               }`}
             >
@@ -464,7 +464,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
             Wallet: <strong className="text-white">{futuresBalance.toFixed(2)} USDT</strong>
           </span>
           {openOrders.length > 0 && (
-            <span className="tabular hidden rounded-md border border-brand/30 bg-brand/10 px-2 py-0.5 font-semibold text-brand sm:inline-flex">
+            <span className="tabular hidden rounded-sm border border-line bg-bg-card px-2 py-0.5 font-semibold text-white dark:border-[#22252C] dark:bg-[#121316] sm:inline-flex">
               {openOrders.length} open orders
             </span>
           )}
@@ -473,19 +473,18 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
 
       {tab === 'trading' && (
         <div className="page-fade-in">
-          {/* Swipeable Pair Header + Prev/Next Pair Controls + Live Funding / Mark vs Index Pill */}
+          {/* Swipeable Pair Header + Prev/Next Pair Controls + Live Funding / Mark vs Index Ribbon */}
           <div
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="space-y-2"
           >
-            <div className="flex items-stretch gap-1.5">
+            <div className="flex items-stretch gap-[1px] bg-line dark:bg-[#22252C]">
               <button
                 type="button"
                 onClick={() => stepPair(-1)}
                 aria-label="Previous futures contract"
                 title="Previous contract"
-                className="okx-panel flex shrink-0 items-center justify-center rounded-xl px-2 text-muted transition-colors hover:border-brand/50 hover:text-white active:scale-95"
+                className="flex shrink-0 items-center justify-center border border-line bg-bg-card px-1.5 text-muted transition-colors hover:text-white dark:border-[#22252C] dark:bg-[#121316]"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -504,130 +503,86 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
                 onClick={() => stepPair(1)}
                 aria-label="Next futures contract"
                 title="Next contract"
-                className="okx-panel flex shrink-0 items-center justify-center rounded-xl px-2 text-muted transition-colors hover:border-brand/50 hover:text-white active:scale-95"
+                className="flex shrink-0 items-center justify-center border border-line bg-bg-card px-1.5 text-muted transition-colors hover:text-white dark:border-[#22252C] dark:bg-[#121316]"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Perpetual Contract Telemetry Ribbon: Mark vs Index, Funding + 1s Countdown, Max Lev, Session */}
-            <div className="okx-panel flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-[11px]">
-              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                <div className="inline-flex items-center gap-1.5 rounded-lg border border-cyan/30 bg-cyan/10 px-2 py-0.5">
+            {/* Sleek OKX Funding Rate + Mark/Index Hairline Ribbon */}
+            <div className="mt-[1px] flex flex-wrap items-center justify-between gap-2 border border-line bg-bg-elevate px-3 py-1 text-[11px] dark:border-[#22252C] dark:bg-[#121316]">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="inline-flex items-center gap-1.5">
                   <span className="text-[10px] font-medium text-muted">Mark</span>
-                  <span className="tabular font-bold text-cyan-600 dark:text-cyan-300">
+                  <span className="tabular font-bold text-white">
                     {prefix}
                     {formatPrice(livePrice, coin.symbol)}
                   </span>
-                  <span className="text-muted/60">/</span>
+                  <span className="text-muted/50">/</span>
                   <span className="text-[10px] font-medium text-muted">Index</span>
-                  <span className="tabular font-bold text-white">
+                  <span className="tabular font-semibold text-muted">
                     {prefix}
                     {formatPrice(indexPrice, coin.symbol)}
                   </span>
                 </div>
 
-                <div className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-0.5">
+                <div className="hidden h-3.5 w-px bg-line dark:bg-[#22252C] sm:block" />
+
+                <div className="inline-flex items-center gap-1.5">
                   <span className="text-[10px] font-medium text-muted">Funding (8h)</span>
-                  <span className="tabular font-bold text-amber-500">
+                  <span className="tabular font-bold text-amber-400">
                     {fundingRate >= 0 ? '+' : ''}
                     {(fundingRate * 100).toFixed(4)}%
                   </span>
-                  <span className="text-muted/60">·</span>
+                  <span className="text-muted/50">·</span>
                   <span className="tabular font-semibold text-white">{fundingCountdown}</span>
                 </div>
 
-                <span className="tabular rounded-md border border-brand/30 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                <span className="tabular rounded-sm border border-brand/30 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand dark:border-[#B8FF00]/35 dark:bg-[#B8FF00]/10 dark:text-[#B8FF00]">
                   Max {coin.maxLeverage}x
                 </span>
               </div>
 
               <div className="flex items-center gap-2 text-[10px] text-muted">
                 <span className="hidden sm:inline">{coin.tradingHours}</span>
-                <span className="tabular rounded border border-line bg-bg-elevate px-1.5 py-0.5 font-medium">
+                <span className="tabular rounded-sm border border-line bg-bg-card px-1.5 py-0.5 font-medium dark:border-[#22252C] dark:bg-[#0A0B0D]">
                   {coinIndex + 1}/{FUTURES_COINS.length} · Swipe on mobile
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Responsive Layout: 3-col in Pro mode, streamlined 2-col in Simple mode */}
+          {/* Responsive Hairline Grid: 3-col in Pro mode, streamlined 2-col in Simple mode */}
           <div
             className={
               isSimpleMode
-                ? 'mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-[minmax(0,1fr)_356px] lg:items-start'
-                : 'mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_292px_336px] lg:items-start'
+                ? 'mt-[1px] grid grid-cols-1 gap-[1px] border border-line bg-line dark:border-[#22252C] dark:bg-[#22252C] lg:grid-cols-[minmax(0,1fr)_350px] lg:items-stretch'
+                : 'mt-[1px] grid grid-cols-1 gap-[1px] border border-line bg-line dark:border-[#22252C] dark:bg-[#22252C] sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_292px_324px] lg:items-stretch'
             }
           >
-            {/* Chart */}
+            {/* Left Column: Chart + Bottom Workspace */}
             <div
               className={
                 isSimpleMode
-                  ? 'okx-panel overflow-hidden rounded-2xl p-1 lg:col-start-1 lg:row-start-1'
-                  : 'okx-panel overflow-hidden rounded-2xl p-1 sm:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1'
+                  ? 'flex min-w-0 flex-col gap-[1px] bg-line dark:bg-[#22252C] lg:col-start-1 lg:row-start-1'
+                  : 'flex min-w-0 flex-col gap-[1px] bg-line dark:bg-[#22252C] sm:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1'
               }
             >
-              <CandleChart
-                candles={candles}
-                timeframe={timeframe}
-                onTimeframeChange={setTimeframe}
-                symbol={coin.symbol}
-                indicators={indicators}
-                depthCurve={depthCurve}
-                midPrice={livePrice}
-                priceLines={priceLines}
-              />
-            </div>
-
-            {/* OrderBook (Pro mode) */}
-            {!isSimpleMode && (
-              <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-                <OrderBook
-                  book={book}
-                  spread={spread}
-                  spreadPct={spreadPct}
-                  midPrice={livePrice}
-                  base={coin.base}
-                  quote={coin.quote}
+              <div className="bg-bg-card dark:bg-[#0A0B0D]">
+                <CandleChart
+                  candles={candles}
+                  timeframe={timeframe}
+                  onTimeframeChange={setTimeframe}
                   symbol={coin.symbol}
-                  trades={trades}
-                  onPriceClick={handlePriceClick}
-                  seqId={seqId}
-                  syncState={syncState}
-                  gapsDetected={gapsDetected}
-                  resyncCount={resyncCount}
-                  onForceResync={forceResync}
+                  indicators={indicators}
+                  depthCurve={depthCurve}
+                  midPrice={livePrice}
+                  priceLines={priceLines}
                 />
               </div>
-            )}
 
-            {/* Futures Order Panel */}
-            <div
-              className={
-                isSimpleMode
-                  ? 'lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1'
-                  : 'lg:sticky lg:top-20 lg:col-start-3 lg:row-span-2 lg:row-start-1'
-              }
-            >
-              <FuturesOrderPanel
-                coin={coin}
-                prices={prices}
-                bestBid={bestBid}
-                bestAsk={bestAsk}
-                selectedPrice={selectedPrice}
-              />
-            </div>
-
-            {/* Bottom Workspace Panel: Open Positions | Open Orders | Order History | Trade History | Fills */}
-            <div
-              className={
-                isSimpleMode
-                  ? 'lg:col-start-1 lg:row-start-2'
-                  : 'sm:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-2'
-              }
-            >
-              <div className="okx-panel overflow-hidden rounded-2xl">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
+              <div className="flex-1 bg-bg-card dark:bg-[#0A0B0D]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-bg-elevate px-2.5 py-1.5 dark:border-[#22252C] dark:bg-[#121316]">
                   <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
                     <WorkspaceTabButton
                       active={bottomTab === 'positions'}
@@ -666,7 +621,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
                     <button
                       type="button"
                       onClick={() => cancelAllFuturesOrders()}
-                      className="rounded-lg border border-bear/35 bg-bear/10 px-2.5 py-1 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-onBrand"
+                      className="rounded-sm border border-bear/35 bg-bear/10 px-2 py-0.5 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-white"
                     >
                       Cancel All ({openOrders.length})
                     </button>
@@ -696,15 +651,58 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
                 {bottomTab === 'fills' && <FillsPanel fills={futuresFills} />}
               </div>
             </div>
+
+            {/* OrderBook (Pro mode) */}
+            {!isSimpleMode && (
+              <div className="min-w-0 bg-bg-card dark:bg-[#0A0B0D] lg:col-start-2 lg:row-start-1">
+                <OrderBook
+                  book={book}
+                  spread={spread}
+                  spreadPct={spreadPct}
+                  midPrice={livePrice}
+                  base={coin.base}
+                  quote={coin.quote}
+                  symbol={coin.symbol}
+                  trades={trades}
+                  onPriceClick={handlePriceClick}
+                  seqId={seqId}
+                  syncState={syncState}
+                  gapsDetected={gapsDetected}
+                  resyncCount={resyncCount}
+                  onForceResync={forceResync}
+                />
+              </div>
+            )}
+
+            {/* Futures Order Panel */}
+            <div
+              className={
+                isSimpleMode
+                  ? 'bg-bg-card dark:bg-[#0A0B0D] lg:col-start-2 lg:row-start-1'
+                  : 'bg-bg-card dark:bg-[#0A0B0D] lg:col-start-3 lg:row-start-1'
+              }
+            >
+              <div className="lg:sticky lg:top-16">
+                <FuturesOrderPanel
+                  coin={coin}
+                  prices={prices}
+                  bestBid={bestBid}
+                  bestAsk={bestAsk}
+                  selectedPrice={selectedPrice}
+                />
+              </div>
+            </div>
           </div>
         </div>
       )}
 
       {tab === 'positions' && (
-        <div className="page-fade-in flex flex-col gap-3">
-          <PositionsTable prices={prices} />
-          <div className="okx-panel overflow-hidden rounded-2xl">
-            <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+        <div className="page-fade-in flex flex-col gap-2.5">
+          <div className="border border-line bg-bg-card dark:border-[#22252C] dark:bg-[#0A0B0D]">
+            <PositionsTable prices={prices} />
+          </div>
+          <div className="overflow-hidden border border-line bg-bg-card dark:border-[#22252C] dark:bg-[#0A0B0D]">
+            <div className="flex items-center justify-between border-b border-line bg-bg-elevate px-3.5 py-2 dark:border-[#22252C] dark:bg-[#121316]">
               <h3 className="font-display text-xs font-bold uppercase tracking-wider text-white">
                 Open Futures Orders ({openOrders.length})
               </h3>
@@ -712,7 +710,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
                 <button
                   type="button"
                   onClick={() => cancelAllFuturesOrders()}
-                  className="rounded-lg border border-bear/35 bg-bear/10 px-2.5 py-1 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-onBrand"
+                  className="rounded-sm border border-bear/35 bg-bear/10 px-2.5 py-1 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-white"
                 >
                   Cancel All
                 </button>
@@ -774,18 +772,18 @@ function WorkspaceTabButton({
     <button
       type="button"
       onClick={onClick}
-      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-bold transition-colors ${
         active
-          ? 'border border-line bg-bg-elevate text-white'
+          ? 'border border-line bg-bg-card text-white dark:border-[#22252C] dark:bg-[#1E2026]'
           : 'border border-transparent text-muted hover:text-white'
       }`}
     >
       <span>{label}</span>
       <span
-        className={`tabular rounded px-1.5 py-0.5 text-[10px] font-bold ${
+        className={`tabular rounded-sm px-1.5 py-0.5 text-[10px] font-bold ${
           highlightCount || (active && count > 0)
             ? 'bg-brand/15 text-brand'
-            : 'bg-bg-elevate text-muted'
+            : 'bg-bg-elevate text-muted dark:bg-[#0A0B0D]'
         }`}
       >
         {count}
@@ -808,12 +806,12 @@ const SummaryCard = memo(function SummaryCard({
   valueClass?: string;
 }) {
   return (
-    <div className="okx-panel flex flex-col justify-between rounded-xl px-3.5 py-2.5">
-      <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
+    <div className="flex flex-col justify-between bg-bg-card px-3 py-2 dark:bg-[#121316]">
+      <div className="flex items-center gap-1.5 text-[10px] font-medium text-muted">
         <span className="text-brand">{icon}</span>
         <span className="truncate">{label}</span>
       </div>
-      <div className={`tabular mt-1 text-sm font-bold tracking-tight md:text-base ${valueClass}`}>
+      <div className={`tabular mt-0.5 text-sm font-bold tracking-tight ${valueClass}`}>
         {value}
         {suffix && <span className="ml-1 text-[10px] font-medium text-muted">{suffix}</span>}
       </div>
@@ -843,16 +841,16 @@ const MarginRatioSummaryCard = memo(function MarginRatioSummaryCard({
           : 'text-bull';
 
   return (
-    <div className="okx-panel flex flex-col justify-between rounded-xl px-3.5 py-2.5">
-      <div className="flex items-center justify-between gap-1 text-[11px] font-medium text-muted">
+    <div className="flex flex-col justify-between bg-bg-card px-3 py-2 dark:bg-[#121316]">
+      <div className="flex items-center justify-between gap-1 text-[10px] font-medium text-muted">
         <span className="flex items-center gap-1.5 truncate">
           <ShieldAlert className="h-3.5 w-3.5 text-brand" />
           Margin Ratio
         </span>
         <span className={`text-[10px] font-bold ${textColor}`}>{riskLabel}</span>
       </div>
-      <div className="mt-1.5 flex items-center gap-2.5">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-bg-input">
+      <div className="mt-1 flex items-center gap-2.5">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-bg-input dark:bg-[#1E2026]">
           <div
             className={`h-full w-full origin-left ${barColor} transition-transform duration-150`}
             style={{ transform: `scaleX(${scale})`, willChange: 'transform' }}

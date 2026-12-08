@@ -37,13 +37,13 @@ export function CopyTraderGrid({ available, activeTraderIds, onCopy }: CopyTrade
     <button
       type="button"
       onClick={() => toggleSort(field)}
-      className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${
-        sortField === field ? 'bg-bg-card text-white shadow-sm' : 'text-muted hover:text-white'
+      className={`flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] font-semibold transition-colors ${
+        sortField === field ? 'bg-brand text-onBrand' : 'text-muted hover:text-white'
       }`}
     >
       {label}
       {sortField === field &&
-        (sortDir === 'asc' ? <ChevronUp className="h-3 w-3 text-brand" /> : <ChevronDown className="h-3 w-3 text-brand" />)}
+        (sortDir === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
     </button>
   );
 
@@ -51,9 +51,9 @@ export function CopyTraderGrid({ available, activeTraderIds, onCopy }: CopyTrade
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-display flex items-center gap-2 text-base font-bold tracking-tight text-white">
-          <Trophy className="h-4 w-4 text-brand" /> Top Master Traders
+          <Trophy className="h-4 w-4 text-brand dark:text-[#B8FF00]" /> Top Master Traders
         </h3>
-        <div className="hidden items-center gap-1 rounded-xl border border-line/80 bg-bg-elevate/80 p-1 backdrop-blur-sm md:flex">
+        <div className="hidden items-center gap-1 rounded border border-line bg-bg-elevate p-0.5 dark:border-[#22252C] dark:bg-[#121316] md:flex">
           <SortBtn label="ROI" field="roi30d" />
           <SortBtn label="PnL" field="pnl30d" />
           <SortBtn label="Win Rate" field="winRate" />
@@ -61,7 +61,7 @@ export function CopyTraderGrid({ available, activeTraderIds, onCopy }: CopyTrade
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {sorted.map((trader, i) => {
           const isCopying = activeTraderIds.includes(trader.id);
           const topRoi = trader.roi30d >= 150;
@@ -71,22 +71,18 @@ export function CopyTraderGrid({ available, activeTraderIds, onCopy }: CopyTrade
               layout
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2, delay: i * 0.03 }}
-              className="group relative flex flex-col overflow-hidden rounded-2xl border border-line/80 bg-bg-card/85 p-4 shadow-card backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:border-brand/45"
+              transition={{ duration: 0.18, delay: i * 0.025 }}
+              className="group relative flex flex-col overflow-hidden rounded-lg border border-line bg-bg-card p-3.5 transition-colors hover:border-brand/45 dark:border-[#22252C] dark:bg-[#121316]"
             >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/40 to-transparent opacity-0 transition-opacity group-hover:opacity-100"
-              />
               {topRoi && (
-                <div className="absolute right-3 top-3 rounded-full bg-gradient-to-r from-brand to-brand-400 px-2 py-0.5 text-[9px] font-bold tracking-wider text-onBrand shadow-sm">
+                <div className="absolute right-3 top-3 rounded-sm bg-brand px-2 py-0.5 text-[9px] font-bold tracking-wider text-onBrand dark:bg-[#B8FF00] dark:text-black">
                   TOP
                 </div>
               )}
 
               {/* Header */}
               <div className="flex items-center gap-3 pr-10">
-                <MasterAvatar seed={trader.avatarSeed} name={trader.name} size={44} />
+                <MasterAvatar seed={trader.avatarSeed} name={trader.name} size={42} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-display text-sm font-bold text-white">{trader.name}</div>
                   <div className="truncate text-[11px] text-muted">{trader.strategy}</div>
@@ -94,7 +90,7 @@ export function CopyTraderGrid({ available, activeTraderIds, onCopy }: CopyTrade
               </div>
 
               {/* ROI highlight */}
-              <div className="mt-3.5 flex items-end justify-between">
+              <div className="mt-3 flex items-end justify-between">
                 <div>
                   <div className="tabular text-xl font-bold text-bull">
                     +{trader.roi30d.toFixed(1)}%
@@ -110,7 +106,7 @@ export function CopyTraderGrid({ available, activeTraderIds, onCopy }: CopyTrade
               </div>
 
               {/* Stats grid */}
-              <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-line/60 bg-bg-elevate/65 px-2.5 py-2 text-center">
+              <div className="mt-3 grid grid-cols-3 gap-2 rounded border border-line bg-bg-elevate px-2.5 py-2 text-center dark:border-[#22252C] dark:bg-[#1E2026]">
                 <div>
                   <div className="tabular text-xs font-semibold text-white">
                     {trader.winRate.toFixed(1)}%
@@ -136,12 +132,12 @@ export function CopyTraderGrid({ available, activeTraderIds, onCopy }: CopyTrade
                 type="button"
                 disabled={isCopying || available <= 0}
                 onClick={() => onCopy(trader)}
-                className={`mt-3 flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition-all active:scale-[0.98] ${
+                className={`mt-3 flex items-center justify-center gap-1.5 rounded py-2 text-xs font-bold transition-colors active:scale-[0.98] ${
                   isCopying
                     ? 'cursor-default border border-bull/30 bg-bull/15 text-bull'
                     : available <= 0
-                      ? 'cursor-not-allowed border border-line/70 bg-bg-input text-muted opacity-50'
-                      : 'bg-gradient-to-r from-brand to-brand-400 text-onBrand shadow-sm hover:brightness-110'
+                      ? 'cursor-not-allowed border border-line bg-bg-input text-muted opacity-50 dark:border-[#22252C] dark:bg-[#1E2026]'
+                      : 'bg-brand text-onBrand hover:bg-brand-400'
                 }`}
               >
                 {isCopying ? (

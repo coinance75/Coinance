@@ -64,8 +64,8 @@ export const OrdersHistory = memo(function OrdersHistory({ symbol }: { symbol: s
   }, [cancelingAll, openOrders.length, cancelAllOrders, filterSymbol, symbol]);
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-line bg-bg-card shadow-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
+    <div className="relative overflow-hidden bg-bg-card dark:bg-[#0A0B0D]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-bg-elevate px-2.5 py-1.5 dark:border-[#22252C] dark:bg-[#121316]">
         <div className="flex flex-wrap items-center gap-1">
           {TABS.map((t) => {
             const active = tab === t.id;
@@ -80,17 +80,17 @@ export const OrdersHistory = memo(function OrdersHistory({ symbol }: { symbol: s
                 type="button"
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`flex items-center gap-1.5 rounded-sm px-2 py-1 text-[11px] font-semibold transition-colors ${
                   active
-                    ? 'bg-bg-elevate text-white'
+                    ? 'bg-bg-card text-white dark:bg-[#1E2026]'
                     : 'text-muted hover:text-white'
                 }`}
               >
                 <span>{t.label}</span>
                 {n > 0 && (
                   <span
-                    className={`tabular rounded-full px-1.5 text-[10px] font-bold ${
-                      active ? 'bg-brand/20 text-brand' : 'bg-bg-input text-muted'
+                    className={`tabular rounded-sm px-1.5 text-[10px] font-bold ${
+                      active ? 'bg-brand/20 text-brand' : 'bg-bg-input text-muted dark:bg-[#0A0B0D]'
                     }`}
                   >
                     {n}
@@ -107,7 +107,7 @@ export const OrdersHistory = memo(function OrdersHistory({ symbol }: { symbol: s
               type="button"
               disabled={cancelingAll}
               onClick={handleCancelAll}
-              className="inline-flex items-center gap-1 rounded-md border border-bear/40 bg-bear/10 px-2.5 py-1 text-[11px] font-semibold text-bear transition-colors hover:bg-bear hover:text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-sm border border-bear/40 bg-bear/10 px-2 py-0.5 text-[11px] font-semibold text-bear transition-colors hover:bg-bear hover:text-white disabled:opacity-50"
             >
               <X className="h-3 w-3" />
               {cancelingAll ? 'Canceling…' : 'Cancel All'}
@@ -116,10 +116,10 @@ export const OrdersHistory = memo(function OrdersHistory({ symbol }: { symbol: s
           <button
             type="button"
             onClick={() => setFilterSymbol((v) => !v)}
-            className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+            className={`rounded-sm border px-2 py-0.5 text-[11px] font-medium transition-colors ${
               filterSymbol
                 ? 'border-brand/40 bg-brand/10 text-brand'
-                : 'border-line bg-bg-elevate text-muted hover:text-white'
+                : 'border-line bg-bg-card text-muted hover:text-white dark:border-[#22252C] dark:bg-[#0A0B0D]'
             }`}
           >
             {filterSymbol ? 'Current pair only' : 'All pairs'}
@@ -225,8 +225,8 @@ const OrderRow = memo(function OrderRow({
   };
 
   return (
-    <div className="border-t border-line/50">
-      <div className="grid grid-cols-[1.2fr_1fr_1fr_0.9fr] items-center gap-2 px-3 py-2 text-[11px] transition-colors hover:bg-bg-hover md:grid-cols-[1.15fr_0.65fr_1fr_0.85fr_0.85fr_0.75fr_1.05fr]">
+    <div className="border-t border-line dark:border-[#22252C]">
+      <div className="grid grid-cols-[1.2fr_1fr_1fr_0.9fr] items-center gap-2 px-3 py-2 text-[11px] transition-colors hover:bg-bg-hover dark:hover:bg-[#1E2026]/55 md:grid-cols-[1.15fr_0.65fr_1fr_0.85fr_0.85fr_0.75fr_1.05fr]">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 truncate font-display font-bold text-white">
             <span>
@@ -304,7 +304,7 @@ const OrderRow = memo(function OrderRow({
 
       {/* Inline Amend Row */}
       {showCancel && editing && (
-        <div className="border-t border-line/40 bg-bg-elevate/60 px-3 py-2">
+        <div className="border-t border-line bg-bg-elevate px-3 py-2 dark:border-[#22252C] dark:bg-[#121316]">
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex flex-col gap-0.5 text-[10px] text-muted">
               <span>{o.type === 'oco' ? 'Profit Limit' : 'Price'} ({o.quote})</span>
@@ -313,7 +313,7 @@ const OrderRow = memo(function OrderRow({
                 step="any"
                 value={editPrice}
                 onChange={(e) => setEditPrice(e.target.value)}
-                className="tabular w-28 rounded border border-line bg-bg-input px-2 py-1 text-[11px] font-semibold text-white focus:border-brand focus:outline-none"
+                className="tabular w-28 rounded border border-line bg-bg-input px-2 py-1 text-[11px] font-semibold text-white focus:border-brand focus:outline-none dark:border-[#22252C] dark:bg-[#1E2026]"
               />
             </label>
             <label className="flex flex-col gap-0.5 text-[10px] text-muted">
@@ -323,7 +323,7 @@ const OrderRow = memo(function OrderRow({
                 step="any"
                 value={editAmount}
                 onChange={(e) => setEditAmount(e.target.value)}
-                className="tabular w-24 rounded border border-line bg-bg-input px-2 py-1 text-[11px] font-semibold text-white focus:border-brand focus:outline-none"
+                className="tabular w-24 rounded border border-line bg-bg-input px-2 py-1 text-[11px] font-semibold text-white focus:border-brand focus:outline-none dark:border-[#22252C] dark:bg-[#1E2026]"
               />
             </label>
             {o.type === 'oco' && (
@@ -334,7 +334,7 @@ const OrderRow = memo(function OrderRow({
                   step="any"
                   value={editOcoStop}
                   onChange={(e) => setEditOcoStop(e.target.value)}
-                  className="tabular w-28 rounded border border-line bg-bg-input px-2 py-1 text-[11px] font-semibold text-white focus:border-brand focus:outline-none"
+                  className="tabular w-28 rounded border border-line bg-bg-input px-2 py-1 text-[11px] font-semibold text-white focus:border-brand focus:outline-none dark:border-[#22252C] dark:bg-[#1E2026]"
                 />
               </label>
             )}
@@ -346,7 +346,7 @@ const OrderRow = memo(function OrderRow({
                   step="any"
                   value={editStop}
                   onChange={(e) => setEditStop(e.target.value)}
-                  className="tabular w-28 rounded border border-line bg-bg-input px-2 py-1 text-[11px] font-semibold text-white focus:border-brand focus:outline-none"
+                  className="tabular w-28 rounded border border-line bg-bg-input px-2 py-1 text-[11px] font-semibold text-white focus:border-brand focus:outline-none dark:border-[#22252C] dark:bg-[#1E2026]"
                 />
               </label>
             )}
@@ -355,8 +355,7 @@ const OrderRow = memo(function OrderRow({
                 type="button"
                 disabled={saving}
                 onClick={handleSaveAmend}
-                data-force-white="true"
-                className="inline-flex items-center gap-1 rounded bg-brand px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-brand-400 disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded bg-brand px-2.5 py-1 text-[11px] font-bold text-onBrand transition-colors hover:bg-brand-400 disabled:opacity-50"
               >
                 <Check className="h-3 w-3" /> {saving ? 'Saving…' : 'Save'}
               </button>
@@ -366,7 +365,7 @@ const OrderRow = memo(function OrderRow({
                   setEditing(false);
                   setAmendErr(null);
                 }}
-                className="rounded border border-line bg-bg-card px-2 py-1 text-[11px] font-semibold text-muted hover:text-white"
+                className="rounded border border-line bg-bg-card px-2 py-1 text-[11px] font-semibold text-muted hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]"
               >
                 Discard
               </button>
@@ -392,7 +391,7 @@ function OrderTable({
 }) {
   return (
     <div>
-      <div className="hidden grid-cols-[1.15fr_0.65fr_1fr_0.85fr_0.85fr_0.75fr_1.05fr] gap-2 border-b border-line bg-bg-elevate/50 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted md:grid">
+      <div className="hidden grid-cols-[1.15fr_0.65fr_1fr_0.85fr_0.85fr_0.75fr_1.05fr] gap-2 border-b border-line bg-bg-elevate/50 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted dark:border-[#22252C] dark:bg-[#121316] md:grid">
         <span>Pair / Mode</span>
         <span>Side</span>
         <span className="text-right">Price</span>
@@ -401,7 +400,7 @@ function OrderTable({
         <span className="text-right">Status</span>
         <span className="text-right">{showCancel ? 'Action' : 'Date'}</span>
       </div>
-      <div className="grid grid-cols-[1.2fr_1fr_1fr_0.9fr] gap-2 border-b border-line bg-bg-elevate/50 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted md:hidden">
+      <div className="grid grid-cols-[1.2fr_1fr_1fr_0.9fr] gap-2 border-b border-line bg-bg-elevate/50 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted dark:border-[#22252C] dark:bg-[#121316] md:hidden">
         <span>Pair / Type</span>
         <span className="text-right">Price</span>
         <span className="text-right">Amount</span>
