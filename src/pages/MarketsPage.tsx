@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   ArrowUpRight,
   ChevronDown,
@@ -29,6 +30,8 @@ import { Sparkline } from '@/components/Sparkline';
 import { CoinIcon } from '@/components/CoinIcon';
 import { VirtualList } from '@/components/VirtualList';
 import { StreamStatusBadge } from '@/components/StreamStatusBadge';
+import { SkeletonRow } from '@/motion/MotionPrimitives';
+import { PRESS_TAP, SPRING_SNAPPY } from '@/motion/tokens';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useMarketPricesMap, useSymbolPrice } from '@/hooks/useMarketStore';
 import { marketStore } from '@/realtime/marketStore';
@@ -37,6 +40,7 @@ interface MarketsPageProps {
   prices?: Record<string, TickerPrice>;
   onSelectCoin: (coin: Coin) => void;
   externalQuery?: string;
+  loading?: boolean;
 }
 
 type SubBoard = 'all' | 'gainers' | 'losers' | 'new';
@@ -336,17 +340,18 @@ const MarketRow = memo(function MarketRow({
         >
           <FileText className="h-3 w-3" />
         </button>
-        <button
+        <motion.button
           type="button"
+          whileTap={PRESS_TAP}
           onClick={(e) => {
             e.stopPropagation();
             onSelectSymbol(symbol);
           }}
           aria-label={`Trade ${base}/${quote}`}
-          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-bg-elevate px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:border-transparent hover:bg-brand hover:text-onBrand group-hover:border-transparent group-hover:bg-brand group-hover:text-onBrand dark:border-[#22252C] dark:bg-[#17191E]"
+          className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full border border-line bg-bg-elevate px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:border-transparent hover:bg-brand hover:text-onBrand group-hover:border-transparent group-hover:bg-brand group-hover:text-onBrand dark:border-[#22252C] dark:bg-[#17191E] md:min-h-0 md:px-2.5"
         >
           Trade
-        </button>
+        </motion.button>
       </div>
     </div>
   );
@@ -356,6 +361,7 @@ export const MarketsPage = memo(function MarketsPage({
   prices,
   onSelectCoin,
   externalQuery,
+  loading = false,
 }: MarketsPageProps) {
   const [query, setQuery] = useState(externalQuery ?? '');
   const [filter, setFilter] = useState<MarketsFilter>('All');
@@ -586,29 +592,41 @@ export const MarketsPage = memo(function MarketsPage({
     [prices, has, inspectedSymbol, filter, handleSelectSymbol, toggle, handleInspectSpecs],
   );
 
+  const isUnfilteredEmpty =
+    rows.length === 0 && !query.trim() && filter === 'All' && subBoard === 'all';
+  const showLoadingSkeleton = Boolean(loading) || isUnfilteredEmpty;
+
   const emptyState = useMemo(
-    () => (
-      <div className="flex h-full flex-col items-center justify-center gap-2 text-muted">
-        <StarOff className="h-6 w-6 text-brand/70" />
-        <div className="font-display text-sm font-semibold text-white">No markets found</div>
-        <div className="text-xs">Try a different category, sub-board, or search term.</div>
-      </div>
-    ),
-    [],
+    () =>
+      showLoadingSkeleton ? (
+        <div className="divide-y divide-line/60 px-4 py-2 dark:divide-[#22252C]">
+          {Array.from({ length: 5 }, (_, idx) => (
+            <SkeletonRow key={idx} columns={6} />
+          ))}
+        </div>
+      ) : (
+        <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-muted">
+          <StarOff className="h-6 w-6 text-brand/70" />
+          <div className="font-display text-sm font-semibold text-white">No markets found</div>
+          <div className="text-xs">Try a different category, sub-board, or search term.</div>
+        </div>
+      ),
+    [showLoadingSkeleton],
   );
 
   const SortHeader = ({ label, k }: { label: string; k: SortKey }) => (
-    <button
+    <motion.button
       type="button"
+      whileTap={PRESS_TAP}
       onClick={() => toggleSort(k)}
-      className={`inline-flex items-center gap-1 uppercase tracking-wider transition-colors hover:text-white ${
+      className={`inline-flex min-h-[44px] items-center gap-1 uppercase tracking-wider transition-colors hover:text-white md:min-h-[28px] ${
         sortKey === k ? 'text-brand' : ''
       }`}
     >
       {label}
       {sortKey === k &&
         (sortDir === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
-    </button>
+    </motion.button>
   );
 
   return (
@@ -665,23 +683,42 @@ export const MarketsPage = memo(function MarketsPage({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div
+            role="tablist"
+            aria-label="Market category filters"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+          >
             {FILTERS.map((f) => {
               const active = filter === f;
               return (
-                <button
+                <motion.button
                   key={f}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
+                  whileTap={PRESS_TAP}
                   onClick={() => setFilter(f)}
-                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`relative flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors md:min-h-[32px] md:px-3 md:py-1.5 ${
                     active
-                      ? 'border-brand bg-brand text-onBrand'
+                      ? 'border-transparent text-onBrand'
                       : 'border-line bg-bg-card text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]'
                   }`}
                 >
-                  {f === 'Favorites' && <Star className={`h-3 w-3 ${active ? 'fill-onBrand' : ''}`} />}
-                  {f}
-                </button>
+                  {active && (
+                    <motion.span
+                      layoutId="markets-filter-pill"
+                      transition={SPRING_SNAPPY}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full bg-brand"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-1.5">
+                    {f === 'Favorites' && (
+                      <Star className={`h-3 w-3 ${active ? 'fill-onBrand' : ''}`} />
+                    )}
+                    {f}
+                  </span>
+                </motion.button>
               );
             })}
           </div>
@@ -689,7 +726,11 @@ export const MarketsPage = memo(function MarketsPage({
 
         {/* Sub-board Discovery Pills */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div
+            role="tablist"
+            aria-label="Market discovery sub-boards"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+          >
             {SUB_BOARDS.map((board) => {
               const Icon = board.icon;
               const active = subBoard === board.id;
@@ -702,28 +743,41 @@ export const MarketsPage = memo(function MarketsPage({
                       ? losersCount
                       : newListingsCount;
               return (
-                <button
+                <motion.button
                   key={board.id}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
+                  whileTap={PRESS_TAP}
                   onClick={() => handleSelectSubBoard(board.id)}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                  className={`relative inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors md:min-h-[30px] md:px-3 md:py-1 ${
                     active
-                      ? 'border-brand/40 bg-brand/10 text-brand dark:border-[#B8FF00]/45 dark:bg-[#B8FF00]/10 dark:text-[#B8FF00]'
+                      ? 'border-transparent text-brand dark:text-[#B8FF00]'
                       : 'border-line bg-bg-card text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{board.label}</span>
-                  <span
-                    className={`tabular rounded-full px-1.5 py-[1px] text-[10px] ${
-                      active
-                        ? 'bg-brand/15 text-brand dark:bg-[#B8FF00]/15 dark:text-[#B8FF00]'
-                        : 'bg-bg-elevate text-muted dark:bg-[#17191E]'
-                    }`}
-                  >
-                    {count}
+                  {active && (
+                    <motion.span
+                      layoutId="markets-subboard-pill"
+                      transition={SPRING_SNAPPY}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full border border-brand/40 bg-brand/10 dark:border-[#B8FF00]/45 dark:bg-[#B8FF00]/10"
+                    />
+                  )}
+                  <span className="relative z-10 inline-flex items-center gap-1.5">
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{board.label}</span>
+                    <span
+                      className={`tabular rounded-full px-1.5 py-[1px] text-[10px] ${
+                        active
+                          ? 'bg-brand/15 text-brand dark:bg-[#B8FF00]/15 dark:text-[#B8FF00]'
+                          : 'bg-bg-elevate text-muted dark:bg-[#17191E]'
+                      }`}
+                    >
+                      {count}
+                    </span>
                   </span>
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -757,14 +811,15 @@ export const MarketsPage = memo(function MarketsPage({
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <button
+                <motion.button
                   type="button"
+                  whileTap={PRESS_TAP}
                   onClick={() => handleSelectSymbol(inspectedCoin.symbol)}
-                  className="inline-flex items-center gap-1 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-onBrand transition-opacity hover:opacity-90"
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-brand px-3.5 py-1 text-xs font-semibold text-onBrand transition-opacity hover:opacity-90 md:min-h-0 md:px-3"
                 >
                   Trade {inspectedCoin.base}
                   <ArrowUpRight className="h-3.5 w-3.5" />
-                </button>
+                </motion.button>
                 <button
                   type="button"
                   onClick={() => setInspectedSymbol(null)}
@@ -823,9 +878,12 @@ export const MarketsPage = memo(function MarketsPage({
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-2xl border border-line bg-bg-card dark:border-[#22252C] dark:bg-[#121316]">
+      <div
+        data-lenis-prevent
+        className="overflow-hidden rounded-2xl border border-line bg-bg-card dark:border-[#22252C] dark:bg-[#121316]"
+      >
         {/* Header row */}
-        <div className="grid grid-cols-[1.55fr_0.95fr_0.85fr_0.65fr] items-center gap-2 border-b border-line bg-bg-elevate px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted dark:border-[#22252C] dark:bg-[#0A0B0D] md:grid-cols-[1.75fr_0.85fr_0.9fr_0.85fr_0.8fr_1.15fr] md:px-4">
+        <div className="grid grid-cols-[1.55fr_0.95fr_0.85fr_0.65fr] items-center gap-2 border-b border-line bg-bg-elevate px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted dark:border-[#22252C] dark:bg-[#0A0B0D] md:grid-cols-[1.75fr_0.85fr_0.9fr_0.85fr_0.8fr_1.15fr] md:px-4 md:py-2">
           <div className="pl-8">Pair</div>
           <div className="text-right md:hidden">Price / Vol</div>
           <div className="hidden justify-end md:flex">
@@ -842,15 +900,23 @@ export const MarketsPage = memo(function MarketsPage({
         </div>
 
         {/* Virtualized rows — GPU translate3d + cell-level useSymbolPrice */}
-        <VirtualList<Coin>
-          items={rows}
-          itemHeight={MARKET_ROW_HEIGHT}
-          height={listHeight}
-          overscan={6}
-          getKey={getCoinKey}
-          renderItem={renderMarketRow}
-          emptyState={emptyState}
-        />
+        {loading ? (
+          <div className="divide-y divide-line/60 px-4 py-2 dark:divide-[#22252C]">
+            {Array.from({ length: 6 }, (_, idx) => (
+              <SkeletonRow key={idx} columns={6} />
+            ))}
+          </div>
+        ) : (
+          <VirtualList<Coin>
+            items={rows}
+            itemHeight={MARKET_ROW_HEIGHT}
+            height={listHeight}
+            overscan={6}
+            getKey={getCoinKey}
+            renderItem={renderMarketRow}
+            emptyState={emptyState}
+          />
+        )}
       </div>
     </div>
   );

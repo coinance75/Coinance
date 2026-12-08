@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TouchEvent } from 'react';
-import { ChevronLeft, ChevronRight, SlidersHorizontal, Sparkles } from 'lucide-react';
-import type { Coin, TickerPrice, Timeframe } from '@/types';
+import type { PointerEvent as ReactPointerEvent, TouchEvent } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ChevronLeft, ChevronRight, GripVertical, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import type { Coin, OrderSide, TickerPrice, Timeframe } from '@/types';
 import type { ChartPriceLineSpec } from '@/realtime/types';
-import { SPOT_COINS } from '@/data/coins';
+import { COIN_BY_SYMBOL, SPOT_COINS } from '@/data/coins';
 import { useCandles } from '@/hooks/useCandles';
 import { useOrderBook } from '@/hooks/useOrderBook';
 import { useActiveTopOfBook, useSymbolPrice } from '@/hooks/useMarketStore';
@@ -12,9 +13,12 @@ import { useTheme } from '@/context/ThemeContext';
 import { PairSelectorHeader } from '@/components/PairSelectorHeader';
 import { CandleChart } from '@/components/CandleChart';
 import { OrderBook } from '@/components/OrderBook';
-import { OrderPanel } from '@/components/OrderPanel';
+import { OrderPanel, type ExternalOrderAmount } from '@/components/OrderPanel';
 import { OrdersHistory } from '@/components/OrdersHistory';
 import { StreamStatusBadge } from '@/components/StreamStatusBadge';
+import { WorkspaceModeBar, type WorkspaceModeId } from '@/components/WorkspaceModeBar';
+import { ForexToolsPanel } from '@/components/forex/ForexToolsPanel';
+import { EASE_APPLE, PRESS_TAP, SPRING_APPLE } from '@/motion/tokens';
 
 interface TradePageProps {
   selectedSymbol: string;
@@ -22,14 +26,43 @@ interface TradePageProps {
   onSelectCoin: (coin: Coin) => void;
 }
 
-type MobileProTab = 'chart' | 'book' | 'order' | 'orders';
+type MobileProTab = 'chart' | 'book' | 'order' | 'orders' | 'forex';
 
 const MOBILE_PRO_TABS: { id: MobileProTab; label: string }[] = [
   { id: 'chart', label: 'Chart' },
   { id: 'book', label: 'Book' },
   { id: 'order', label: 'Order' },
   { id: 'orders', label: 'Orders' },
+  { id: 'forex', label: 'Forex' },
 ];
+
+const SPLIT_STORAGE_KEY = 'coinance.trade.split.v1';
+const DEFAULT_RIGHT_SPLIT_PX = 606;
+const MIN_RIGHT_SPLIT_PX = 480;
+const MAX_RIGHT_SPLIT_PX = 860;
+const MIN_LEFT_SPLIT_PX = 420;
+
+function readSavedSplitWidth(): number {
+  if (typeof window === 'undefined') return DEFAULT_RIGHT_SPLIT_PX;
+  try {
+    const raw = window.localStorage.getItem(SPLIT_STORAGE_KEY);
+    if (!raw) return DEFAULT_RIGHT_SPLIT_PX;
+    const parsed = Number.parseInt(raw, 10);
+    if (!Number.isFinite(parsed)) return DEFAULT_RIGHT_SPLIT_PX;
+    return Math.min(Math.max(parsed, MIN_RIGHT_SPLIT_PX), MAX_RIGHT_SPLIT_PX);
+  } catch {
+    return DEFAULT_RIGHT_SPLIT_PX;
+  }
+}
+
+function saveSplitWidth(width: number): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SPLIT_STORAGE_KEY, String(Math.round(width)));
+  } catch {
+    /* ignore storage write errors */
+  }
+}
 
 export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePageProps) {
   const coinIndex = Math.max(
@@ -43,9 +76,17 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
   const { workspaceMode, toggleWorkspaceMode } = useTheme();
   const [timeframe, setTimeframe] = useState<Timeframe>('15m');
   const [mobileTab, setMobileTab] = useState<MobileProTab>('chart');
+  const [forexOpen, setForexOpen] = useState(false);
+  const [externalOrderSize, setExternalOrderSize] = useState<ExternalOrderAmount | undefined>(
+    undefined,
+  );
+  const [rightSplitWidth, setRightSplitWidth] = useState<number>(readSavedSplitWidth);
+  const [isResizing, setIsResizing] = useState(false);
   const [bookPriceClick, setBookPriceClick] = useState<number | undefined>(undefined);
   const priceResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartRef = useRef<{ x: number; y: number; ignore: boolean } | null>(null);
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
+  const splitDragCleanupRef = useRef<(() => void) | null>(null);
 
   const symbolPrice = useSymbolPrice(coin.symbol);
   const topOfBook = useActiveTopOfBook(coin.symbol);
@@ -178,6 +219,7 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
   useEffect(() => {
     return () => {
       if (priceResetTimerRef.current) clearTimeout(priceResetTimerRef.current);
+      splitDragCleanupRef.current?.();
     };
   }, []);
 
@@ -241,7 +283,130 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
     [onSelectCoin],
   );
 
+  const ensureForexPairSelected = useCallback(() => {
+    if (coin.category !== 'Forex' && coin.category !== 'Metals & Commodities') {
+      const eurusd = COIN_BY_SYMBOL.EURUSD ?? SPOT_COINS.find((c) => c.symbol === 'EURUSD');
+      if (eurusd) onSelectCoin(eurusd);
+    }
+  }, [coin.category, onSelectCoin]);
+
+  const handleWorkspaceModeSelect = useCallback(
+    (mode: WorkspaceModeId) => {
+      if (mode === 'spot') {
+        setForexOpen(false);
+        setMobileTab((prev) => (prev === 'forex' ? 'chart' : prev));
+        return;
+      }
+
+      if (mode === 'forex') {
+        setForexOpen((prev) => {
+          const next = !prev;
+          if (next) {
+            ensureForexPairSelected();
+            if (typeof window !== 'undefined' && window.innerWidth < 768) {
+              setMobileTab('forex');
+            }
+          } else {
+            setMobileTab((tab) => (tab === 'forex' ? 'chart' : tab));
+          }
+          return next;
+        });
+        return;
+      }
+
+      const targetPage =
+        mode === 'futures'
+          ? 'futures'
+          : mode === 'p2p'
+            ? 'p2p'
+            : mode === 'wallet'
+              ? 'assets'
+              : 'trade';
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('coinance:navigate', {
+            detail: { page: targetPage, mode },
+          }),
+        );
+      }
+    },
+    [ensureForexPairSelected],
+  );
+
+  const handleApplyForexOrderSize = useCallback(
+    (amountInBase: number, side: OrderSide) => {
+      setExternalOrderSize({
+        amount: amountInBase,
+        side,
+        nonce: Date.now() + Math.random(),
+      });
+      setMobileTab('order');
+    },
+    [],
+  );
+
+  const handleMobileTabClick = useCallback(
+    (nextTab: MobileProTab) => {
+      setMobileTab(nextTab);
+      if (nextTab === 'forex') {
+        setForexOpen(true);
+        ensureForexPairSelected();
+      }
+    },
+    [ensureForexPairSelected],
+  );
+
+  const handleSplitPointerDown = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.preventDefault();
+    splitDragCleanupRef.current?.();
+
+    const prevCursor = document.body.style.cursor;
+    const prevUserSelect = document.body.style.userSelect;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    setIsResizing(true);
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      const container = splitContainerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const maxAllowed = Math.max(
+        MIN_RIGHT_SPLIT_PX,
+        Math.min(MAX_RIGHT_SPLIT_PX, rect.width - MIN_LEFT_SPLIT_PX),
+      );
+      const rawRight = rect.right - moveEvent.clientX;
+      const clamped = Math.round(Math.min(Math.max(rawRight, MIN_RIGHT_SPLIT_PX), maxAllowed));
+      setRightSplitWidth(clamped);
+      saveSplitWidth(clamped);
+    };
+
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', cleanup);
+      window.removeEventListener('pointercancel', cleanup);
+      document.body.style.cursor = prevCursor;
+      document.body.style.userSelect = prevUserSelect;
+      setIsResizing(false);
+      splitDragCleanupRef.current = null;
+    };
+
+    splitDragCleanupRef.current = cleanup;
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', cleanup);
+    window.addEventListener('pointercancel', cleanup);
+  }, []);
+
+  const handleSplitReset = useCallback(() => {
+    setRightSplitWidth(DEFAULT_RIGHT_SPLIT_PX);
+    saveSplitWidth(DEFAULT_RIGHT_SPLIT_PX);
+  }, []);
+
   const isPro = workspaceMode === 'pro';
+  const activeWorkspaceBar: WorkspaceModeId =
+    forexOpen || mobileTab === 'forex' ? 'forex' : 'spot';
 
   return (
     <div
@@ -249,62 +414,77 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
       onTouchEnd={handleTouchEnd}
       className="mx-auto max-w-[1680px] px-1.5 pb-nav pt-1.5 safe-left safe-right md:px-2 md:pt-2"
     >
-      {/* Compact Terminal Bar: Quick Pair Prev/Next + Pro | Simple Mode Toggle + Status */}
-      <div className="mb-1 flex flex-wrap items-center justify-between gap-2 px-0.5">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => stepPair(-1)}
-            title={`Previous pair (${prevCoin.symbol})`}
-            aria-label={`Previous pair ${prevCoin.symbol}`}
-            className="inline-flex items-center gap-0.5 rounded-sm border border-line bg-bg-card px-2 py-0.5 text-[11px] font-semibold text-muted transition-colors hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{prevCoin.base}</span>
-          </button>
-          <span className="tabular rounded-sm border border-line bg-bg-elevate px-2 py-0.5 text-[10px] font-semibold text-muted dark:border-[#22252C] dark:bg-[#121316]">
-            {coinIndex + 1}/{SPOT_COINS.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => stepPair(1)}
-            title={`Next pair (${nextCoin.symbol})`}
-            aria-label={`Next pair ${nextCoin.symbol}`}
-            className="inline-flex items-center gap-0.5 rounded-sm border border-line bg-bg-card px-2 py-0.5 text-[11px] font-semibold text-muted transition-colors hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]"
-          >
-            <span className="hidden sm:inline">{nextCoin.base}</span>
-            <ChevronRight className="h-3.5 w-3.5" />
-          </button>
-          <span className="text-[10px] text-muted md:hidden">Swipe pair</span>
-        </div>
+      {/* Top Terminal Bar: Workspace Mode Bar + Pair Prev/Next + Pro | Simple Toggle */}
+      <div className="mb-1.5 flex flex-col gap-1.5 px-0.5">
+        <div className="flex flex-col gap-1.5 lg:flex-row lg:items-center lg:justify-between">
+          <WorkspaceModeBar
+            active={activeWorkspaceBar}
+            onSelect={handleWorkspaceModeSelect}
+            layoutId="trade-workspace-mode"
+            compact
+            className="lg:w-auto"
+          />
 
-        <div className="flex items-center gap-2">
-          <div className="md:hidden">
-            <StreamStatusBadge compact />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1">
+              <motion.button
+                type="button"
+                whileTap={PRESS_TAP}
+                onClick={() => stepPair(-1)}
+                title={`Previous pair (${prevCoin.symbol})`}
+                aria-label={`Previous pair ${prevCoin.symbol}`}
+                className="inline-flex min-h-[32px] items-center gap-0.5 rounded-sm border border-line bg-bg-card px-2 py-0.5 text-[11px] font-semibold text-muted transition-colors hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{prevCoin.base}</span>
+              </motion.button>
+              <span className="tabular rounded-sm border border-line bg-bg-elevate px-2 py-1 text-[10px] font-semibold text-muted dark:border-[#22252C] dark:bg-[#121316]">
+                {coinIndex + 1}/{SPOT_COINS.length}
+              </span>
+              <motion.button
+                type="button"
+                whileTap={PRESS_TAP}
+                onClick={() => stepPair(1)}
+                title={`Next pair (${nextCoin.symbol})`}
+                aria-label={`Next pair ${nextCoin.symbol}`}
+                className="inline-flex min-h-[32px] items-center gap-0.5 rounded-sm border border-line bg-bg-card px-2 py-0.5 text-[11px] font-semibold text-muted transition-colors hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]"
+              >
+                <span className="hidden sm:inline">{nextCoin.base}</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </motion.button>
+              <span className="text-[10px] text-muted md:hidden">Swipe pair</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="md:hidden">
+                <StreamStatusBadge compact />
+              </div>
+              <motion.button
+                type="button"
+                whileTap={PRESS_TAP}
+                onClick={toggleWorkspaceMode}
+                aria-label={`Switch workspace mode (current: ${workspaceMode})`}
+                className="inline-flex items-center gap-0.5 rounded-sm border border-line bg-bg-card p-0.5 text-[11px] font-semibold dark:border-[#22252C] dark:bg-[#121316]"
+              >
+                <span
+                  className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 transition-colors ${
+                    isPro ? 'bg-brand text-onBrand' : 'text-muted hover:text-white'
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3 w-3" />
+                  Pro
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 transition-colors ${
+                    !isPro ? 'bg-brand text-onBrand' : 'text-muted hover:text-white'
+                  }`}
+                >
+                  <Sparkles className="h-3 w-3" />
+                  Simple
+                </span>
+              </motion.button>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={toggleWorkspaceMode}
-            aria-label={`Switch workspace mode (current: ${workspaceMode})`}
-            className="inline-flex items-center gap-0.5 rounded-sm border border-line bg-bg-card p-0.5 text-[11px] font-semibold dark:border-[#22252C] dark:bg-[#121316]"
-          >
-            <span
-              className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 transition-colors ${
-                isPro ? 'bg-brand text-onBrand' : 'text-muted hover:text-white'
-              }`}
-            >
-              <SlidersHorizontal className="h-3 w-3" />
-              Pro
-            </span>
-            <span
-              className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 transition-colors ${
-                !isPro ? 'bg-brand text-onBrand' : 'text-muted hover:text-white'
-              }`}
-            >
-              <Sparkles className="h-3 w-3" />
-              Simple
-            </span>
-          </button>
         </div>
       </div>
 
@@ -316,6 +496,38 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
         coins={SPOT_COINS}
         marketLabel="Spot, Metals & Forex"
       />
+
+      {/* Inline Collapsible Forex & Metals Desk (Desktop & Tablet) */}
+      <AnimatePresence initial={false}>
+        {forexOpen && (
+          <motion.div
+            key="forex-desk-drawer"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease: EASE_APPLE }}
+            data-lenis-prevent
+            className="mt-1.5 hidden md:block"
+          >
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setForexOpen(false)}
+                aria-label="Close Forex Desk"
+                title="Close Forex Desk"
+                className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line bg-bg-elevate text-muted transition-colors hover:border-brand/50 hover:text-white dark:border-[#22252C] dark:bg-[#17191E]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+              <ForexToolsPanel
+                selectedSymbol={coin.symbol}
+                onSelectCoin={handleSelectCoin}
+                onApplyOrderSize={handleApplyForexOrderSize}
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {!isPro ? (
         /* ─── Simple Mode: Clean Streamlined Chart + Instant OrderPanel + Open Orders ─── */
@@ -333,7 +545,7 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
                 priceLines={priceLines}
               />
             </div>
-            <div className="hidden bg-bg-card dark:bg-[#0A0B0D] lg:block">
+            <div data-lenis-prevent className="hidden bg-bg-card dark:bg-[#0A0B0D] lg:block">
               <OrdersHistory symbol={coin.symbol} />
             </div>
           </div>
@@ -343,20 +555,25 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
               coin={coin}
               prices={prices}
               externalPrice={bookPriceClick}
+              externalAmount={externalOrderSize}
               bestBid={bestBid}
               bestAsk={bestAsk}
             />
           </div>
 
-          <div className="bg-bg-card dark:bg-[#0A0B0D] lg:hidden">
+          <div data-lenis-prevent className="bg-bg-card dark:bg-[#0A0B0D] lg:hidden">
             <OrdersHistory symbol={coin.symbol} />
           </div>
         </div>
       ) : (
-        /* ─── Pro Mode: High-Density 3-Column Desktop / 2-Column Tablet / Tabbed Mobile ─── */
+        /* ─── Pro Mode: Resizable 3-Column Desktop / 2-Column Tablet / Tabbed Mobile ─── */
         <>
-          {/* Desktop: dense OKX 3-column 1px-hairline layout */}
-          <div className="mt-[1px] hidden gap-[1px] border border-line bg-line dark:border-[#22252C] dark:bg-[#22252C] lg:grid lg:grid-cols-[minmax(0,1fr)_296px_310px]">
+          {/* Desktop: dense OKX 3-column layout with draggable split handle */}
+          <div
+            ref={splitContainerRef}
+            style={{ gridTemplateColumns: `minmax(0, 1fr) 6px ${rightSplitWidth}px` }}
+            className="mt-[1px] hidden border border-line bg-line dark:border-[#22252C] dark:bg-[#22252C] lg:grid"
+          >
             <div className="flex min-w-0 flex-col gap-[1px] bg-line dark:bg-[#22252C]">
               <div className="bg-bg-card dark:bg-[#0A0B0D]">
                 <CandleChart
@@ -370,38 +587,87 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
                   priceLines={priceLines}
                 />
               </div>
-              <div className="flex-1 bg-bg-card dark:bg-[#0A0B0D]">
+              <div data-lenis-prevent className="flex-1 bg-bg-card dark:bg-[#0A0B0D]">
                 <OrdersHistory symbol={coin.symbol} />
               </div>
             </div>
 
-            <div className="min-w-0 bg-bg-card dark:bg-[#0A0B0D]">
-              <OrderBook
-                book={book}
-                spread={spread}
-                spreadPct={spreadPct}
-                midPrice={livePrice}
-                base={coin.base}
-                quote={coin.quote}
-                symbol={coin.symbol}
-                trades={trades}
-                onPriceClick={handlePriceClick}
-                seqId={seqId}
-                syncState={syncState}
-                gapsDetected={gapsDetected}
-                resyncCount={resyncCount}
-                onForceResync={forceResync}
-              />
+            {/* Resizable Split Handle (drag to resize, double-click to reset) */}
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize Chart and Order Book terminal split (double-click to reset)"
+              aria-valuenow={rightSplitWidth}
+              aria-valuemin={MIN_RIGHT_SPLIT_PX}
+              aria-valuemax={MAX_RIGHT_SPLIT_PX}
+              tabIndex={0}
+              data-no-swipe="true"
+              title="Drag to resize panels · Double-click to reset"
+              onPointerDown={handleSplitPointerDown}
+              onDoubleClick={handleSplitReset}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  const next = Math.min(rightSplitWidth + 16, MAX_RIGHT_SPLIT_PX);
+                  setRightSplitWidth(next);
+                  saveSplitWidth(next);
+                } else if (e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  const next = Math.max(rightSplitWidth - 16, MIN_RIGHT_SPLIT_PX);
+                  setRightSplitWidth(next);
+                  saveSplitWidth(next);
+                } else if (e.key === 'Home' || e.key === '0') {
+                  e.preventDefault();
+                  handleSplitReset();
+                }
+              }}
+              className={`group relative flex cursor-col-resize touch-none select-none items-center justify-center transition-colors focus:outline-none focus-visible:bg-brand/30 ${
+                isResizing
+                  ? 'bg-brand/25 dark:bg-[#B8FF00]/25'
+                  : 'bg-line hover:bg-brand/20 dark:bg-[#22252C] dark:hover:bg-[#B8FF00]/20'
+              }`}
+            >
+              <span
+                className={`pointer-events-none flex h-10 w-3.5 items-center justify-center rounded-full border transition-all ${
+                  isResizing
+                    ? 'border-brand/60 bg-bg-card text-brand shadow-sm dark:border-[#B8FF00]/60 dark:text-[#B8FF00]'
+                    : 'border-line bg-bg-elevate text-muted opacity-0 group-hover:opacity-100 dark:border-[#22252C] dark:bg-[#17191E]'
+                }`}
+              >
+                <GripVertical className="h-3 w-3" />
+              </span>
             </div>
 
-            <div className="bg-bg-card dark:bg-[#0A0B0D] lg:sticky lg:top-16 lg:self-start">
-              <OrderPanel
-                coin={coin}
-                prices={prices}
-                externalPrice={bookPriceClick}
-                bestBid={bestBid}
-                bestAsk={bestAsk}
-              />
+            <div className="grid min-w-0 grid-cols-[minmax(216px,0.488fr)_minmax(256px,0.512fr)] gap-[1px] bg-line dark:bg-[#22252C]">
+              <div data-lenis-prevent className="min-w-0 bg-bg-card dark:bg-[#0A0B0D]">
+                <OrderBook
+                  book={book}
+                  spread={spread}
+                  spreadPct={spreadPct}
+                  midPrice={livePrice}
+                  base={coin.base}
+                  quote={coin.quote}
+                  symbol={coin.symbol}
+                  trades={trades}
+                  onPriceClick={handlePriceClick}
+                  seqId={seqId}
+                  syncState={syncState}
+                  gapsDetected={gapsDetected}
+                  resyncCount={resyncCount}
+                  onForceResync={forceResync}
+                />
+              </div>
+
+              <div className="min-w-0 bg-bg-card dark:bg-[#0A0B0D] lg:sticky lg:top-16 lg:self-start">
+                <OrderPanel
+                  coin={coin}
+                  prices={prices}
+                  externalPrice={bookPriceClick}
+                  externalAmount={externalOrderSize}
+                  bestBid={bestBid}
+                  bestAsk={bestAsk}
+                />
+              </div>
             </div>
           </div>
 
@@ -420,7 +686,7 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
                   priceLines={priceLines}
                 />
               </div>
-              <div className="bg-bg-card dark:bg-[#0A0B0D]">
+              <div data-lenis-prevent className="bg-bg-card dark:bg-[#0A0B0D]">
                 <OrdersHistory symbol={coin.symbol} />
               </div>
             </div>
@@ -430,11 +696,12 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
                   coin={coin}
                   prices={prices}
                   externalPrice={bookPriceClick}
+                  externalAmount={externalOrderSize}
                   bestBid={bestBid}
                   bestAsk={bestAsk}
                 />
               </div>
-              <div className="bg-bg-card dark:bg-[#0A0B0D]">
+              <div data-lenis-prevent className="bg-bg-card dark:bg-[#0A0B0D]">
                 <OrderBook
                   book={book}
                   spread={spread}
@@ -455,29 +722,44 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
             </div>
           </div>
 
-          {/* Mobile Pro: Chart | Book | Order | Orders tabs */}
+          {/* Mobile Pro: Chart | Book | Order | Orders | Forex tabs */}
           <div className="mt-[1px] flex flex-col gap-[1px] border border-line bg-line dark:border-[#22252C] dark:bg-[#22252C] md:hidden">
-            <div className="grid grid-cols-4 gap-1 bg-bg-card p-1 dark:bg-[#121316]">
+            <div
+              role="tablist"
+              aria-label="Mobile terminal panels"
+              className="grid grid-cols-5 gap-1 bg-bg-card p-1 dark:bg-[#121316]"
+            >
               {MOBILE_PRO_TABS.map((t) => {
                 const active = mobileTab === t.id;
                 return (
-                  <button
+                  <motion.button
                     type="button"
+                    role="tab"
+                    aria-selected={active}
                     key={t.id}
-                    onClick={() => setMobileTab(t.id)}
-                    className={`flex items-center justify-center gap-1 rounded-sm py-1.5 text-xs font-semibold transition-colors ${
-                      active
-                        ? 'bg-bg-elevate text-white dark:bg-[#1E2026]'
-                        : 'text-muted hover:text-white'
+                    whileTap={PRESS_TAP}
+                    onClick={() => handleMobileTabClick(t.id)}
+                    className={`relative flex min-h-[44px] items-center justify-center gap-1 rounded-sm px-1 text-xs font-semibold transition-colors ${
+                      active ? 'text-white' : 'text-muted hover:text-white'
                     }`}
                   >
-                    <span>{t.label}</span>
-                    {t.id === 'orders' && openOrderCount > 0 && (
-                      <span className="tabular rounded-sm bg-brand/20 px-1.5 text-[10px] font-bold text-brand">
-                        {openOrderCount}
-                      </span>
+                    {active && (
+                      <motion.span
+                        layoutId="trade-mobile-tab"
+                        transition={SPRING_APPLE}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-sm bg-bg-elevate dark:bg-[#1E2026]"
+                      />
                     )}
-                  </button>
+                    <span className="relative z-10 flex items-center gap-1">
+                      <span>{t.label}</span>
+                      {t.id === 'orders' && openOrderCount > 0 && (
+                        <span className="tabular rounded-sm bg-brand/20 px-1.5 text-[10px] font-bold text-brand">
+                          {openOrderCount}
+                        </span>
+                      )}
+                    </span>
+                  </motion.button>
                 );
               })}
             </div>
@@ -498,7 +780,7 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
             )}
 
             {mobileTab === 'book' && (
-              <div className="bg-bg-card dark:bg-[#0A0B0D]">
+              <div data-lenis-prevent className="bg-bg-card dark:bg-[#0A0B0D]">
                 <OrderBook
                   book={book}
                   spread={spread}
@@ -524,6 +806,7 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
                   coin={coin}
                   prices={prices}
                   externalPrice={bookPriceClick}
+                  externalAmount={externalOrderSize}
                   bestBid={bestBid}
                   bestAsk={bestAsk}
                 />
@@ -531,8 +814,18 @@ export function TradePage({ selectedSymbol, prices, onSelectCoin }: TradePagePro
             )}
 
             {mobileTab === 'orders' && (
-              <div className="bg-bg-card dark:bg-[#0A0B0D]">
+              <div data-lenis-prevent className="bg-bg-card dark:bg-[#0A0B0D]">
                 <OrdersHistory symbol={coin.symbol} />
+              </div>
+            )}
+
+            {mobileTab === 'forex' && (
+              <div data-lenis-prevent className="bg-bg-card p-2 dark:bg-[#0A0B0D]">
+                <ForexToolsPanel
+                  selectedSymbol={coin.symbol}
+                  onSelectCoin={handleSelectCoin}
+                  onApplyOrderSize={handleApplyForexOrderSize}
+                />
               </div>
             )}
           </div>

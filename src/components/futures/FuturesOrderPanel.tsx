@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   Check,
   AlertCircle,
@@ -36,6 +37,7 @@ import {
   useMarketPricesMap,
   useSymbolPrice,
 } from '@/hooks/useMarketStore';
+import { PRESS_TAP, SPRING_SNAPPY } from '@/motion/tokens';
 
 export interface PendingFuturesLimitOrder {
   id: string;
@@ -623,57 +625,88 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
       <div className="flex items-center justify-between gap-2 border-b border-line bg-bg-elevate px-2.5 py-2 dark:border-[#22252C] dark:bg-[#121316]">
         <div className="flex items-center gap-1.5">
           <div className="flex items-center rounded-sm border border-line bg-bg-input p-0.5 text-[11px] dark:border-[#22252C] dark:bg-[#1E2026]">
-            {(['cross', 'isolated'] as MarginMode[]).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setMarginMode(mode)}
-                className={`rounded-sm px-2 py-0.5 font-bold capitalize transition-colors ${
-                  marginMode === mode
-                    ? 'bg-bg-card text-white dark:bg-[#121316]'
-                    : 'text-muted hover:text-white'
-                }`}
-              >
-                {mode === 'cross' ? 'Cross' : 'Iso'}
-              </button>
-            ))}
+            {(['cross', 'isolated'] as MarginMode[]).map((mode) => {
+              const active = marginMode === mode;
+              return (
+                <motion.button
+                  key={mode}
+                  type="button"
+                  whileTap={PRESS_TAP}
+                  onClick={() => setMarginMode(mode)}
+                  className={`relative rounded-sm px-2 py-0.5 font-bold capitalize transition-colors ${
+                    active
+                      ? 'text-white'
+                      : 'text-muted hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="futures-margin-pill"
+                      transition={SPRING_SNAPPY}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-sm bg-bg-card dark:bg-[#121316]"
+                    />
+                  )}
+                  <span className="relative z-10">{mode === 'cross' ? 'Cross' : 'Iso'}</span>
+                </motion.button>
+              );
+            })}
           </div>
-          <button
+          <motion.button
             type="button"
+            whileTap={PRESS_TAP}
             onClick={() => setMarginOpen(true)}
             title="Margin Mode Info & Details"
             className="flex items-center gap-1 rounded-sm border border-brand/35 bg-brand/10 px-2 py-1 text-xs font-bold text-brand transition-colors hover:border-brand/60 dark:border-[#B8FF00]/40 dark:bg-[#B8FF00]/12 dark:text-[#B8FF00]"
           >
             <Settings2 className="h-3 w-3" />
             <span className="tabular">{effectiveLeverage}x</span>
-          </button>
+          </motion.button>
         </div>
 
         <div className="grid grid-cols-2 gap-0.5 rounded-sm border border-line bg-bg-input p-0.5 text-[11px] dark:border-[#22252C] dark:bg-[#1E2026]">
-          <button
+          <motion.button
             type="button"
+            whileTap={PRESS_TAP}
             onClick={() => setPreviewSide('long')}
             data-force-white={previewSide === 'long' ? 'true' : undefined}
-            className={`rounded-sm px-2.5 py-1 font-bold transition-colors ${
+            className={`relative rounded-sm px-2.5 py-1 font-bold transition-colors ${
               previewSide === 'long'
-                ? 'bg-bull text-white'
+                ? 'text-white'
                 : 'text-muted hover:text-white'
             }`}
           >
-            Long
-          </button>
-          <button
+            {previewSide === 'long' && (
+              <motion.span
+                layoutId="futures-side-pill"
+                transition={SPRING_SNAPPY}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-sm bg-bull"
+              />
+            )}
+            <span className="relative z-10">Long</span>
+          </motion.button>
+          <motion.button
             type="button"
+            whileTap={PRESS_TAP}
             onClick={() => setPreviewSide('short')}
             data-force-white={previewSide === 'short' ? 'true' : undefined}
-            className={`rounded-sm px-2.5 py-1 font-bold transition-colors ${
+            className={`relative rounded-sm px-2.5 py-1 font-bold transition-colors ${
               previewSide === 'short'
-                ? 'bg-bear text-white'
+                ? 'text-white'
                 : 'text-muted hover:text-white'
             }`}
           >
-            Short
-          </button>
+            {previewSide === 'short' && (
+              <motion.span
+                layoutId="futures-side-pill"
+                transition={SPRING_SNAPPY}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-sm bg-bear"
+              />
+            )}
+            <span className="relative z-10">Short</span>
+          </motion.button>
         </div>
       </div>
 
@@ -716,18 +749,27 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
           {orderTypes.map((t) => {
             const active = orderType === t.id;
             return (
-              <button
+              <motion.button
                 key={t.id}
                 type="button"
+                whileTap={PRESS_TAP}
                 onClick={() => setOrderType(t.id)}
-                className={`rounded-sm py-1 text-[11px] font-bold transition-colors ${
+                className={`relative rounded-sm py-1 text-[11px] font-bold transition-colors ${
                   active
-                    ? 'bg-bg-card text-white dark:bg-[#121316]'
+                    ? 'text-white'
                     : 'text-muted hover:text-white'
                 }`}
               >
-                {t.label}
-              </button>
+                {active && (
+                  <motion.span
+                    layoutId="futures-order-type-pill"
+                    transition={SPRING_SNAPPY}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-sm bg-bg-card dark:bg-[#121316]"
+                  />
+                )}
+                <span className="relative z-10">{t.label}</span>
+              </motion.button>
             );
           })}
         </div>
@@ -891,9 +933,10 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
             {PCT_BUTTONS.map((p) => {
               const active = Math.round(sliderPct) === p;
               return (
-                <button
+                <motion.button
                   type="button"
                   key={p}
+                  whileTap={PRESS_TAP}
                   onClick={() => handlePct(p)}
                   className={`tabular rounded-sm border py-1 text-[11px] font-bold transition-colors ${
                     active
@@ -902,7 +945,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
                   }`}
                 >
                   {p}%
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -1092,36 +1135,38 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
 
         {/* Long / Short Submit Buttons */}
         <div className="grid grid-cols-2 gap-1.5">
-          <button
+          <motion.button
             type="button"
+            whileTap={canSubmitSide('long') ? PRESS_TAP : undefined}
             disabled={!canSubmitSide('long')}
             onMouseEnter={() => setPreviewSide('long')}
             onFocus={() => setPreviewSide('long')}
             onClick={() => void handleSubmit('long')}
             data-force-white="true"
-            className="w-full rounded bg-bull py-2.5 text-xs font-bold text-white transition-colors hover:bg-bullDim active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full rounded bg-bull py-2.5 text-xs font-bold text-white transition-colors hover:bg-bullDim disabled:cursor-not-allowed disabled:opacity-40"
           >
             {reduceOnly
               ? 'Reduce Short (Long)'
               : orderType === 'market'
                 ? 'Open Long'
                 : `${orderType.charAt(0).toUpperCase() + orderType.slice(1)} Long`}
-          </button>
-          <button
+          </motion.button>
+          <motion.button
             type="button"
+            whileTap={canSubmitSide('short') ? PRESS_TAP : undefined}
             disabled={!canSubmitSide('short')}
             onMouseEnter={() => setPreviewSide('short')}
             onFocus={() => setPreviewSide('short')}
             onClick={() => void handleSubmit('short')}
             data-force-white="true"
-            className="w-full rounded bg-bear py-2.5 text-xs font-bold text-white transition-colors hover:bg-bearDim active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full rounded bg-bear py-2.5 text-xs font-bold text-white transition-colors hover:bg-bearDim disabled:cursor-not-allowed disabled:opacity-40"
           >
             {reduceOnly
               ? 'Reduce Long (Short)'
               : orderType === 'market'
                 ? 'Open Short'
                 : `${orderType.charAt(0).toUpperCase() + orderType.slice(1)} Short`}
-          </button>
+          </motion.button>
         </div>
 
         {/* Open Orders quick list (from FuturesContext or legacy props) */}
@@ -1136,7 +1181,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
                 {openContextOrdersForSymbol.length + legacyPendingOrders.length}
               </span>
             </div>
-            <div className="thin-scroll max-h-40 space-y-1.5 overflow-y-auto">
+            <div data-lenis-prevent className="thin-scroll max-h-40 space-y-1.5 overflow-y-auto">
               {openContextOrdersForSymbol.map((order) => (
                 <div
                   key={order.id}

@@ -1,15 +1,24 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { AlertCircle, Check, ShieldCheck, Wallet, Zap } from 'lucide-react';
 import type { Coin, OrderSide, OrderType, TickerPrice, TimeInForce } from '@/types';
 import { useOrders } from '@/context/OrdersContext';
 import { useTheme } from '@/context/ThemeContext';
 import { formatPrice, quotePrefix, roundToLot, roundToTick } from '@/utils/format';
 import { useActiveTopOfBook, useSymbolPrice } from '@/hooks/useMarketStore';
+import { PRESS_TAP, SPRING_SNAPPY } from '@/motion/tokens';
+
+export interface ExternalOrderAmount {
+  amount: number;
+  side?: OrderSide;
+  nonce: number;
+}
 
 interface OrderPanelProps {
   coin: Coin;
   prices?: Record<string, TickerPrice>;
   externalPrice?: number;
+  externalAmount?: ExternalOrderAmount;
   bestBid?: number;
   bestAsk?: number;
 }
@@ -87,6 +96,7 @@ export const OrderPanel = memo(function OrderPanel({
   coin,
   prices,
   externalPrice,
+  externalAmount,
   bestBid,
   bestAsk,
 }: OrderPanelProps) {
@@ -104,6 +114,7 @@ export const OrderPanel = memo(function OrderPanel({
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastExternalNonceRef = useRef<number | null>(null);
 
   const ticker = useSymbolPrice(coin.symbol);
   const topOfBook = useActiveTopOfBook(coin.symbol);
@@ -345,6 +356,28 @@ export const OrderPanel = memo(function OrderPanel({
     }, 3200);
   }, []);
 
+  // Receive 1-click lot sizes from ForexToolsPanel (placed after coin.symbol reset effect).
+  useEffect(() => {
+    if (!externalAmount || !Number.isFinite(externalAmount.amount) || externalAmount.amount <= 0) {
+      return;
+    }
+    if (lastExternalNonceRef.current === externalAmount.nonce) return;
+    lastExternalNonceRef.current = externalAmount.nonce;
+
+    if (externalAmount.side) {
+      setSide(externalAmount.side);
+    }
+    const snapped = roundToLot(externalAmount.amount, coin.lotSize);
+    const nextAmt = snapped > 0 ? snapped : externalAmount.amount;
+    setAmount(nextAmt.toFixed(lotDec));
+    showToast(
+      'ok',
+      `Applied ${nextAmt.toFixed(lotDec)} ${coin.base} (${
+        externalAmount.side === 'sell' ? 'Short / Sell' : 'Long / Buy'
+      })`,
+    );
+  }, [externalAmount, coin.lotSize, coin.base, lotDec, showToast]);
+
   const handleSubmit = useCallback(async () => {
     if (!canSubmit) return;
     setSubmitting(true);
@@ -425,30 +458,48 @@ export const OrderPanel = memo(function OrderPanel({
 
         {/* Buy / Sell segmented tabs */}
         <div className="grid grid-cols-2 gap-1 px-3 pt-2.5">
-          <button
+          <motion.button
             type="button"
+            whileTap={PRESS_TAP}
             onClick={() => setSide('buy')}
-            className={`rounded py-2 text-xs font-bold transition-colors ${
+            className={`relative rounded py-2 text-xs font-bold transition-colors ${
               side === 'buy'
-                ? 'bg-bull text-white'
+                ? 'text-white'
                 : 'border border-line bg-bg-elevate text-muted hover:text-white dark:border-[#22252C] dark:bg-[#121316]'
             }`}
             data-force-white={side === 'buy' ? 'true' : undefined}
           >
-            Buy {coin.base}
-          </button>
-          <button
+            {side === 'buy' && (
+              <motion.span
+                layoutId="spot-side-pill"
+                transition={SPRING_SNAPPY}
+                aria-hidden="true"
+                className="absolute inset-0 rounded bg-bull"
+              />
+            )}
+            <span className="relative z-10">Buy {coin.base}</span>
+          </motion.button>
+          <motion.button
             type="button"
+            whileTap={PRESS_TAP}
             onClick={() => setSide('sell')}
-            className={`rounded py-2 text-xs font-bold transition-colors ${
+            className={`relative rounded py-2 text-xs font-bold transition-colors ${
               side === 'sell'
-                ? 'bg-bear text-white'
+                ? 'text-white'
                 : 'border border-line bg-bg-elevate text-muted hover:text-white dark:border-[#22252C] dark:bg-[#121316]'
             }`}
             data-force-white={side === 'sell' ? 'true' : undefined}
           >
-            Sell {coin.base}
-          </button>
+            {side === 'sell' && (
+              <motion.span
+                layoutId="spot-side-pill"
+                transition={SPRING_SNAPPY}
+                aria-hidden="true"
+                className="absolute inset-0 rounded bg-bear"
+              />
+            )}
+            <span className="relative z-10">Sell {coin.base}</span>
+          </motion.button>
         </div>
 
         <div className="flex flex-col gap-2.5 p-3">
@@ -466,13 +517,14 @@ export const OrderPanel = memo(function OrderPanel({
             label={side === 'buy' ? `Buy Amount (${coin.base})` : `Sell Amount (${coin.base})`}
             suffix={coin.base}
             action={
-              <button
+              <motion.button
                 type="button"
+                whileTap={PRESS_TAP}
                 onClick={() => handlePct(100)}
                 className="rounded border border-brand/35 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand transition-colors hover:bg-brand hover:text-onBrand"
               >
                 Max
-              </button>
+              </motion.button>
             }
           >
             <input
@@ -490,9 +542,10 @@ export const OrderPanel = memo(function OrderPanel({
             {PCT_BUTTONS.map((p) => {
               const active = Math.round(sliderPct) === p;
               return (
-                <button
+                <motion.button
                   type="button"
                   key={p}
+                  whileTap={PRESS_TAP}
                   onClick={() => handlePct(p)}
                   className={`tabular rounded border py-1.5 text-[11px] font-semibold transition-colors ${
                     active
@@ -503,7 +556,7 @@ export const OrderPanel = memo(function OrderPanel({
                   }`}
                 >
                   {p}%
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -551,15 +604,16 @@ export const OrderPanel = memo(function OrderPanel({
             </div>
           )}
 
-          <button
+          <motion.button
             type="button"
+            whileTap={canSubmit ? PRESS_TAP : undefined}
             disabled={!canSubmit}
             onClick={handleSubmit}
             data-force-white="true"
-            className={`w-full rounded py-2.5 text-xs font-bold transition-colors active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 ${submitBtnCls}`}
+            className={`w-full rounded py-2.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${submitBtnCls}`}
           >
             {side === 'buy' ? `Buy ${coin.base} Instantly` : `Sell ${coin.base} Instantly`}
-          </button>
+          </motion.button>
         </div>
 
         {toast && <Toast toast={toast} />}
@@ -572,30 +626,48 @@ export const OrderPanel = memo(function OrderPanel({
     <div className="relative flex flex-col overflow-hidden bg-bg-card dark:bg-[#0A0B0D]">
       {/* Buy / Sell high-contrast segmented tabs */}
       <div className="grid grid-cols-2 gap-1 border-b border-line bg-bg-elevate p-2 dark:border-[#22252C] dark:bg-[#121316]">
-        <button
+        <motion.button
           type="button"
+          whileTap={PRESS_TAP}
           onClick={() => setSide('buy')}
-          className={`rounded py-1.5 text-xs font-bold transition-colors ${
+          className={`relative rounded py-1.5 text-xs font-bold transition-colors ${
             side === 'buy'
-              ? 'bg-bull text-white'
+              ? 'text-white'
               : 'border border-line bg-bg-card text-muted hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
           }`}
           data-force-white={side === 'buy' ? 'true' : undefined}
         >
-          Buy {coin.base}
-        </button>
-        <button
+          {side === 'buy' && (
+            <motion.span
+              layoutId="spot-side-pill"
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+              className="absolute inset-0 rounded bg-bull"
+            />
+          )}
+          <span className="relative z-10">Buy {coin.base}</span>
+        </motion.button>
+        <motion.button
           type="button"
+          whileTap={PRESS_TAP}
           onClick={() => setSide('sell')}
-          className={`rounded py-1.5 text-xs font-bold transition-colors ${
+          className={`relative rounded py-1.5 text-xs font-bold transition-colors ${
             side === 'sell'
-              ? 'bg-bear text-white'
+              ? 'text-white'
               : 'border border-line bg-bg-card text-muted hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
           }`}
           data-force-white={side === 'sell' ? 'true' : undefined}
         >
-          Sell {coin.base}
-        </button>
+          {side === 'sell' && (
+            <motion.span
+              layoutId="spot-side-pill"
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+              className="absolute inset-0 rounded bg-bear"
+            />
+          )}
+          <span className="relative z-10">Sell {coin.base}</span>
+        </motion.button>
       </div>
 
       {/* Order Type tabs: Market | Limit | Stop-Limit | OCO */}
@@ -603,18 +675,27 @@ export const OrderPanel = memo(function OrderPanel({
         {ORDER_TYPES.map((t) => {
           const active = type === t.id;
           return (
-            <button
+            <motion.button
               type="button"
               key={t.id}
+              whileTap={PRESS_TAP}
               onClick={() => setType(t.id)}
-              className={`rounded-sm px-1.5 py-1 text-[11px] font-semibold transition-colors ${
+              className={`relative rounded-sm px-1.5 py-1 text-[11px] font-semibold transition-colors ${
                 active
-                  ? 'bg-bg-elevate text-white dark:bg-[#1E2026]'
+                  ? 'text-white'
                   : 'text-muted hover:text-white'
               }`}
             >
-              {t.label}
-            </button>
+              {active && (
+                <motion.span
+                  layoutId="spot-type-pill"
+                  transition={SPRING_SNAPPY}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-sm bg-bg-elevate dark:bg-[#1E2026]"
+                />
+              )}
+              <span className="relative z-10">{t.label}</span>
+            </motion.button>
           );
         })}
       </div>
@@ -640,8 +721,9 @@ export const OrderPanel = memo(function OrderPanel({
             label={type === 'oco' ? 'Profit Limit Price' : 'Price'}
             suffix={coin.quote}
             action={
-              <button
+              <motion.button
                 type="button"
+                whileTap={PRESS_TAP}
                 onClick={handleBboFill}
                 title={
                   postOnly
@@ -661,7 +743,7 @@ export const OrderPanel = memo(function OrderPanel({
                   : side === 'buy'
                     ? 'BBO Ask'
                     : 'BBO Bid'}
-              </button>
+              </motion.button>
             }
           >
             <input
@@ -737,9 +819,10 @@ export const OrderPanel = memo(function OrderPanel({
             {PCT_BUTTONS.map((p) => {
               const active = Math.round(sliderPct) === p;
               return (
-                <button
+                <motion.button
                   type="button"
                   key={p}
+                  whileTap={PRESS_TAP}
                   onClick={() => handlePct(p)}
                   className={`tabular rounded-sm border py-1 text-[11px] font-semibold transition-colors ${
                     active
@@ -750,7 +833,7 @@ export const OrderPanel = memo(function OrderPanel({
                   }`}
                 >
                   {p}%
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -849,15 +932,16 @@ export const OrderPanel = memo(function OrderPanel({
         )}
 
         {/* Submit */}
-        <button
+        <motion.button
           type="button"
+          whileTap={canSubmit ? PRESS_TAP : undefined}
           disabled={!canSubmit}
           onClick={handleSubmit}
           data-force-white="true"
-          className={`mt-0.5 w-full rounded py-2.5 text-xs font-bold transition-colors active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 ${submitBtnCls}`}
+          className={`mt-0.5 w-full rounded py-2.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${submitBtnCls}`}
         >
           {side === 'buy' ? 'Buy' : 'Sell'} {coin.base}
-        </button>
+        </motion.button>
       </div>
 
       {toast && <Toast toast={toast} />}
