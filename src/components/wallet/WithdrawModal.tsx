@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
-  X,
   ArrowUp,
   AlertCircle,
   Loader2,
@@ -17,6 +15,7 @@ import type { TxStatus } from '@/types';
 import { useWallet, type Network } from '@/context/WalletContext';
 import { useAuth } from '@/context/AuthContext';
 import { isAddressAllowed } from '@/utils/security';
+import { BottomSheet } from '@/motion/MotionPrimitives';
 
 interface WithdrawModalProps {
   open: boolean;
@@ -163,355 +162,316 @@ export function WithdrawModal({
   };
 
   return (
-    <AnimatePresence>
-      {open && (
-        <div
-          className="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4 safe-top"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Withdraw crypto"
-        >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/80"
-            onClick={onClose}
-          />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 20 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className="relative flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-line bg-bg-card shadow-2xl dark:border-[#22252C] dark:bg-[#121316] sm:max-h-[90vh] sm:rounded-2xl"
-          >
-            {/* Mobile sheet handle */}
-            <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
-              <div className="h-1 w-10 rounded-full bg-line" />
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      maxWidthClass="max-w-md"
+      title={
+        <span className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-bear/30 bg-bear/10 text-bear">
+            <ArrowUp className="h-4 w-4" />
+          </span>
+          <span className="font-display font-bold tracking-tight">Withdraw Crypto</span>
+        </span>
+      }
+      subtitle="Debits from your Funding Wallet"
+    >
+      <div className="flex flex-col gap-4">
+        {/* Active Anti-Phishing Code banner */}
+        {antiPhishingCode && (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-bull/30 bg-bull/10 px-3.5 py-2.5 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-bull" />
+              <span className="truncate font-medium text-bull">Anti-Phishing Code</span>
             </div>
+            <span className="shrink-0 rounded-md border border-bull/30 bg-bg-card px-2 py-0.5 font-mono text-xs font-bold tracking-wide text-white">
+              {antiPhishingCode}
+            </span>
+          </div>
+        )}
 
-            {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4 dark:border-[#22252C]">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-bear/30 bg-bear/10 text-bear">
-                  <ArrowUp className="h-4 w-4" />
+        {/* Basic -> Verified KYC Gate */}
+        {isKycGated && (
+          <div className="flex flex-col gap-2.5 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3.5">
+            <div className="flex items-start gap-2.5">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-bold text-amber-200">
+                  Tier 2 Verified KYC Required
                 </div>
-                <div>
-                  <h3 className="font-display text-base font-bold tracking-tight text-white sm:text-lg">
-                    Withdraw Crypto
-                  </h3>
-                  <p className="text-[11px] text-muted">Debits from your Funding Wallet</p>
-                </div>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-amber-100/80">
+                  Your account is currently <span className="font-semibold text-white">Tier 1 (Basic)</span>.
+                  External crypto withdrawals are locked until you upgrade to Tier 2 (Verified).
+                </p>
               </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pl-6">
               <button
                 type="button"
-                onClick={onClose}
-                aria-label="Close withdraw modal"
-                className="rounded-lg p-1.5 text-muted transition-colors hover:bg-bg-hover hover:text-white"
+                disabled={kycUpgrading}
+                onClick={handleCompleteKyc}
+                className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-[11px] font-semibold text-onBrand transition-colors hover:bg-brand-400 disabled:opacity-60"
               >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="thin-scroll ios-scroll flex flex-1 flex-col gap-4 overflow-y-auto p-5 safe-bottom">
-              {/* Active Anti-Phishing Code banner */}
-              {antiPhishingCode && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-bull/30 bg-bull/10 px-3.5 py-2.5 text-xs">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <ShieldCheck className="h-4 w-4 shrink-0 text-bull" />
-                    <span className="truncate font-medium text-bull">Anti-Phishing Code</span>
-                  </div>
-                  <span className="shrink-0 rounded-md border border-bull/30 bg-bg-card px-2 py-0.5 font-mono text-xs font-bold tracking-wide text-white">
-                    {antiPhishingCode}
-                  </span>
-                </div>
-              )}
-
-              {/* Basic -> Verified KYC Gate */}
-              {isKycGated && (
-                <div className="flex flex-col gap-2.5 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3.5">
-                  <div className="flex items-start gap-2.5">
-                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold text-amber-200">
-                        Tier 2 Verified KYC Required
-                      </div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-amber-100/80">
-                        Your account is currently <span className="font-semibold text-white">Tier 1 (Basic)</span>.
-                        External crypto withdrawals are locked until you upgrade to Tier 2 (Verified).
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 pl-6">
-                    <button
-                      type="button"
-                      disabled={kycUpgrading}
-                      onClick={handleCompleteKyc}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-[11px] font-semibold text-onBrand transition-colors hover:bg-brand-400 disabled:opacity-60"
-                    >
-                      {kycUpgrading ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <ShieldCheck className="h-3 w-3" />
-                      )}
-                      Complete Verified KYC
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigateToProfileSecurity('kyc')}
-                      className="inline-flex items-center gap-1 rounded-lg border border-amber-400/35 bg-bg-card/70 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-bg-card"
-                    >
-                      Profile Security
-                      <ExternalLink className="h-3 w-3" />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Coin selector */}
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  Coin
-                </label>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {SUPPORTED.map((s) => (
-                    <button
-                      key={s.base}
-                      type="button"
-                      onClick={() => {
-                        setSelectedBase(s.base);
-                        setNetwork(s.networks[0]);
-                      }}
-                      className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                        selectedBase === s.base
-                          ? 'bg-brand text-onBrand'
-                          : 'border border-line bg-bg-input text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
-                      }`}
-                    >
-                      {s.base}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Network */}
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  Network
-                </label>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {networks.map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => setNetwork(n)}
-                      className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                        network === n
-                          ? 'border-brand/50 bg-brand/15 text-brand'
-                          : 'border-line/80 bg-bg-input text-muted hover:border-brand/40 hover:text-white'
-                      }`}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Whitelist mode helper / quick picker */}
-              {whitelistEnabled && (
-                <div className="flex flex-col gap-2 rounded-xl border border-line bg-bg-elevate p-3 dark:border-[#22252C] dark:bg-[#17191E]">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand">
-                      <Lock className="h-3.5 w-3.5" />
-                      Whitelist Mode Active ({selectedBase} · {network})
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => navigateToProfileSecurity('whitelist')}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-white/85 hover:text-brand hover:underline"
-                    >
-                      Manage
-                      <ExternalLink className="h-3 w-3" />
-                    </button>
-                  </div>
-
-                  {matchingWhitelist.length > 0 ? (
-                    <div className="flex flex-col gap-1.5">
-                      <span className="text-[10px] text-muted">Pick a whitelisted address:</span>
-                      <div className="flex flex-col gap-1">
-                        {matchingWhitelist.map((entry) => {
-                          const selected = address.trim() === entry.address.trim();
-                          return (
-                            <button
-                              key={entry.id}
-                              type="button"
-                              onClick={() => setAddress(entry.address)}
-                              className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors ${
-                                selected
-                                  ? 'border-bull/45 bg-bull/10 text-white'
-                                  : 'border-line bg-bg-input text-white/90 hover:border-brand/40'
-                              }`}
-                            >
-                              <div className="min-w-0 flex-1">
-                                <div className="truncate text-[11px] font-semibold">{entry.label}</div>
-                                <div className="tabular truncate font-mono text-[10px] text-muted">
-                                  {entry.address}
-                                </div>
-                              </div>
-                              {selected && <Check className="h-3.5 w-3.5 shrink-0 text-bull" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-[11px] leading-relaxed text-muted">
-                      No whitelisted addresses saved for {selectedBase} ({network}). Add an approved
-                      address in Profile Security to withdraw.
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Address */}
-              <div
-                className={`rounded-xl border bg-bg-input px-3.5 py-2.5 transition-all focus-within:ring-2 dark:bg-[#1E2026] ${
-                  isWhitelistBlocked
-                    ? 'border-bear/60 focus-within:border-bear focus-within:ring-bear/20'
-                    : 'border-line focus-within:border-brand focus-within:ring-brand/20 dark:border-[#22252C]'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-muted">Withdrawal Address</span>
-                  {whitelistEnabled && address.trim() && (
-                    <span
-                      className={`text-[10px] font-semibold ${
-                        addressAllowed ? 'text-bull' : 'text-bear'
-                      }`}
-                    >
-                      {addressAllowed ? 'Whitelisted' : 'Not whitelisted'}
-                    </span>
-                  )}
-                </div>
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder={`Enter ${selectedBase} address (${network})`}
-                  className="mt-1 w-full bg-transparent text-sm text-white placeholder:text-muted focus:outline-none"
-                />
-              </div>
-
-              {isWhitelistBlocked && (
-                <div className="flex items-start justify-between gap-2 rounded-xl border border-bear/35 bg-bear/10 px-3 py-2.5 text-[11px] text-bear">
-                  <div className="flex items-start gap-2">
-                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    <span>
-                      This address is not on your {selectedBase} ({network}) Withdrawal Whitelist.
-                      Select a saved address above or add it in Profile Security.
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigateToProfileSecurity('whitelist')}
-                    className="shrink-0 font-semibold underline hover:text-white"
-                  >
-                    Profile Security
-                  </button>
-                </div>
-              )}
-
-              {/* Amount */}
-              <div className="rounded-xl border border-line bg-bg-input px-3.5 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 dark:border-[#22252C] dark:bg-[#1E2026]">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-muted">Amount ({selectedBase})</span>
-                  <button
-                    type="button"
-                    onClick={() => setAmount(String(Math.max(availBalance - fee, 0)))}
-                    className="tabular text-[11px] font-semibold text-brand hover:underline"
-                  >
-                    Max {availBalance.toFixed(4)}
-                  </button>
-                </div>
-                <input
-                  type="number"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="0.00"
-                  className="tabular mt-1 w-full bg-transparent text-base font-semibold text-white placeholder:text-muted focus:outline-none"
-                />
-              </div>
-
-              {/* Fee + total */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-xl border border-line/70 bg-bg-input/70 px-3.5 py-2.5">
-                  <div className="text-[11px] text-muted">Network Fee</div>
-                  <div className="tabular mt-0.5 text-sm font-semibold text-white">
-                    {fee} {selectedBase}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-line/70 bg-bg-input/70 px-3.5 py-2.5">
-                  <div className="text-[11px] text-muted">You&apos;ll Receive</div>
-                  <div className="tabular mt-0.5 text-sm font-semibold text-white">
-                    {Math.max(amt - fee, 0).toFixed(4)} {selectedBase}
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleConfirm}
-                disabled={loading || isKycGated || isWhitelistBlocked || (whitelistEnabled && !addressAllowed)}
-                className="flex items-center justify-center gap-2 rounded-xl bg-bear py-3 text-sm font-semibold text-onBrand transition-all hover:bg-bearDim active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {loading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : isKycGated ? (
-                  <Lock className="h-4 w-4" />
+                {kycUpgrading ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
                 ) : (
-                  <ArrowUp className="h-4 w-4" />
+                  <ShieldCheck className="h-3 w-3" />
                 )}
-                {isKycGated ? 'Verified KYC Required' : 'Submit Withdrawal'}
+                Complete Verified KYC
               </button>
-
-              {/* Recent withdrawals */}
-              {userTx.length > 0 && (
-                <div className="border-t border-line/70 pt-3.5">
-                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                    Recent Withdrawals
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    {userTx.map((tx) => (
-                      <TxRow
-                        key={tx.id}
-                        asset={tx.asset}
-                        amount={tx.amount}
-                        status={tx.status}
-                        network={tx.network}
-                        createdAt={tx.createdAt}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => navigateToProfileSecurity('kyc')}
+                className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1 rounded-lg border border-amber-400/35 bg-bg-card/70 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-bg-card"
+              >
+                Profile Security
+                <ExternalLink className="h-3 w-3" />
+              </button>
             </div>
+          </div>
+        )}
 
-            {toast && (
-              <div
-                className={`absolute inset-x-5 bottom-5 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg ${
-                  toast.kind === 'ok'
-                    ? 'border-bull/30 bg-bg-card text-bull dark:bg-[#17191E]'
-                    : 'border-bear/30 bg-bg-card text-bear dark:bg-[#17191E]'
+        {/* Coin selector */}
+        <div>
+          <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+            Coin
+          </label>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {SUPPORTED.map((s) => (
+              <button
+                key={s.base}
+                type="button"
+                onClick={() => {
+                  setSelectedBase(s.base);
+                  setNetwork(s.networks[0]);
+                }}
+                className={`min-h-[44px] md:min-h-0 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                  selectedBase === s.base
+                    ? 'bg-brand text-onBrand'
+                    : 'border border-line bg-bg-input text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
                 }`}
               >
-                {toast.kind === 'ok' ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
-                {toast.msg}
+                {s.base}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Network */}
+        <div>
+          <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+            Network
+          </label>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {networks.map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setNetwork(n)}
+                className={`min-h-[44px] md:min-h-0 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                  network === n
+                    ? 'border-brand/50 bg-brand/15 text-brand'
+                    : 'border-line/80 bg-bg-input text-muted hover:border-brand/40 hover:text-white'
+                }`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Whitelist mode helper / quick picker */}
+        {whitelistEnabled && (
+          <div className="flex flex-col gap-2 rounded-xl border border-line bg-bg-elevate p-3 dark:border-[#22252C] dark:bg-[#17191E]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand">
+                <Lock className="h-3.5 w-3.5" />
+                Whitelist Mode Active ({selectedBase} · {network})
+              </span>
+              <button
+                type="button"
+                onClick={() => navigateToProfileSecurity('whitelist')}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-white/85 hover:text-brand hover:underline"
+              >
+                Manage
+                <ExternalLink className="h-3 w-3" />
+              </button>
+            </div>
+
+            {matchingWhitelist.length > 0 ? (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[10px] text-muted">Pick a whitelisted address:</span>
+                <div className="flex flex-col gap-1">
+                  {matchingWhitelist.map((entry) => {
+                    const selected = address.trim() === entry.address.trim();
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        onClick={() => setAddress(entry.address)}
+                        className={`flex min-h-[44px] md:min-h-0 items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors ${
+                          selected
+                            ? 'border-bull/45 bg-bull/10 text-white'
+                            : 'border-line bg-bg-input text-white/90 hover:border-brand/40'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-[11px] font-semibold">{entry.label}</div>
+                          <div className="tabular truncate font-mono text-[10px] text-muted">
+                            {entry.address}
+                          </div>
+                        </div>
+                        {selected && <Check className="h-3.5 w-3.5 shrink-0 text-bull" />}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+            ) : (
+              <p className="text-[11px] leading-relaxed text-muted">
+                No whitelisted addresses saved for {selectedBase} ({network}). Add an approved
+                address in Profile Security to withdraw.
+              </p>
             )}
-          </motion.div>
+          </div>
+        )}
+
+        {/* Address */}
+        <div
+          className={`rounded-xl border bg-bg-input px-3.5 py-2.5 transition-all focus-within:ring-2 dark:bg-[#1E2026] ${
+            isWhitelistBlocked
+              ? 'border-bear/60 focus-within:border-bear focus-within:ring-bear/20'
+              : 'border-line focus-within:border-brand focus-within:ring-brand/20 dark:border-[#22252C]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-muted">Withdrawal Address</span>
+            {whitelistEnabled && address.trim() && (
+              <span
+                className={`text-[10px] font-semibold ${
+                  addressAllowed ? 'text-bull' : 'text-bear'
+                }`}
+              >
+                {addressAllowed ? 'Whitelisted' : 'Not whitelisted'}
+              </span>
+            )}
+          </div>
+          <input
+            type="text"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder={`Enter ${selectedBase} address (${network})`}
+            className="mt-1 w-full bg-transparent text-sm text-white placeholder:text-muted focus:outline-none"
+          />
+        </div>
+
+        {isWhitelistBlocked && (
+          <div className="flex items-start justify-between gap-2 rounded-xl border border-bear/35 bg-bear/10 px-3 py-2.5 text-[11px] text-bear">
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                This address is not on your {selectedBase} ({network}) Withdrawal Whitelist.
+                Select a saved address above or add it in Profile Security.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigateToProfileSecurity('whitelist')}
+              className="shrink-0 font-semibold underline hover:text-white"
+            >
+              Profile Security
+            </button>
+          </div>
+        )}
+
+        {/* Amount */}
+        <div className="rounded-xl border border-line bg-bg-input px-3.5 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 dark:border-[#22252C] dark:bg-[#1E2026]">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-medium text-muted">Amount ({selectedBase})</span>
+            <button
+              type="button"
+              onClick={() => setAmount(String(Math.max(availBalance - fee, 0)))}
+              className="tabular min-h-[44px] md:min-h-0 px-1 text-[11px] font-semibold text-brand hover:underline"
+            >
+              Max {availBalance.toFixed(4)}
+            </button>
+          </div>
+          <input
+            type="number"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+            className="tabular mt-1 w-full bg-transparent text-base font-semibold text-white placeholder:text-muted focus:outline-none"
+          />
+        </div>
+
+        {/* Fee + total */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="rounded-xl border border-line/70 bg-bg-input/70 px-3.5 py-2.5">
+            <div className="text-[11px] text-muted">Network Fee</div>
+            <div className="tabular mt-0.5 text-sm font-semibold text-white">
+              {fee} {selectedBase}
+            </div>
+          </div>
+          <div className="rounded-xl border border-line/70 bg-bg-input/70 px-3.5 py-2.5">
+            <div className="text-[11px] text-muted">You&apos;ll Receive</div>
+            <div className="tabular mt-0.5 text-sm font-semibold text-white">
+              {Math.max(amt - fee, 0).toFixed(4)} {selectedBase}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleConfirm}
+          disabled={loading || isKycGated || isWhitelistBlocked || (whitelistEnabled && !addressAllowed)}
+          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-bear py-3 text-sm font-semibold text-onBrand transition-all hover:bg-bearDim active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {loading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : isKycGated ? (
+            <Lock className="h-4 w-4" />
+          ) : (
+            <ArrowUp className="h-4 w-4" />
+          )}
+          {isKycGated ? 'Verified KYC Required' : 'Submit Withdrawal'}
+        </button>
+
+        {/* Recent withdrawals */}
+        {userTx.length > 0 && (
+          <div className="border-t border-line/70 pt-3.5">
+            <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+              Recent Withdrawals
+            </div>
+            <div className="flex flex-col gap-1.5">
+              {userTx.map((tx) => (
+                <TxRow
+                  key={tx.id}
+                  asset={tx.asset}
+                  amount={tx.amount}
+                  status={tx.status}
+                  network={tx.network}
+                  createdAt={tx.createdAt}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {toast && (
+        <div
+          className={`absolute inset-x-5 bottom-5 z-20 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg ${
+            toast.kind === 'ok'
+              ? 'border-bull/30 bg-bg-card text-bull dark:bg-[#17191E]'
+              : 'border-bear/30 bg-bg-card text-bear dark:bg-[#17191E]'
+          }`}
+        >
+          {toast.kind === 'ok' ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+          {toast.msg}
         </div>
       )}
-    </AnimatePresence>
+    </BottomSheet>
   );
 }
 

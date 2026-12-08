@@ -6,7 +6,6 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   BookOpen,
@@ -23,9 +22,9 @@ import {
   Smartphone,
   Sparkles,
   Terminal,
-  X,
 } from 'lucide-react';
 import { CoinanceLogo } from '@/components/CoinanceLogo';
+import { BottomSheet } from '@/motion/MotionPrimitives';
 
 export interface DownloadAppModalProps {
   open: boolean;
@@ -296,7 +295,7 @@ export function CopyActionButton({
       onClick={handleCopy}
       className={
         className ||
-        'inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-bg-elevate px-3 py-2 text-xs font-semibold text-white transition-colors hover:border-brand/50 hover:text-brand'
+        'inline-flex min-h-[44px] md:min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl border border-line bg-bg-elevate px-3 py-2 text-xs font-semibold text-white transition-colors hover:border-brand/50 hover:text-brand'
       }
     >
       {copied ? (
@@ -522,14 +521,8 @@ export function DownloadAppModal({
     if (!open) {
       setShowPendingHint(false);
       setShowGuide(false);
-      return;
     }
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open]);
 
   const handleOpenFullGuide = useCallback(() => {
     if (onOpenDownloadPage) {
@@ -544,452 +537,404 @@ export function DownloadAppModal({
   const showStores = tab === 'all' || tab === 'stores';
 
   return (
-    <AnimatePresence>
-      {open && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="download-app-modal-title"
-          className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4"
-        >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            onClick={onClose}
-            className="absolute inset-0 bg-black/80"
-          />
+    <DownloadReleaseBoundary active={open}>
+      {(release) => {
+        const handleApkClick = (e: MouseEvent<HTMLAnchorElement>) => {
+          if (release.apkStatus === 'pending') {
+            e.preventDefault();
+            setShowPendingHint(true);
+          }
+        };
 
-          <DownloadReleaseBoundary active={open}>
-            {(release) => {
-              const handleApkClick = (e: MouseEvent<HTMLAnchorElement>) => {
-                if (release.apkStatus === 'pending') {
-                  e.preventDefault();
-                  setShowPendingHint(true);
-                }
-              };
-
-              return (
-                <motion.div
-                  initial={{ opacity: 0, y: 24, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 18, scale: 0.98 }}
-                  transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-                  className="relative flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-line bg-bg-card shadow-2xl dark:border-[#22252C] dark:bg-[#121316] sm:rounded-2xl safe-bottom"
+        return (
+          <BottomSheet
+            open={open}
+            onClose={onClose}
+            maxWidthClass="max-w-2xl"
+            title={
+              <span className="flex flex-wrap items-center gap-2">
+                <CoinanceLogo size="sm" showWordmark={false} />
+                <span className="font-display font-bold">Download Coinance Mobile</span>
+                <span className="rounded-full border border-line bg-bg-input px-2 py-0.5 text-[11px] font-semibold text-white dark:border-lime/30 dark:bg-lime/10 dark:text-lime">
+                  {release.displayVersion}
+                </span>
+                <OsDetectionBadge os={release.detectedOs} />
+              </span>
+            }
+            subtitle="Android APK, Google Play & Apple App Store · in.coinance.exchange"
+          >
+            {/* Segmented Filter + Release Guide Action */}
+            <div className="-mx-5 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-line bg-bg-elevate px-5 py-2.5 dark:border-[#22252C] dark:bg-[#0A0B0D]">
+              {showGuide ? (
+                <button
+                  type="button"
+                  onClick={() => setShowGuide(false)}
+                  className="inline-flex min-h-[44px] md:min-h-[34px] items-center gap-1.5 rounded-lg border border-line bg-bg-input px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-brand/50 hover:text-brand"
                 >
-                  {/* Mobile bottom-sheet handle */}
-                  <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" />
-
-                  {/* Modal Header */}
-                  <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4 dark:border-[#22252C]">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <CoinanceLogo size="sm" showWordmark={false} />
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3
-                            id="download-app-modal-title"
-                            className="font-display truncate text-base font-bold text-white"
-                          >
-                            Download Coinance Mobile
-                          </h3>
-                          <span className="rounded-full border border-line bg-bg-input px-2 py-0.5 text-[11px] font-semibold text-white dark:border-lime/30 dark:bg-lime/10 dark:text-lime">
-                            {release.displayVersion}
-                          </span>
-                          <OsDetectionBadge os={release.detectedOs} />
-                        </div>
-                        <p className="truncate text-xs text-muted">
-                          Android APK, Google Play &amp; Apple App Store · in.coinance.exchange
-                        </p>
-                      </div>
-                    </div>
-
+                  <ArrowLeft className="h-3.5 w-3.5" /> Back to Downloads
+                </button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'all', label: 'All Platforms' },
+                      { id: 'android', label: 'Android APK' },
+                      { id: 'stores', label: 'Play & App Store' },
+                    ] as { id: PlatformTab; label: string }[]
+                  ).map((item) => (
                     <button
+                      key={item.id}
                       type="button"
-                      onClick={onClose}
-                      aria-label="Close download modal"
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-bg-hover hover:text-white"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  {/* Segmented Filter + Release Guide Action */}
-                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-bg-elevate px-5 py-2.5 dark:border-[#22252C] dark:bg-[#0A0B0D]">
-                    {showGuide ? (
-                      <button
-                        type="button"
-                        onClick={() => setShowGuide(false)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg-input px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-brand/50 hover:text-brand"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" /> Back to Downloads
-                      </button>
-                    ) : (
-                      <div className="flex items-center gap-1.5">
-                        {(
-                          [
-                            { id: 'all', label: 'All Platforms' },
-                            { id: 'android', label: 'Android APK' },
-                            { id: 'stores', label: 'Play & App Store' },
-                          ] as { id: PlatformTab; label: string }[]
-                        ).map((item) => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setTab(item.id)}
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                              tab === item.id
-                                ? 'bg-brand text-onBrand shadow-sm'
-                                : 'text-muted hover:bg-bg-hover hover:text-white'
-                            }`}
-                          >
-                            {item.label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={handleOpenFullGuide}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                        showGuide
-                          ? 'border-brand/40 bg-brand/10 text-brand'
-                          : 'border-line bg-bg-input text-white hover:border-brand/50 hover:text-brand'
+                      onClick={() => setTab(item.id)}
+                      className={`min-h-[44px] md:min-h-[34px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        tab === item.id
+                          ? 'bg-brand text-onBrand shadow-sm'
+                          : 'text-muted hover:bg-bg-hover hover:text-white'
                       }`}
                     >
-                      <BookOpen className="h-3.5 w-3.5" />
-                      {showGuide ? 'Viewing Release Guide' : 'Release Notes & Build Guide'}
+                      {item.label}
                     </button>
-                  </div>
+                  ))}
+                </div>
+              )}
 
-                  {/* Scrollable Body */}
-                  <div className="ios-scroll flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
-                    {showGuide ? (
-                      <ModalReleaseGuidePanel release={release} />
-                    ) : (
-                      <>
-                        {/* 1. Android Direct APK Card */}
-                        {showAndroid && (
-                          <section
-                            className={`okx-panel rounded-2xl p-4 ${
-                              release.detectedOs === 'android' ? 'ring-1 ring-bull/40' : ''
-                            }`}
-                          >
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                              <div className="flex items-start gap-3">
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-bull/30 bg-bull/10 text-bull">
-                                  <Smartphone className="h-5 w-5" />
-                                </div>
-                                <div>
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <h4 className="font-display text-sm font-bold text-white">
-                                      Android Direct APK
-                                    </h4>
-                                    {release.detectedOs === 'android' && (
-                                      <span className="rounded-full border border-bull/30 bg-bull/10 px-2 py-0.5 text-[10px] font-semibold text-bull">
-                                        Recommended
-                                      </span>
-                                    )}
-                                    <span className="rounded-md border border-line bg-bg-input px-2 py-0.5 text-[10px] font-semibold text-muted">
-                                      {release.minAndroid}
-                                    </span>
-                                    {release.apkSizeLabel && (
-                                      <span className="tabular rounded-md border border-line bg-bg-input px-2 py-0.5 text-[10px] font-semibold text-white">
-                                        {release.apkSizeLabel}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <p className="mt-0.5 text-xs text-muted">
-                                    Signed Capacitor {release.capacitorVersion} Android release (
-                                    {release.apkFilename})
-                                  </p>
-                                </div>
-                              </div>
+              <button
+                type="button"
+                onClick={handleOpenFullGuide}
+                className={`inline-flex min-h-[44px] md:min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  showGuide
+                    ? 'border-brand/40 bg-brand/10 text-brand'
+                    : 'border-line bg-bg-input text-white hover:border-brand/50 hover:text-brand'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                {showGuide ? 'Viewing Release Guide' : 'Release Notes & Build Guide'}
+              </button>
+            </div>
 
-                              <ApkStatusPill status={release.apkStatus} />
-                            </div>
-
-                            {/* Primary Download Button */}
-                            <div className="mt-4 flex flex-wrap items-center gap-3">
-                              <a
-                                href={release.apkUrl}
-                                download={release.apkFilename}
-                                onClick={handleApkClick}
-                                aria-disabled={release.apkStatus === 'pending'}
-                                className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all sm:flex-initial ${
-                                  release.apkStatus === 'pending'
-                                    ? 'border border-line bg-bg-elevate text-white hover:border-brand/50 dark:border-[#22252C] dark:bg-[#1E2026]'
-                                    : 'bg-brand text-onBrand hover:bg-brand-400 active:scale-[0.98]'
-                                }`}
-                              >
-                                <Download className="h-4 w-4" />
-                                Download Android APK ({release.displayVersion})
-                              </a>
-
-                              <span className="text-[11px] text-muted">
-                                Package ID:{' '}
-                                <code className="text-white">
-                                  {release.releaseMeta?.appId || 'in.coinance.exchange'}
-                                </code>
-                              </span>
-                            </div>
-
-                            {/* Live HEAD Check Notice when APK binary isn't uploaded yet */}
-                            {release.apkStatus === 'pending' && (
-                              <div
-                                className={`mt-3 rounded-xl border p-3 text-xs transition-colors ${
-                                  showPendingHint
-                                    ? 'border-brand/40 bg-brand/10 text-white dark:border-lime/40 dark:bg-lime/10'
-                                    : 'border-line bg-bg-input text-muted dark:border-[#22252C] dark:bg-[#1E2026]'
-                                }`}
-                              >
-                                <div className="flex items-start gap-2">
-                                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand dark:text-lime" />
-                                  <div className="space-y-1">
-                                    <div className="font-semibold text-white">
-                                      APK release binary not uploaded yet
-                                    </div>
-                                    <p>
-                                      No binary was detected at{' '}
-                                      <code className="text-brand dark:text-lime">{release.apkUrl}</code> and{' '}
-                                      <code className="text-white">VITE_APK_DOWNLOAD_URL</code> is
-                                      not set. Build and drop{' '}
-                                      <code className="text-white">coinance-latest.apk</code> into{' '}
-                                      <code className="text-white">public/downloads/</code> (see{' '}
-                                      <code className="text-white">MOBILE_RELEASE.md</code>) or use
-                                      the mobile web app via Add to Home Screen.
-                                    </p>
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Release Notes */}
-                            <div className="mt-4 rounded-xl border border-line/80 bg-bg-input/60 p-3">
-                              <div className="mb-1.5 flex items-center justify-between gap-2">
-                                <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                                  <Sparkles className="h-3.5 w-3.5 text-brand" /> Release Notes ·{' '}
-                                  {release.displayVersion}
+            <div className="space-y-4">
+              {showGuide ? (
+                <ModalReleaseGuidePanel release={release} />
+              ) : (
+                <>
+                  {/* 1. Android Direct APK Card */}
+                  {showAndroid && (
+                    <section
+                      className={`okx-panel rounded-2xl p-4 ${
+                        release.detectedOs === 'android' ? 'ring-1 ring-bull/40' : ''
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex items-start gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-bull/30 bg-bull/10 text-bull">
+                            <Smartphone className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="font-display text-sm font-bold text-white">
+                                Android Direct APK
+                              </h4>
+                              {release.detectedOs === 'android' && (
+                                <span className="rounded-full border border-bull/30 bg-bull/10 px-2 py-0.5 text-[10px] font-semibold text-bull">
+                                  Recommended
                                 </span>
-                                <button
-                                  type="button"
-                                  onClick={handleOpenFullGuide}
-                                  className="text-[11px] font-semibold text-brand hover:underline"
-                                >
-                                  Full Build Guide →
-                                </button>
+                              )}
+                              <span className="rounded-md border border-line bg-bg-input px-2 py-0.5 text-[10px] font-semibold text-muted">
+                                {release.minAndroid}
+                              </span>
+                              {release.apkSizeLabel && (
+                                <span className="tabular rounded-md border border-line bg-bg-input px-2 py-0.5 text-[10px] font-semibold text-white">
+                                  {release.apkSizeLabel}
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-xs text-muted">
+                              Signed Capacitor {release.capacitorVersion} Android release (
+                              {release.apkFilename})
+                            </p>
+                          </div>
+                        </div>
+
+                        <ApkStatusPill status={release.apkStatus} />
+                      </div>
+
+                      {/* Primary Download Button */}
+                      <div className="mt-4 flex flex-wrap items-center gap-3">
+                        <a
+                          href={release.apkUrl}
+                          download={release.apkFilename}
+                          onClick={handleApkClick}
+                          aria-disabled={release.apkStatus === 'pending'}
+                          className={`inline-flex min-h-[44px] md:min-h-[38px] flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all sm:flex-initial ${
+                            release.apkStatus === 'pending'
+                              ? 'border border-line bg-bg-elevate text-white hover:border-brand/50 dark:border-[#22252C] dark:bg-[#1E2026]'
+                              : 'bg-brand text-onBrand hover:bg-brand-400 active:scale-[0.98]'
+                          }`}
+                        >
+                          <Download className="h-4 w-4" />
+                          Download Android APK ({release.displayVersion})
+                        </a>
+
+                        <span className="text-[11px] text-muted">
+                          Package ID:{' '}
+                          <code className="text-white">
+                            {release.releaseMeta?.appId || 'in.coinance.exchange'}
+                          </code>
+                        </span>
+                      </div>
+
+                      {/* Live HEAD Check Notice when APK binary isn't uploaded yet */}
+                      {release.apkStatus === 'pending' && (
+                        <div
+                          className={`mt-3 rounded-xl border p-3 text-xs transition-colors ${
+                            showPendingHint
+                              ? 'border-brand/40 bg-brand/10 text-white dark:border-lime/40 dark:bg-lime/10'
+                              : 'border-line bg-bg-input text-muted dark:border-[#22252C] dark:bg-[#1E2026]'
+                          }`}
+                        >
+                          <div className="flex items-start gap-2">
+                            <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand dark:text-lime" />
+                            <div className="space-y-1">
+                              <div className="font-semibold text-white">
+                                APK release binary not uploaded yet
                               </div>
-                              <ul className="space-y-1 text-xs text-muted">
-                                {release.releaseNotes.map((note) => (
-                                  <li key={note} className="flex items-start gap-2">
-                                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-bull" />
-                                    <span className="text-white/90">{note}</span>
-                                  </li>
-                                ))}
-                              </ul>
+                              <p>
+                                No binary was detected at{' '}
+                                <code className="text-brand dark:text-lime">{release.apkUrl}</code> and{' '}
+                                <code className="text-white">VITE_APK_DOWNLOAD_URL</code> is
+                                not set. Build and drop{' '}
+                                <code className="text-white">coinance-latest.apk</code> into{' '}
+                                <code className="text-white">public/downloads/</code> (see{' '}
+                                <code className="text-white">MOBILE_RELEASE.md</code>) or use
+                                the mobile web app via Add to Home Screen.
+                              </p>
                             </div>
+                          </div>
+                        </div>
+                      )}
 
-                            {/* 3-Step Install Guide */}
-                            <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                              {INSTALL_STEPS.map((item) => (
-                                <div
-                                  key={item.step}
-                                  className="rounded-xl border border-line/80 bg-bg-elevate/55 p-2.5"
-                                >
-                                  <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                                    <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line bg-bg-input text-[11px] font-bold text-brand dark:border-[#22252C] dark:bg-[#1E2026] dark:text-lime">
-                                      {item.step}
-                                    </span>
-                                    {item.title}
-                                  </div>
-                                  <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                                    {item.detail}
-                                  </p>
-                                </div>
-                              ))}
+                      {/* Release Notes */}
+                      <div className="mt-4 rounded-xl border border-line/80 bg-bg-input/60 p-3">
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                            <Sparkles className="h-3.5 w-3.5 text-brand" /> Release Notes ·{' '}
+                            {release.displayVersion}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={handleOpenFullGuide}
+                            className="text-[11px] font-semibold text-brand hover:underline"
+                          >
+                            Full Build Guide →
+                          </button>
+                        </div>
+                        <ul className="space-y-1 text-xs text-muted">
+                          {release.releaseNotes.map((note) => (
+                            <li key={note} className="flex items-start gap-2">
+                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-bull" />
+                              <span className="text-white/90">{note}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      {/* 3-Step Install Guide */}
+                      <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                        {INSTALL_STEPS.map((item) => (
+                          <div
+                            key={item.step}
+                            className="rounded-xl border border-line/80 bg-bg-elevate/55 p-2.5"
+                          >
+                            <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
+                              <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line bg-bg-input text-[11px] font-bold text-brand dark:border-[#22252C] dark:bg-[#1E2026] dark:text-lime">
+                                {item.step}
+                              </span>
+                              {item.title}
                             </div>
-                          </section>
-                        )}
+                            <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                              {item.detail}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
 
-                        {/* 2. Google Play & Apple App Store Cards */}
-                        {showStores && (
-                          <section className="grid gap-3 sm:grid-cols-2">
-                            {/* Google Play Card */}
-                            <div className="okx-panel flex flex-col justify-between rounded-2xl p-4">
+                  {/* 2. Google Play & Apple App Store Cards */}
+                  {showStores && (
+                    <section className="grid gap-3 sm:grid-cols-2">
+                      {/* Google Play Card */}
+                      <div className="okx-panel flex flex-col justify-between rounded-2xl p-4">
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-bg-input">
+                                <PlayStoreIcon />
+                              </div>
                               <div>
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2.5">
-                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-bg-input">
-                                      <PlayStoreIcon />
-                                    </div>
-                                    <div>
-                                      <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">
-                                        Get it on
-                                      </div>
-                                      <div className="font-display text-sm font-bold text-white">
-                                        Google Play Store
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <span
-                                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                                      release.playStoreUrl
-                                        ? 'border border-bull/30 bg-bull/10 text-bull'
-                                        : 'border border-line bg-bg-input text-muted'
-                                    }`}
-                                  >
-                                    {release.playStoreUrl ? 'Live' : 'Store Review'}
-                                  </span>
+                                <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                                  Get it on
                                 </div>
-
-                                <p className="mt-2.5 text-xs text-muted">
-                                  {release.playStoreUrl
-                                    ? 'Install verified Android App Bundle updates automatically via Google Play.'
-                                    : `${release.playStoreStatus}. Use Direct APK above or install as an Android Web App.`}
-                                </p>
-                              </div>
-
-                              <div className="mt-3">
-                                {release.playStoreUrl ? (
-                                  <a
-                                    href={release.playStoreUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs font-semibold text-onBrand transition-opacity hover:opacity-95"
-                                  >
-                                    Open Google Play <ExternalLink className="h-3.5 w-3.5" />
-                                  </a>
-                                ) : (
-                                  <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-bg-input/70 px-3 py-2 text-[11px] text-muted">
-                                    <span>Chrome Menu → Install App</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => setTab('android')}
-                                      className="font-semibold text-brand hover:underline"
-                                    >
-                                      Use APK
-                                    </button>
-                                  </div>
-                                )}
+                                <div className="font-display text-sm font-bold text-white">
+                                  Google Play Store
+                                </div>
                               </div>
                             </div>
-
-                            {/* Apple App Store Card */}
-                            <div
-                              className={`okx-panel flex flex-col justify-between rounded-2xl p-4 ${
-                                release.detectedOs === 'ios' ? 'ring-1 ring-bull/40' : ''
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                release.playStoreUrl
+                                  ? 'border border-bull/30 bg-bull/10 text-bull'
+                                  : 'border border-line bg-bg-input text-muted'
                               }`}
                             >
-                              <div>
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2.5">
-                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-bg-input text-white">
-                                      <AppleIcon />
-                                    </div>
-                                    <div>
-                                      <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">
-                                        Download on the
-                                      </div>
-                                      <div className="font-display text-sm font-bold text-white">
-                                        Apple App Store
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <span
-                                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                                      release.appStoreUrl
-                                        ? 'border border-bull/30 bg-bull/10 text-bull'
-                                        : 'border border-line bg-bg-input text-muted'
-                                    }`}
-                                  >
-                                    {release.appStoreUrl ? 'Live' : 'TestFlight'}
-                                  </span>
-                                </div>
-
-                                <p className="mt-2.5 text-xs text-muted">
-                                  {release.appStoreUrl
-                                    ? `Download the native iOS app (${release.minIos}) built with Capacitor 6 for iPhone & iPad.`
-                                    : `${release.testFlightStatus} (${release.minIos}). Add Coinance to your iPhone Home Screen in Safari.`}
-                                </p>
-                              </div>
-
-                              <div className="mt-3">
-                                {release.appStoreUrl ? (
-                                  <a
-                                    href={release.appStoreUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs font-semibold text-onBrand transition-opacity hover:opacity-95"
-                                  >
-                                    Open App Store <ExternalLink className="h-3.5 w-3.5" />
-                                  </a>
-                                ) : (
-                                  <div className="rounded-xl border border-line bg-bg-input/70 px-3 py-2 text-[11px] text-muted">
-                                    iOS Safari:{' '}
-                                    <span className="font-semibold text-white">
-                                      Share → Add to Home Screen
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </section>
-                        )}
-
-                        {/* 3. QR Code & Mobile Link Box */}
-                        <section className="okx-panel flex flex-col items-center gap-4 rounded-2xl p-4 sm:flex-row">
-                          <div className="shrink-0 rounded-2xl border border-line bg-white p-2 shadow-sm">
-                            <QrMatrixSvg value={release.shareUrl} sizePx={96} />
+                              {release.playStoreUrl ? 'Live' : 'Store Review'}
+                            </span>
                           </div>
 
-                          <div className="min-w-0 flex-1 text-center sm:text-left">
-                            <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-white sm:justify-start">
-                              <QrCode className="h-4 w-4 text-brand" /> Scan or Copy Mobile Download
-                              Link
-                            </div>
-                            <p className="mt-1 text-xs text-muted">
-                              Open this link on your phone to launch the Coinance Download Center
-                              directly.
-                            </p>
+                          <p className="mt-2.5 text-xs text-muted">
+                            {release.playStoreUrl
+                              ? 'Install verified Android App Bundle updates automatically via Google Play.'
+                              : `${release.playStoreStatus}. Use Direct APK above or install as an Android Web App.`}
+                          </p>
+                        </div>
 
-                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                              <div className="min-w-0 flex-1 truncate rounded-xl border border-line bg-bg-input px-3 py-2 text-xs text-white">
-                                {release.shareUrl}
-                              </div>
-                              <CopyActionButton
-                                value={release.shareUrl}
-                                label="Copy Link"
-                                copiedLabel="Copied"
-                              />
+                        <div className="mt-3">
+                          {release.playStoreUrl ? (
+                            <a
+                              href={release.playStoreUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex min-h-[44px] md:min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs font-semibold text-onBrand transition-opacity hover:opacity-95"
+                            >
+                              Open Google Play <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          ) : (
+                            <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-bg-input/70 px-3 py-2 text-[11px] text-muted">
+                              <span>Chrome Menu → Install App</span>
+                              <button
+                                type="button"
+                                onClick={() => setTab('android')}
+                                className="font-semibold text-brand hover:underline"
+                              >
+                                Use APK
+                              </button>
                             </div>
-                          </div>
-                        </section>
-                      </>
-                    )}
+                          )}
+                        </div>
+                      </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted">
-                      <span className="flex items-center gap-1.5">
-                        <ShieldCheck className="h-3.5 w-3.5 text-bull" /> Verified Coinance
-                        Exchange binary &amp; store links
-                      </span>
-                      <a
-                        href="/downloads/release.json"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-muted transition-colors hover:text-white"
+                      {/* Apple App Store Card */}
+                      <div
+                        className={`okx-panel flex flex-col justify-between rounded-2xl p-4 ${
+                          release.detectedOs === 'ios' ? 'ring-1 ring-bull/40' : ''
+                        }`}
                       >
-                        release.json <ExternalLink className="h-3 w-3" />
-                      </a>
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-bg-input text-white">
+                                <AppleIcon />
+                              </div>
+                              <div>
+                                <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                                  Download on the
+                                </div>
+                                <div className="font-display text-sm font-bold text-white">
+                                  Apple App Store
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                release.appStoreUrl
+                                  ? 'border border-bull/30 bg-bull/10 text-bull'
+                                  : 'border border-line bg-bg-input text-muted'
+                              }`}
+                            >
+                              {release.appStoreUrl ? 'Live' : 'TestFlight'}
+                            </span>
+                          </div>
+
+                          <p className="mt-2.5 text-xs text-muted">
+                            {release.appStoreUrl
+                              ? `Download the native iOS app (${release.minIos}) built with Capacitor 6 for iPhone & iPad.`
+                              : `${release.testFlightStatus} (${release.minIos}). Add Coinance to your iPhone Home Screen in Safari.`}
+                          </p>
+                        </div>
+
+                        <div className="mt-3">
+                          {release.appStoreUrl ? (
+                            <a
+                              href={release.appStoreUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex min-h-[44px] md:min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs font-semibold text-onBrand transition-opacity hover:opacity-95"
+                            >
+                              Open App Store <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          ) : (
+                            <div className="rounded-xl border border-line bg-bg-input/70 px-3 py-2 text-[11px] text-muted">
+                              iOS Safari:{' '}
+                              <span className="font-semibold text-white">
+                                Share → Add to Home Screen
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </section>
+                  )}
+
+                  {/* 3. QR Code & Mobile Link Box */}
+                  <section className="okx-panel flex flex-col items-center gap-4 rounded-2xl p-4 sm:flex-row">
+                    <div className="shrink-0 rounded-2xl border border-line bg-white p-2 shadow-sm">
+                      <QrMatrixSvg value={release.shareUrl} sizePx={96} />
                     </div>
-                  </div>
-                </motion.div>
-              );
-            }}
-          </DownloadReleaseBoundary>
-        </div>
-      )}
-    </AnimatePresence>
+
+                    <div className="min-w-0 flex-1 text-center sm:text-left">
+                      <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-white sm:justify-start">
+                        <QrCode className="h-4 w-4 text-brand" /> Scan or Copy Mobile Download
+                        Link
+                      </div>
+                      <p className="mt-1 text-xs text-muted">
+                        Open this link on your phone to launch the Coinance Download Center
+                        directly.
+                      </p>
+
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                        <div className="min-w-0 flex-1 truncate rounded-xl border border-line bg-bg-input px-3 py-2 text-xs text-white">
+                          {release.shareUrl}
+                        </div>
+                        <CopyActionButton
+                          value={release.shareUrl}
+                          label="Copy Link"
+                          copiedLabel="Copied"
+                        />
+                      </div>
+                    </div>
+                  </section>
+                </>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted">
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-bull" /> Verified Coinance
+                  Exchange binary &amp; store links
+                </span>
+                <a
+                  href="/downloads/release.json"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-muted transition-colors hover:text-white"
+                >
+                  release.json <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            </div>
+          </BottomSheet>
+        );
+      }}
+    </DownloadReleaseBoundary>
   );
 }
 

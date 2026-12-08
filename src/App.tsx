@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { MotionConfig } from 'framer-motion';
 import type { Coin, OnRampMode, Page } from '@/types';
+import type { WorkspaceModeId } from '@/components/WorkspaceModeBar';
+import { scrollWindowTop, useLenisScroll } from '@/motion/useLenisScroll';
 import { DesktopNav } from '@/components/DesktopNav';
 import { BottomNav } from '@/components/BottomNav';
 import { HomePage } from '@/pages/HomePage';
@@ -35,6 +38,13 @@ export interface AuthPrefillState {
   phone?: string;
   channel?: 'email' | 'phone';
   nonce: number;
+}
+
+interface NavigateEventDetail {
+  page?: Page | WorkspaceModeId;
+  mode?: WorkspaceModeId;
+  symbol?: string;
+  openOnRamp?: OnRampMode;
 }
 
 interface OpenAuthEventDetail {
@@ -200,6 +210,24 @@ function AppInner() {
     adminView === 'login' || (adminView === 'console' && !localAdminSession && !isAdmin);
   const localAdmin = localAdminSession && !isAdmin;
 
+  const isLenisPage =
+    !showingAdminConsole &&
+    !showingAdminLogin &&
+    (page === 'home' ||
+      page === 'markets' ||
+      page === 'assets' ||
+      page === 'download' ||
+      page === 'p2p');
+  useLenisScroll(isLenisPage);
+
+  const prevPageRef = useRef<Page>(page);
+  useEffect(() => {
+    if (prevPageRef.current !== page) {
+      prevPageRef.current = page;
+      scrollWindowTop(true);
+    }
+  }, [page]);
+
   useEffect(() => {
     const handleRouteSync = () => {
       setAdminView(detectAdminRoute());
@@ -254,6 +282,57 @@ function AppInner() {
       pushPageUrl('/');
     }
   }, []);
+
+  useEffect(() => {
+    const handleNavigateEvent = (event: Event) => {
+      const detail = (event as CustomEvent<NavigateEventDetail | undefined>).detail;
+      if (!detail) return;
+
+      const requested = detail.mode ?? detail.page;
+      let nextPage: Page | undefined;
+      let nextSymbol = detail.symbol?.trim();
+
+      switch (requested) {
+        case 'spot':
+          nextPage = 'trade';
+          break;
+        case 'forex':
+          nextPage = 'trade';
+          if (!nextSymbol) {
+            nextSymbol = 'EURUSD';
+          }
+          break;
+        case 'convert':
+        case 'wallet':
+          nextPage = 'assets';
+          break;
+        case 'home':
+        case 'markets':
+        case 'trade':
+        case 'futures':
+        case 'assets':
+        case 'download':
+        case 'p2p':
+          nextPage = requested;
+          break;
+        default:
+          break;
+      }
+
+      if (nextSymbol) {
+        setSelectedSymbol(nextSymbol);
+      }
+      if (nextPage) {
+        navigate(nextPage);
+      }
+      if (detail.openOnRamp) {
+        setOnRampMode(detail.openOnRamp);
+      }
+    };
+
+    window.addEventListener('coinance:navigate', handleNavigateEvent);
+    return () => window.removeEventListener('coinance:navigate', handleNavigateEvent);
+  }, [navigate]);
 
   const openAuth = useCallback(
     (mode: 'login' | 'signup' = 'login', prefill: AuthPrefillState | null = null) => {
@@ -493,15 +572,17 @@ function AppInner() {
 
 function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <WalletProvider>
-          <OrdersProvider>
-            <AppInner />
-          </OrdersProvider>
-        </WalletProvider>
-      </AuthProvider>
-    </ThemeProvider>
+    <MotionConfig reducedMotion="user">
+      <ThemeProvider>
+        <AuthProvider>
+          <WalletProvider>
+            <OrdersProvider>
+              <AppInner />
+            </OrdersProvider>
+          </WalletProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </MotionConfig>
   );
 }
 
