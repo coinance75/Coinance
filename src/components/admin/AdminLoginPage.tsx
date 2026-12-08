@@ -97,22 +97,13 @@ export function AdminLoginPage({ onSuccess, onBack }: AdminLoginPageProps) {
   };
 
   return (
-    <div className="glass-mesh-bg relative flex min-h-screen flex-col overflow-x-hidden bg-bg-base text-white safe-top safe-bottom safe-left safe-right">
-      {/* Ambient Coral/Pink + Cyan background glows */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none !absolute inset-0 !z-0 overflow-hidden"
-      >
-        <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-brand/15 blur-3xl" />
-        <div className="absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-cyan/12 blur-3xl" />
-      </div>
-
+    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-bg-base text-white dark:bg-[#000000] safe-top safe-bottom safe-left safe-right">
       {/* Top utility bar */}
       <header className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-between px-4 pt-4 sm:px-6 sm:pt-6">
         <button
           type="button"
           onClick={onBack}
-          className="glass-panel inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-muted transition-all hover:border-brand/40 hover:text-brand active:scale-[0.98]"
+          className="okx-panel inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-muted transition-all hover:border-brand/40 hover:text-brand active:scale-[0.98] dark:border-[#22252C] dark:bg-[#121316]"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to Coinance Exchange</span>
@@ -122,61 +113,47 @@ export function AdminLoginPage({ onSuccess, onBack }: AdminLoginPageProps) {
           type="button"
           onClick={toggleTheme}
           aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          className="glass-panel flex h-9 w-9 items-center justify-center rounded-xl text-muted transition-all hover:border-brand/40 hover:text-brand"
+          className="okx-panel flex h-9 w-9 items-center justify-center rounded-xl text-muted transition-all hover:border-brand/40 hover:text-brand dark:border-[#22252C] dark:bg-[#121316]"
         >
           {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </button>
       </header>
 
-      {/* Main centered glassmorphic card */}
+      {/* Main centered institutional card */}
       <main className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
         <motion.div
           initial={{ opacity: 0, y: 16, scale: 0.985 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.28, ease: 'easeOut' }}
-          className="glass-panel-elevated relative flex w-full max-w-4xl flex-col overflow-hidden rounded-3xl md:flex-row"
+          className="okx-panel-elevated relative flex w-full max-w-4xl flex-col overflow-hidden rounded-3xl dark:border-[#22252C] dark:bg-[#121316] md:flex-row"
         >
-          {/* Top coral-to-cyan hairline accent */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-brand/60 to-cyan/45"
-          />
-
-          {/* Left institutional dark glass panel */}
+          {/* Left institutional dark panel */}
           <div
             data-force-white="true"
-            className="glass-card-dark relative hidden shrink-0 flex-col justify-between overflow-hidden border-0 border-r border-white/10 p-7 text-white md:flex md:w-[45%]"
+            className="relative hidden shrink-0 flex-col justify-between overflow-hidden border-r border-[#22252C] bg-[#0A0B0D] p-7 text-white md:flex md:w-[45%]"
           >
             {/* Subtle architectural grid */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 opacity-[0.06]"
+              className="pointer-events-none absolute inset-0 opacity-[0.05]"
               style={{
                 backgroundImage:
                   'linear-gradient(to right, rgba(255,255,255,0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.45) 1px, transparent 1px)',
                 backgroundSize: '26px 26px',
               }}
             />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full bg-brand/25 blur-3xl"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-16 -left-12 h-48 w-48 rounded-full bg-cyan/15 blur-3xl"
-            />
 
             <div className="relative z-10">
               <div className="inline-flex items-center gap-2.5" data-force-white="true">
                 <CoinanceLogo size="md" />
-                <span className="inline-flex items-center gap-1 rounded-full border border-brand/40 bg-brand/20 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand">
+                <span className="inline-flex items-center gap-1 rounded-full border border-lime/35 bg-lime/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-lime">
                   <Shield className="h-3 w-3" />
                   Admin
                 </span>
               </div>
 
               <h1 className="font-display mt-6 text-2xl font-bold leading-snug tracking-tight text-white lg:text-[26px]">
-                Institutional <span className="text-brand">Operations</span> Portal
+                Institutional <span className="text-lime">Operations</span> Portal
               </h1>
               <p className="mt-2 text-xs leading-relaxed text-white/65">
                 Standalone command center for treasury oversight, KYC verification, order risk, and general ledger reconciliation.
@@ -187,7 +164,7 @@ export function AdminLoginPage({ onSuccess, onBack }: AdminLoginPageProps) {
                   const Icon = item.icon;
                   return (
                     <li key={item.title} className="flex items-start gap-3">
-                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.06] text-brand">
+                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#22252C] bg-[#121316] text-lime">
                         <Icon className="h-4 w-4" />
                       </div>
                       <div>
@@ -204,7 +181,7 @@ export function AdminLoginPage({ onSuccess, onBack }: AdminLoginPageProps) {
 
             <div className="relative z-10 mt-6">
               <Glass3DTilt maxTilt={6} scaleOnHover={1.015} glare className="rounded-2xl">
-                <div className="rounded-2xl border border-white/12 bg-white/[0.05] p-3.5 backdrop-blur-md">
+                <div className="rounded-2xl border border-[#22252C] bg-[#121316] p-3.5">
                   <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-white/60">
                     <span>Local Sandbox Telemetry</span>
                     <span className="inline-flex items-center gap-1 text-bull">
@@ -213,13 +190,13 @@ export function AdminLoginPage({ onSuccess, onBack }: AdminLoginPageProps) {
                     </span>
                   </div>
                   <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs">
-                    <div className="rounded-xl border border-white/10 bg-black/30 px-3 py-2">
+                    <div className="rounded-xl border border-[#22252C] bg-[#0A0B0D] px-3 py-2">
                       <div className="text-[10px] text-white/55">Demo Passkey</div>
                       <div className="tabular mt-0.5 font-semibold text-white">COINANCE-ADMIN-2026</div>
                     </div>
-                    <div className="rounded-xl border border-white/10 bg-black/30 px-3 py-2">
+                    <div className="rounded-xl border border-[#22252C] bg-[#0A0B0D] px-3 py-2">
                       <div className="text-[10px] text-white/55">Auth Mode</div>
-                      <div className="mt-0.5 font-semibold text-cyan">Standalone Local</div>
+                      <div className="mt-0.5 font-semibold text-bull">Standalone Local</div>
                     </div>
                   </div>
                 </div>
@@ -232,7 +209,7 @@ export function AdminLoginPage({ onSuccess, onBack }: AdminLoginPageProps) {
             {/* Mobile brand badge */}
             <div className="mb-4 flex items-center gap-2 md:hidden">
               <CoinanceLogo size="sm" />
-              <span className="inline-flex items-center gap-1 rounded-full border border-brand/35 bg-brand/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand">
+              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-bg-input px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand dark:border-lime/35 dark:bg-lime/10 dark:text-lime">
                 <Shield className="h-3 w-3" />
                 Admin
               </span>
@@ -252,11 +229,11 @@ export function AdminLoginPage({ onSuccess, onBack }: AdminLoginPageProps) {
               <button
                 type="button"
                 onClick={() => onSuccess('admin@coinance.in')}
-                className="glass-shimmer group relative flex w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-brand to-brand-400 px-4 py-3 text-sm font-semibold text-onBrand shadow-glow transition-all hover:brightness-110 active:scale-[0.99]"
+                className="group relative flex w-full items-center justify-center gap-2.5 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-onBrand transition-colors hover:bg-brand-400 active:scale-[0.99]"
               >
                 <Zap className="h-4 w-4 transition-transform group-hover:scale-110" />
                 <span>Instant Demo Admin Access</span>
-                <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider dark:bg-black/15">
                   1-Click
                 </span>
               </button>
@@ -291,7 +268,7 @@ export function AdminLoginPage({ onSuccess, onBack }: AdminLoginPageProps) {
                       if (error) setError(null);
                     }}
                     placeholder="admin@coinance.in"
-                    className="h-11 w-full rounded-xl border border-line/80 bg-bg-input/80 pl-10 pr-3 text-sm text-white placeholder:text-muted focus:border-brand/60 focus:outline-none focus:ring-2 focus:ring-brand/15"
+                    className="h-11 w-full rounded-xl border border-line bg-bg-input pl-10 pr-3 text-sm text-white placeholder:text-muted focus:border-brand/60 focus:outline-none focus:ring-2 focus:ring-brand/15 dark:border-[#22252C] dark:bg-[#1E2026]"
                   />
                 </div>
               </div>
@@ -325,7 +302,7 @@ export function AdminLoginPage({ onSuccess, onBack }: AdminLoginPageProps) {
                       if (error) setError(null);
                     }}
                     placeholder="COINANCE-ADMIN-2026"
-                    className="tabular h-11 w-full rounded-xl border border-line/80 bg-bg-input/80 pl-10 pr-10 text-sm text-white placeholder:text-muted focus:border-brand/60 focus:outline-none focus:ring-2 focus:ring-brand/15"
+                    className="tabular h-11 w-full rounded-xl border border-line bg-bg-input pl-10 pr-10 text-sm text-white placeholder:text-muted focus:border-brand/60 focus:outline-none focus:ring-2 focus:ring-brand/15 dark:border-[#22252C] dark:bg-[#1E2026]"
                   />
                   <button
                     type="button"
@@ -360,7 +337,7 @@ export function AdminLoginPage({ onSuccess, onBack }: AdminLoginPageProps) {
 
               <button
                 type="submit"
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-brand/40 bg-brand/15 text-sm font-semibold text-brand transition-all hover:bg-brand hover:text-onBrand hover:shadow-glow active:scale-[0.99]"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-bg-input text-sm font-semibold text-white transition-all hover:bg-brand hover:text-onBrand active:scale-[0.99] dark:border-[#22252C] dark:bg-[#1E2026]"
               >
                 <ShieldCheck className="h-4 w-4" />
                 <span>Sign In to Admin Console</span>

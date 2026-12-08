@@ -89,7 +89,7 @@ export function DepositModal({ open, onClose, defaultAsset = 'USDT' }: DepositMo
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/75 backdrop-blur-md"
+            className="absolute inset-0 bg-black/80"
             onClick={onClose}
           />
           <motion.div
@@ -97,20 +97,15 @@ export function DepositModal({ open, onClose, defaultAsset = 'USDT' }: DepositMo
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 20 }}
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className="relative flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-line/80 bg-bg-card/95 shadow-2xl backdrop-blur-xl sm:max-h-[90vh] sm:rounded-2xl"
+            className="relative flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-line bg-bg-card shadow-2xl dark:border-[#22252C] dark:bg-[#121316] sm:max-h-[90vh] sm:rounded-2xl"
           >
-            {/* Subtle top coral hairline glow */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/55 to-transparent"
-            />
             {/* Mobile sheet handle */}
             <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
               <div className="h-1 w-10 rounded-full bg-line" />
             </div>
 
             {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-line/80 px-5 py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4 dark:border-[#22252C]">
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-bull/30 bg-bull/10 text-bull">
                   <Download className="h-4 w-4" />
@@ -149,8 +144,8 @@ export function DepositModal({ open, onClose, defaultAsset = 'USDT' }: DepositMo
                       }}
                       className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
                         selectedBase === s.base
-                          ? 'bg-brand text-onBrand shadow-glow'
-                          : 'border border-line/80 bg-bg-input text-muted hover:border-brand/40 hover:text-white'
+                          ? 'bg-brand text-onBrand'
+                          : 'border border-line bg-bg-input text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
                       }`}
                     >
                       {s.base}
@@ -196,10 +191,10 @@ export function DepositModal({ open, onClose, defaultAsset = 'USDT' }: DepositMo
                 <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Deposit Address
                 </label>
-                <div className="mt-1.5 flex flex-col items-center gap-3 rounded-2xl border border-line/80 bg-bg-input/70 p-4">
+                <div className="mt-1.5 flex flex-col items-center gap-3 rounded-2xl border border-line bg-bg-input p-4 dark:border-[#22252C] dark:bg-[#1E2026]">
                   <DepositQR address={address} network={network} />
                   <div className="flex w-full items-center gap-2">
-                    <div className="tabular flex-1 truncate rounded-xl border border-line/80 bg-bg-card px-3 py-2 text-xs font-medium text-white">
+                    <div className="tabular flex-1 truncate rounded-xl border border-line bg-bg-card px-3 py-2 text-xs font-medium text-white dark:border-[#22252C] dark:bg-[#121316]">
                       {address}
                     </div>
                     <button
@@ -215,7 +210,7 @@ export function DepositModal({ open, onClose, defaultAsset = 'USDT' }: DepositMo
               </div>
 
               {/* Amount to confirm (simulated) */}
-              <div className="rounded-xl border border-line bg-bg-input px-3.5 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+              <div className="rounded-xl border border-line bg-bg-input px-3.5 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 dark:border-[#22252C] dark:bg-[#1E2026]">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-muted">Amount ({selectedBase})</span>
                   <span className="tabular text-[11px] font-semibold text-bull">0.00 Fee</span>
@@ -242,10 +237,10 @@ export function DepositModal({ open, onClose, defaultAsset = 'USDT' }: DepositMo
 
             {toast && (
               <div
-                className={`absolute inset-x-5 bottom-5 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg backdrop-blur-md ${
+                className={`absolute inset-x-5 bottom-5 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg ${
                   toast.kind === 'ok'
-                    ? 'border-bull/30 bg-bull/15 text-bull'
-                    : 'border-bear/30 bg-bear/15 text-bear'
+                    ? 'border-bull/30 bg-bg-card text-bull dark:bg-[#17191E]'
+                    : 'border-bear/30 bg-bg-card text-bear dark:bg-[#17191E]'
                 }`}
               >
                 {toast.kind === 'ok' ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}

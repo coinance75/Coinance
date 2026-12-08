@@ -77,13 +77,9 @@ export function AdminLayout({ onExit, localAdmin = false }: AdminLayoutProps) {
   };
 
   return (
-    <div className="min-h-screen bg-bg-base tabular-nums safe-top safe-bottom safe-left safe-right print:bg-white">
-      {/* Top bar — frosted glass */}
-      <header className="glass-header sticky top-0 z-30 backdrop-blur-2xl safe-top print:hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/45 to-cyan/35"
-        />
+    <div className="min-h-screen bg-bg-base dark:bg-[#000000] tabular-nums safe-top safe-bottom safe-left safe-right print:bg-white">
+      {/* Top bar */}
+      <header className="glass-header sticky top-0 z-30 safe-top print:hidden">
         <div className="flex h-14 items-center justify-between px-4 lg:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -118,10 +114,7 @@ export function AdminLayout({ onExit, localAdmin = false }: AdminLayoutProps) {
             </button>
 
             {/* Admin badge */}
-            <span
-              data-force-white="true"
-              className="hidden sm:flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white shadow-[0_0_10px_rgba(251,85,119,0.35)]"
-            >
+            <span className="hidden sm:flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-onBrand">
               <Shield className="h-3.5 w-3.5" />
               {isLocalDemo ? 'Demo Admin' : (profile?.displayName ?? 'Admin')}
             </span>
@@ -151,8 +144,8 @@ export function AdminLayout({ onExit, localAdmin = false }: AdminLayoutProps) {
       </header>
 
       <div className="flex">
-        {/* Sidebar — desktop, frosted glass */}
-        <aside className="glass-panel-elevated sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 border-y-0 border-l-0 backdrop-blur-2xl safe-left lg:block print:hidden">
+        {/* Sidebar — desktop */}
+        <aside className="okx-panel-elevated sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 border-y-0 border-l-0 safe-left dark:border-[#22252C] dark:bg-[#0A0B0D] lg:block print:hidden">
           <nav className="flex flex-col gap-1 p-3">
             {SECTIONS.map((s) => {
               const active = section === s.id;
@@ -163,14 +156,14 @@ export function AdminLayout({ onExit, localAdmin = false }: AdminLayoutProps) {
                   onClick={() => setSection(s.id)}
                   className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
                     active
-                      ? 'bg-brand/12 text-brand shadow-[inset_0_0_0_1px_rgba(251,85,119,0.24)]'
+                      ? 'border border-line bg-bg-hover text-brand dark:border-[#22252C] dark:bg-[#17191E] dark:text-white'
                       : 'text-muted hover:bg-bg-hover/70 hover:text-brand'
                   }`}
                 >
                   {active && (
                     <motion.div
                       layoutId="admin-sidebar-active"
-                      className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand shadow-[0_0_8px_rgba(251,85,119,0.6)]"
+                      className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand dark:bg-lime"
                     />
                   )}
                   <Icon className="h-[18px] w-[18px] shrink-0" />
@@ -181,7 +174,7 @@ export function AdminLayout({ onExit, localAdmin = false }: AdminLayoutProps) {
           </nav>
         </aside>
 
-        {/* Sidebar — mobile drawer, frosted glass */}
+        {/* Sidebar — mobile drawer */}
         <AnimatePresence>
           {mobileNavOpen && (
             <div className="fixed inset-0 z-40 lg:hidden print:hidden">
@@ -189,7 +182,7 @@ export function AdminLayout({ onExit, localAdmin = false }: AdminLayoutProps) {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                className="absolute inset-0 bg-black/75"
                 onClick={() => setMobileNavOpen(false)}
               />
               <motion.aside
@@ -197,7 +190,7 @@ export function AdminLayout({ onExit, localAdmin = false }: AdminLayoutProps) {
                 animate={{ x: 0 }}
                 exit={{ x: -260 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-                className="glass-panel-elevated border-y-0 border-l-0 absolute inset-y-0 left-0 w-60 pt-14 backdrop-blur-2xl safe-left"
+                className="okx-panel-elevated border-y-0 border-l-0 absolute inset-y-0 left-0 w-60 pt-14 safe-left dark:border-[#22252C] dark:bg-[#0A0B0D]"
               >
                 <nav className="flex flex-col gap-1 p-3">
                   {SECTIONS.map((s) => {
@@ -212,12 +205,12 @@ export function AdminLayout({ onExit, localAdmin = false }: AdminLayoutProps) {
                         }}
                         className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
                           active
-                            ? 'bg-brand/12 text-brand shadow-[inset_0_0_0_1px_rgba(251,85,119,0.24)]'
+                            ? 'border border-line bg-bg-hover text-brand dark:border-[#22252C] dark:bg-[#17191E] dark:text-white'
                             : 'text-muted hover:bg-bg-hover/70 hover:text-brand'
                         }`}
                       >
                         {active && (
-                          <div className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand shadow-[0_0_8px_rgba(251,85,119,0.6)]" />
+                          <div className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand dark:bg-lime" />
                         )}
                         <Icon className="h-[18px] w-[18px] shrink-0" />
                         <span className="truncate">{s.label}</span>

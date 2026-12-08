@@ -29,6 +29,57 @@ import { marketStore } from '@/realtime/marketStore';
 
 const FEED_SYMBOLS = COINS.map((c) => c.symbol);
 const DEFAULT_SYMBOL = 'BTCUSDT';
+
+export interface AuthPrefillState {
+  email?: string;
+  phone?: string;
+  channel?: 'email' | 'phone';
+  nonce: number;
+}
+
+interface OpenAuthEventDetail {
+  mode?: 'login' | 'signup';
+  channel?: 'email' | 'phone';
+  email?: string;
+  phone?: string;
+  prefill?: string;
+  identifier?: string;
+  value?: string;
+}
+
+function parseOpenAuthDetail(detail?: OpenAuthEventDetail): {
+  mode: 'login' | 'signup';
+  prefill: AuthPrefillState | null;
+} {
+  const emailVal = detail?.email?.trim();
+  const phoneVal = detail?.phone?.trim();
+  const rawVal = (detail?.prefill ?? detail?.identifier ?? detail?.value ?? '').trim();
+  const hasAnyPrefill = Boolean(emailVal || phoneVal || rawVal);
+  const mode: 'login' | 'signup' =
+    detail?.mode === 'login' || detail?.mode === 'signup'
+      ? detail.mode
+      : hasAnyPrefill
+        ? 'signup'
+        : 'login';
+
+  if (!hasAnyPrefill) {
+    return { mode, prefill: null };
+  }
+
+  const nonce = Date.now() + Math.random();
+  if (emailVal) {
+    return { mode, prefill: { email: emailVal, channel: detail?.channel ?? 'email', nonce } };
+  }
+  if (phoneVal) {
+    return { mode, prefill: { phone: phoneVal, channel: detail?.channel ?? 'phone', nonce } };
+  }
+
+  const looksLikePhone = !rawVal.includes('@') && /^[\d+\s()-]{4,}$/.test(rawVal);
+  if (detail?.channel === 'phone' || looksLikePhone) {
+    return { mode, prefill: { phone: rawVal, channel: 'phone', nonce } };
+  }
+  return { mode, prefill: { email: rawVal, channel: 'email', nonce } };
+}
 const LOCAL_ADMIN_SESSION_KEY = 'coinance.localAdmin.v1';
 const LEGACY_LOCAL_ADMIN_SESSION_KEY = 'novax.localAdmin.v1';
 const EXCHANGE_TITLE =
@@ -127,6 +178,7 @@ function AppInner() {
   const [marketSearch, setMarketSearch] = useState('');
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [authPrefill, setAuthPrefill] = useState<AuthPrefillState | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [feeModalOpen, setFeeModalOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState<boolean>(() => detectDownloadParam());
@@ -203,14 +255,30 @@ function AppInner() {
     }
   }, []);
 
-  const openAuth = useCallback((mode: 'login' | 'signup' = 'login') => {
-    setOnRampMode(null);
-    setFeeModalOpen(false);
-    setDownloadOpen(false);
-    setProfileOpen(false);
-    setAuthMode(mode);
-    setAuthOpen(true);
-  }, []);
+  const openAuth = useCallback(
+    (mode: 'login' | 'signup' = 'login', prefill: AuthPrefillState | null = null) => {
+      setOnRampMode(null);
+      setFeeModalOpen(false);
+      setDownloadOpen(false);
+      setProfileOpen(false);
+      setAuthMode(mode);
+      if (prefill) {
+        setAuthPrefill(prefill);
+      }
+      setAuthOpen(true);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const handleOpenAuthEvent = (event: Event) => {
+      const detail = (event as CustomEvent<OpenAuthEventDetail | undefined>).detail;
+      const parsed = parseOpenAuthDetail(detail);
+      openAuth(parsed.mode, parsed.prefill);
+    };
+    window.addEventListener('coinance:open-auth', handleOpenAuthEvent);
+    return () => window.removeEventListener('coinance:open-auth', handleOpenAuthEvent);
+  }, [openAuth]);
 
   useEffect(() => {
     const handleOpenProfileEvent = () => {
@@ -329,7 +397,7 @@ function AppInner() {
 
   return (
     <FuturesProvider initialBalance={futuresWalletBalance}>
-      <div className="min-h-screen bg-bg-base text-white safe-top safe-left safe-right glass-mesh-bg">
+      <div className="min-h-screen bg-bg-base dark:bg-[#000000] text-white safe-top safe-left safe-right">
         <DesktopNav
           page={page}
           onNavigate={navigate}
@@ -395,7 +463,12 @@ function AppInner() {
           onProfileClick={handleOpenProfile}
         />
 
-        <AuthModal open={authOpen} initialMode={authMode} onClose={handleCloseAuth} />
+        <AuthModal
+          open={authOpen}
+          initialMode={authMode}
+          prefill={authPrefill}
+          onClose={handleCloseAuth}
+        />
         <FeeScheduleModal open={feeModalOpen} onClose={handleCloseFees} />
         <DownloadAppModal
           open={downloadOpen}

@@ -257,7 +257,7 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/75"
             onClick={onClose}
           />
           <motion.div
@@ -265,15 +265,15 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 320, damping: 34 }}
-            className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-bg-card shadow-2xl safe-right"
+            className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-bg-card shadow-2xl dark:border-[#22252C] dark:bg-[#0A0B0D] safe-right"
             role="dialog"
             aria-modal="true"
             aria-label="Account profile and security center"
           >
             {/* Header with mobile safe-top support */}
-            <div className="flex items-center justify-between border-b border-line px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top,0px))]">
+            <div className="flex items-center justify-between border-b border-line px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top,0px))] dark:border-[#22252C]">
               <div className="flex items-center gap-2.5">
-                <CoinanceLogo size={28} showWordmark={false} markClassName="shadow-glow" />
+                <CoinanceLogo size={28} showWordmark={false} />
                 <div>
                   <h3 className="font-display text-base font-bold tracking-tight text-white">
                     Account &amp; Security
@@ -293,8 +293,8 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
 
             <div className="thin-scroll ios-scroll flex-1 overflow-y-auto safe-bottom">
               {/* User info */}
-              <div className="flex flex-col items-center gap-2 border-b border-line bg-gradient-to-b from-bg-elevate/70 to-transparent px-5 py-5">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand to-brand-400 text-xl font-bold text-onBrand ring-4 ring-brand/15 shadow-glow">
+              <div className="flex flex-col items-center gap-2 border-b border-line bg-bg-elevate/50 px-5 py-5 dark:border-[#22252C] dark:bg-[#121316]">
+                <div className="flex h-14 w-14 items-center justify-center rounded-full border border-line bg-brand text-xl font-bold text-onBrand dark:border-[#22252C]">
                   {(profile.displayName ?? profile.email ?? currentPhone ?? '?')[0].toUpperCase()}
                 </div>
                 <div className="mt-1 text-base font-semibold text-white">
@@ -316,7 +316,7 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
                     </span>
                   )}
                   {isAdmin && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/10 px-2.5 py-1 text-[11px] font-semibold text-brand">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-bull/30 bg-bull/10 px-2.5 py-1 text-[11px] font-semibold text-bull">
                       Admin
                     </span>
                   )}
@@ -324,8 +324,8 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
               </div>
 
               {/* Mobile Number link / update */}
-              <div className="border-b border-line px-5 py-4">
-                <div className="rounded-xl border border-line bg-bg-elevate p-4">
+              <div className="border-b border-line px-5 py-4 dark:border-[#22252C]">
+                <div className="rounded-xl border border-line bg-bg-elevate p-4 dark:border-[#22252C] dark:bg-[#121316]">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="flex items-center gap-2 text-sm font-semibold text-white">
                       <Smartphone className="h-4 w-4 text-brand" /> Mobile Number
@@ -418,8 +418,8 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
               </div>
 
               {/* (a) Tiered KYC section */}
-              <div className="border-b border-line px-5 py-4">
-                <div className="rounded-xl border border-line bg-bg-elevate p-4">
+              <div className="border-b border-line px-5 py-4 dark:border-[#22252C]">
+                <div className="rounded-xl border border-line bg-bg-elevate p-4 dark:border-[#22252C] dark:bg-[#121316]">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h4 className="flex items-center gap-2 text-sm font-semibold text-white">
                       <BadgeCheck className="h-4 w-4 text-brand" /> Tiered KYC &amp; Limits
@@ -523,7 +523,7 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
                             type="button"
                             onClick={() => handleUpgradeKyc('instant')}
                             disabled={kycLoading}
-                            className="flex items-center justify-center gap-2 rounded-xl bg-brand py-2.5 text-xs font-semibold text-onBrand shadow-glow transition-colors hover:bg-brand-400 disabled:opacity-60"
+                            className="flex items-center justify-center gap-2 rounded-xl bg-brand py-2.5 text-xs font-semibold text-onBrand transition-colors hover:bg-brand-400 disabled:opacity-60"
                           >
                             {kycLoading ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -569,7 +569,7 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
                             type="button"
                             onClick={() => handleUpgradeKyc('document')}
                             disabled={kycLoading}
-                            className="flex items-center justify-center gap-2 rounded-xl bg-brand py-2.5 text-xs font-semibold text-onBrand shadow-glow transition-colors hover:bg-brand-400 disabled:opacity-60"
+                            className="flex items-center justify-center gap-2 rounded-xl bg-brand py-2.5 text-xs font-semibold text-onBrand transition-colors hover:bg-brand-400 disabled:opacity-60"
                           >
                             {kycLoading ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -586,8 +586,8 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
               </div>
 
               {/* (b) TOTP 2FA section */}
-              <div className="border-b border-line px-5 py-4">
-                <div className="rounded-xl border border-line bg-bg-elevate p-4">
+              <div className="border-b border-line px-5 py-4 dark:border-[#22252C]">
+                <div className="rounded-xl border border-line bg-bg-elevate p-4 dark:border-[#22252C] dark:bg-[#121316]">
                   <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
                     <KeyRound className="h-4 w-4 text-brand" /> TOTP 2FA Authenticator
                   </h4>
@@ -644,8 +644,8 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
               </div>
 
               {/* (c) Anti-Phishing Code section */}
-              <div className="border-b border-line px-5 py-4">
-                <div className="rounded-xl border border-line bg-bg-elevate p-4">
+              <div className="border-b border-line px-5 py-4 dark:border-[#22252C]">
+                <div className="rounded-xl border border-line bg-bg-elevate p-4 dark:border-[#22252C] dark:bg-[#121316]">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="flex items-center gap-2 text-sm font-semibold text-white">
                       <ShieldCheck className="h-4 w-4 text-brand" /> Anti-Phishing Code
@@ -725,8 +725,8 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
               </div>
 
               {/* (e) Withdrawal Address Whitelist section */}
-              <div className="border-b border-line px-5 py-4">
-                <div className="rounded-xl border border-line bg-bg-elevate p-4">
+              <div className="border-b border-line px-5 py-4 dark:border-[#22252C]">
+                <div className="rounded-xl border border-line bg-bg-elevate p-4 dark:border-[#22252C] dark:bg-[#121316]">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <h4 className="flex items-center gap-2 text-sm font-semibold text-white">
@@ -889,8 +889,8 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
               </div>
 
               {/* (d) Active Sessions & Devices section */}
-              <div className="border-b border-line px-5 py-4">
-                <div className="rounded-xl border border-line bg-bg-elevate p-4">
+              <div className="border-b border-line px-5 py-4 dark:border-[#22252C]">
+                <div className="rounded-xl border border-line bg-bg-elevate p-4 dark:border-[#22252C] dark:bg-[#121316]">
                   <div className="mb-3 flex items-center justify-between">
                     <h4 className="flex items-center gap-2 text-sm font-semibold text-white">
                       <Monitor className="h-4 w-4 text-brand" /> Active Sessions &amp; Devices
@@ -947,11 +947,11 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
 
               {/* Admin panel entry (admin role only) */}
               {isAdmin && (
-                <div className="border-b border-line px-5 py-4">
+                <div className="border-b border-line px-5 py-4 dark:border-[#22252C]">
                   <button
                     type="button"
                     onClick={() => onEnterAdmin?.()}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-brand/40 bg-brand/10 py-2.5 text-sm font-semibold text-brand transition-colors hover:bg-brand/20"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-2.5 text-sm font-semibold text-onBrand transition-colors hover:bg-brand-400"
                   >
                     <SlidersHorizontal className="h-4 w-4" />
                     Enter Admin Panel
@@ -982,10 +982,10 @@ export function ProfileDrawer({ open, onClose, onEnterAdmin }: ProfileDrawerProp
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 8 }}
-                  className={`absolute inset-x-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium shadow-lg backdrop-blur-md ${
+                  className={`absolute inset-x-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium shadow-lg ${
                     toast.kind === 'ok'
-                      ? 'border-bull/30 bg-bg-card/95 text-bull'
-                      : 'border-bear/30 bg-bg-card/95 text-bear'
+                      ? 'border-bull/30 bg-bg-card text-bull dark:bg-[#121316]'
+                      : 'border-bear/30 bg-bg-card text-bear dark:bg-[#121316]'
                   }`}
                 >
                   {toast.kind === 'ok' ? (
