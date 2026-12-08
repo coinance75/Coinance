@@ -6,7 +6,6 @@ import type {
   InstrumentSpec,
   LiquidationEvent,
   MarginMode,
-  MarketKind,
   OrderInput,
   OrderRecord,
   OrderSide,
@@ -1450,7 +1449,8 @@ export class ExchangeEngine {
           stopOrder.status = 'open';
           const fills = this.matchOrder(stopOrder, spec);
           triggeredOrders.push(...fills);
-          if (fills.length > 0 || stopOrder.status === 'filled') {
+          const updatedStatus = (this.orders.get(stopOrder.id) ?? stopOrder).status;
+          if (fills.length > 0 || updatedStatus === 'filled') {
             this.cancelOcoSibling(stopOrder.id);
           }
         }
