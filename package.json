@@ -9,6 +9,10 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
+    "typecheck:backend": "tsc --noEmit -p tsconfig.backend.json",
+    "server": "node backend/src/server.ts",
+    "test:backend": "node --test tests/backend.test.ts",
+    "test:ws-load": "node --test tests/ws-load.test.ts",
     "cap:sync": "cap sync",
     "cap:add:android": "cap add android",
     "cap:add:ios": "cap add ios"
