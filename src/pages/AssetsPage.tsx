@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import Glass3DTilt from '@/components/ui/Glass3DTilt';
 import {
@@ -8,6 +8,7 @@ import {
   Download,
   ArrowUp,
   ArrowLeftRight,
+  RefreshCw,
   Wallet,
   TrendingUp,
   Coins,
@@ -27,6 +28,10 @@ import { CoinIcon } from '@/components/CoinIcon';
 import { DepositModal } from '@/components/wallet/DepositModal';
 import { WithdrawModal } from '@/components/wallet/WithdrawModal';
 import { TransferModal } from '@/components/wallet/TransferModal';
+import { PortfolioAnalytics } from '@/components/wallet/PortfolioAnalytics';
+import { WorkspaceModeBar, type WorkspaceModeId } from '@/components/WorkspaceModeBar';
+import { SkeletonCard, SkeletonRow } from '@/motion/MotionPrimitives';
+import { PRESS_TAP } from '@/motion/tokens';
 import { useMarketPricesMap } from '@/hooks/useMarketStore';
 
 interface AssetsPageProps {
@@ -240,6 +245,29 @@ export function AssetsPage({ prices }: AssetsPageProps) {
     }
   };
 
+  const handleWorkspaceSelect = useCallback((mode: WorkspaceModeId) => {
+    if (mode === 'wallet') return;
+    const routeMap: Record<Exclude<WorkspaceModeId, 'wallet'>, { page: string; mode: WorkspaceModeId }> = {
+      spot: { page: 'trade', mode: 'spot' },
+      futures: { page: 'futures', mode: 'futures' },
+      forex: { page: 'trade', mode: 'forex' },
+      p2p: { page: 'p2p', mode: 'p2p' },
+      convert: { page: 'trade', mode: 'convert' },
+    };
+    const detail = routeMap[mode];
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('coinance:navigate', { detail }));
+    }
+  }, []);
+
+  const handleConvert = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('coinance:navigate', { detail: { page: 'trade', mode: 'convert' } }),
+      );
+    }
+  }, []);
+
   if (!user) {
     return (
       <div className="mx-auto flex min-h-[65vh] max-w-md flex-col items-center justify-center px-6 pb-nav text-center">
@@ -252,14 +280,15 @@ export function AssetsPage({ prices }: AssetsPageProps) {
             <p className="mt-2 text-sm leading-relaxed text-muted">
               Log in to view your segregated balances, deposit, withdraw, and transfer funds between wallets.
             </p>
-            <button
+            <motion.button
               type="button"
+              whileTap={PRESS_TAP}
               onClick={openProfileSecurity}
-              className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-onBrand transition-colors hover:bg-brand-400 active:scale-[0.98]"
+              className="mt-5 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-onBrand transition-colors hover:bg-brand-400"
             >
               <ShieldCheck className="h-4 w-4" />
               Log In to Manage KYC &amp; Security
-            </button>
+            </motion.button>
           </div>
         </Glass3DTilt>
       </div>
@@ -270,6 +299,8 @@ export function AssetsPage({ prices }: AssetsPageProps) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-nav pt-4 md:px-6 md:pt-6">
+      <WorkspaceModeBar active="wallet" onSelect={handleWorkspaceSelect} className="mb-4" />
+
       {/* Page header */}
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
@@ -333,19 +364,36 @@ export function AssetsPage({ prices }: AssetsPageProps) {
           </span>
         </div>
 
-        <button
+        <motion.button
           type="button"
+          whileTap={PRESS_TAP}
           onClick={openProfileSecurity}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand px-3 py-1.5 text-xs font-semibold text-onBrand transition-colors hover:bg-brand-400 active:scale-[0.98]"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs font-semibold text-onBrand transition-colors hover:bg-brand-400 sm:min-h-[36px] sm:py-1.5"
         >
           <ShieldCheck className="h-3.5 w-3.5" />
           Manage KYC &amp; Security
-        </button>
+        </motion.button>
       </section>
 
       {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-brand" />
+        <div className="space-y-4" aria-busy="true" aria-label="Loading portfolio assets">
+          <SkeletonCard className="min-h-[220px]" />
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <SkeletonCard className="min-h-[250px] lg:col-span-5" />
+            <SkeletonCard className="min-h-[250px] lg:col-span-7" />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+          <div className="okx-panel-elevated rounded-2xl p-4 dark:border-[#22252C] dark:bg-[#121316]">
+            <SkeletonRow columns={4} />
+            <SkeletonRow columns={4} />
+            <SkeletonRow columns={4} />
+            <SkeletonRow columns={4} />
+            <SkeletonRow columns={4} />
+          </div>
         </div>
       ) : (
         <>
@@ -467,32 +515,54 @@ export function AssetsPage({ prices }: AssetsPageProps) {
                 </div>
 
                 {/* Action buttons */}
-                <div className="mt-5 grid grid-cols-3 gap-2.5">
-                  <button
+                <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <motion.button
                     type="button"
+                    whileTap={PRESS_TAP}
                     onClick={() => openDeposit('USDT')}
-                    className="flex items-center justify-center gap-1.5 rounded-xl bg-bull py-2.5 text-sm font-semibold text-onBrand transition-all hover:bg-bullDim active:scale-[0.98]"
+                    className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-bull py-2.5 text-sm font-semibold text-onBrand transition-colors hover:bg-bullDim"
                   >
                     <Download className="h-4 w-4" /> Deposit
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     type="button"
+                    whileTap={PRESS_TAP}
                     onClick={() => openWithdraw('USDT')}
-                    className="flex items-center justify-center gap-1.5 rounded-xl bg-bear py-2.5 text-sm font-semibold text-onBrand transition-all hover:bg-bearDim active:scale-[0.98]"
+                    className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-bear py-2.5 text-sm font-semibold text-onBrand transition-colors hover:bg-bearDim"
                   >
                     <ArrowUp className="h-4 w-4" /> Withdraw
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     type="button"
+                    whileTap={PRESS_TAP}
                     onClick={() => openTransfer('funding', 'spot')}
-                    className="flex items-center justify-center gap-1.5 rounded-xl border border-[#22252C] bg-[#1E2026] py-2.5 text-sm font-semibold text-white transition-all hover:border-white/30 hover:bg-[#262930] active:scale-[0.98]"
+                    className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#22252C] bg-[#1E2026] py-2.5 text-sm font-semibold text-white transition-colors hover:border-white/30 hover:bg-[#262930]"
                   >
                     <ArrowLeftRight className="h-4 w-4 text-lime" /> Transfer
-                  </button>
+                  </motion.button>
+                  <motion.button
+                    type="button"
+                    whileTap={PRESS_TAP}
+                    onClick={handleConvert}
+                    className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#22252C] bg-[#1E2026] py-2.5 text-sm font-semibold text-white transition-colors hover:border-lime/40 hover:bg-[#262930]"
+                  >
+                    <RefreshCw className="h-4 w-4 text-lime" /> Convert
+                  </motion.button>
                 </div>
               </div>
             </motion.section>
           </Glass3DTilt>
+
+          {/* Interactive Portfolio Allocation Donut & Scrubbable PnL Curve */}
+          <PortfolioAnalytics
+            assets={assetBreakdown}
+            totalUsdt={liveTotalUsdt}
+            totalDeltaUsdt={portfolioStats.totalDeltaUsdt}
+            currencySymbol={CURRENCY_SYMBOLS[currency]}
+            convertAmount={(u) => convert(u, currency)}
+            hideBalance={hideBalance}
+            className="mt-4"
+          />
 
           {/* Wallet breakdown cards */}
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -532,16 +602,17 @@ export function AssetsPage({ prices }: AssetsPageProps) {
                       </div>
                     </div>
 
-                    <button
+                    <motion.button
                       type="button"
+                      whileTap={PRESS_TAP}
                       onClick={() => {
                         const others = (Object.keys(WALLET_META) as WalletType[]).filter((t) => t !== type);
                         openTransfer(type, others[0]);
                       }}
-                      className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-line/80 bg-bg-elevate/85 py-2 text-xs font-semibold text-muted transition-all hover:border-brand/50 hover:bg-bg-hover hover:text-white active:scale-[0.98]"
+                      className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-line/80 bg-bg-elevate/85 py-2 text-xs font-semibold text-muted transition-colors hover:border-brand/50 hover:bg-bg-hover hover:text-white sm:min-h-[36px]"
                     >
                       <ArrowLeftRight className="h-3.5 w-3.5 text-brand" /> Transfer
-                    </button>
+                    </motion.button>
                   </div>
                 </Glass3DTilt>
               );
@@ -591,7 +662,7 @@ export function AssetsPage({ prices }: AssetsPageProps) {
             </div>
 
             {/* List */}
-            <div className="thin-scroll max-h-[50vh] overflow-y-auto">
+            <div data-lenis-prevent className="thin-scroll max-h-[50vh] overflow-y-auto">
               {assetBreakdown.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-2 py-12 text-muted">
                   <Wallet className="h-6 w-6" />
@@ -640,20 +711,22 @@ export function AssetsPage({ prices }: AssetsPageProps) {
                         {hideBalance ? '****' : fmt(row.usdtValue)}
                       </div>
                       <div className="flex items-center justify-end gap-1.5">
-                        <button
+                        <motion.button
                           type="button"
+                          whileTap={PRESS_TAP}
                           onClick={() => openDeposit(row.asset)}
-                          className="rounded-lg border border-bull/30 bg-bull/10 px-2.5 py-1 text-[11px] font-semibold text-bull transition-colors hover:bg-bull/20"
+                          className="min-h-[44px] rounded-lg border border-bull/30 bg-bull/10 px-2.5 py-1 text-[11px] font-semibold text-bull transition-colors hover:bg-bull/20 sm:min-h-[32px]"
                         >
                           Deposit
-                        </button>
-                        <button
+                        </motion.button>
+                        <motion.button
                           type="button"
+                          whileTap={PRESS_TAP}
                           onClick={() => openWithdraw(row.asset)}
-                          className="rounded-lg border border-bear/30 bg-bear/10 px-2.5 py-1 text-[11px] font-semibold text-bear transition-colors hover:bg-bear/20"
+                          className="min-h-[44px] rounded-lg border border-bear/30 bg-bear/10 px-2.5 py-1 text-[11px] font-semibold text-bear transition-colors hover:bg-bear/20 sm:min-h-[32px]"
                         >
                           Withdraw
-                        </button>
+                        </motion.button>
                       </div>
                     </div>
                   );
@@ -672,7 +745,7 @@ export function AssetsPage({ prices }: AssetsPageProps) {
                 {transactions.length} records
               </span>
             </div>
-            <div className="thin-scroll max-h-[40vh] overflow-y-auto">
+            <div data-lenis-prevent className="thin-scroll max-h-[40vh] overflow-y-auto">
               {transactions.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-1 py-10 text-muted">
                   <span className="text-sm font-medium text-white">No transactions yet</span>
