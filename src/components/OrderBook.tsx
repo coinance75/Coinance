@@ -138,8 +138,8 @@ const BookRow = memo(function BookRow({
 }: BookRowProps) {
   const isAsk = side === 'ask';
   const barStyle = isAsk
-    ? 'bg-bear/15 border-r-2 border-bear/60'
-    : 'bg-bull/15 border-r-2 border-bull/60';
+    ? 'bg-[rgba(246,70,93,0.12)]'
+    : 'bg-[rgba(0,192,118,0.12)]';
   const textColor = isAsk ? 'text-bear' : 'text-bull';
   const clampedRatio = Math.min(Math.max(depthRatio, 0), 1);
 
@@ -148,7 +148,7 @@ const BookRow = memo(function BookRow({
       type="button"
       onClick={() => onSelectPrice?.(price)}
       style={{ contain: 'layout paint' }}
-      className="relative grid w-full grid-cols-3 items-center px-3 py-[3px] text-[11px] transition-colors hover:bg-bg-hover"
+      className="relative grid w-full grid-cols-3 items-center px-2.5 py-[2.5px] text-[11px] transition-colors hover:bg-bg-hover dark:hover:bg-[#1E2026]/70"
     >
       <div
         className={`pointer-events-none absolute inset-y-0 right-0 w-full origin-right transition-transform duration-150 will-change-transform ${barStyle}`}
@@ -185,7 +185,7 @@ const TradeTapeRow = memo(function TradeTapeRow({
     <button
       type="button"
       onClick={() => onSelectPrice?.(trade.price)}
-      className="grid h-6 w-full grid-cols-3 items-center px-3 text-[11px] transition-colors hover:bg-bg-hover"
+      className="grid h-6 w-full grid-cols-3 items-center px-2.5 text-[11px] transition-colors hover:bg-bg-hover dark:hover:bg-[#1E2026]/70"
     >
       <span
         className={`tabular tabular-nums text-left font-medium ${
@@ -301,9 +301,9 @@ export const OrderBook = memo(function OrderBook({
   );
 
   return (
-    <div className="relative flex flex-col overflow-hidden rounded-xl border border-line bg-bg-card shadow-card">
+    <div className="relative flex flex-col overflow-hidden bg-bg-card dark:bg-[#0A0B0D]">
       {/* Header bar */}
-      <div className="flex items-center justify-between gap-1.5 border-b border-line px-3 py-2">
+      <div className="flex items-center justify-between gap-1.5 border-b border-line bg-bg-elevate px-2.5 py-1.5 dark:border-[#22252C] dark:bg-[#121316]">
         <div className="flex min-w-0 items-center gap-1">
           {hasTradesProp ? (
             (['book', 'trades', 'split'] as const).map((m) => {
@@ -319,9 +319,9 @@ export const OrderBook = memo(function OrderBook({
                   key={m}
                   type="button"
                   onClick={() => setViewMode(m)}
-                  className={`rounded px-2 py-1 text-[11px] font-semibold transition-colors ${
+                  className={`rounded-sm px-2 py-0.5 text-[11px] font-semibold transition-colors ${
                     active
-                      ? 'bg-bg-elevate text-white'
+                      ? 'bg-bg-card text-white dark:bg-[#1E2026]'
                       : 'text-muted hover:text-white'
                   }`}
                 >
@@ -390,7 +390,7 @@ export const OrderBook = memo(function OrderBook({
                   className="fixed inset-0 z-40"
                   onClick={() => setShowDropdown(false)}
                 />
-                <div className="absolute right-0 z-50 mt-1 w-24 overflow-hidden rounded-lg border border-line bg-bg-card py-1 shadow-xl">
+                <div className="absolute right-0 z-50 mt-1 w-24 overflow-hidden rounded border border-line bg-bg-card py-1 shadow-xl dark:border-[#22252C] dark:bg-[#121316]">
                   {precisionOptions.map((p) => (
                     <button
                       type="button"
@@ -399,7 +399,7 @@ export const OrderBook = memo(function OrderBook({
                         setPrecision(p);
                         setShowDropdown(false);
                       }}
-                      className={`tabular tabular-nums block w-full px-2.5 py-1 text-left text-[11px] font-medium transition-colors hover:bg-bg-hover ${
+                      className={`tabular tabular-nums block w-full px-2.5 py-1 text-left text-[11px] font-medium transition-colors hover:bg-bg-hover dark:hover:bg-[#1E2026] ${
                         p === precision ? 'bg-brand/10 text-brand' : 'text-muted'
                       }`}
                     >
@@ -416,7 +416,7 @@ export const OrderBook = memo(function OrderBook({
       {/* Order Book view (full or split top half) */}
       {viewMode !== 'trades' && (
         <>
-          <div className="grid grid-cols-3 border-b border-line/60 bg-bg-elevate/50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
+          <div className="grid grid-cols-3 border-b border-line bg-bg-elevate/50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted dark:border-[#22252C] dark:bg-[#0A0B0D]">
             <span>Price ({quote})</span>
             <span className="text-right">Size ({base})</span>
             <span className="text-right">Sum ({base})</span>
@@ -438,7 +438,7 @@ export const OrderBook = memo(function OrderBook({
           </div>
 
           {/* BBO / Spread mid-price row with CSS-only PriceFlash */}
-          <div className="flex items-center justify-between border-y border-line bg-bg-elevate/75 px-3 py-1.5">
+          <div className="flex items-center justify-between border-y border-line bg-bg-elevate px-2.5 py-1.5 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="flex items-center gap-0.5">
               <PriceFlash
                 value={midPrice}
@@ -454,8 +454,8 @@ export const OrderBook = memo(function OrderBook({
                 <ArrowDown className="h-3.5 w-3.5 text-bear" />
               )}
             </div>
-            <div className="flex items-center gap-1.5 rounded border border-line bg-bg-card px-1.5 py-0.5 text-[10px]">
-              <span className="font-semibold text-muted">BBO Spread</span>
+            <div className="flex items-center gap-1 rounded-sm border border-line bg-bg-card px-1.5 py-0.5 text-[10px] dark:border-[#22252C] dark:bg-[#0A0B0D]">
+              <span className="font-semibold text-muted">Spread</span>
               <span className="tabular tabular-nums font-semibold text-white">
                 {prefix}
                 {spread.toFixed(precision)}
@@ -485,15 +485,15 @@ export const OrderBook = memo(function OrderBook({
 
       {/* Virtualized Market Trades tape (full or split bottom half) */}
       {(viewMode === 'trades' || viewMode === 'split') && (
-        <div className={viewMode === 'split' ? 'border-t border-line' : ''}>
+        <div className={viewMode === 'split' ? 'border-t border-line dark:border-[#22252C]' : ''}>
           {viewMode === 'split' && (
-            <div className="flex items-center justify-between bg-bg-elevate/40 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
+            <div className="flex items-center justify-between border-b border-line bg-bg-elevate/50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted dark:border-[#22252C] dark:bg-[#121316]">
               <span>Market Trades</span>
               <span>Time</span>
             </div>
           )}
           {viewMode === 'trades' && (
-            <div className="grid grid-cols-3 border-b border-line/60 bg-bg-elevate/50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
+            <div className="grid grid-cols-3 border-b border-line bg-bg-elevate/50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted dark:border-[#22252C] dark:bg-[#0A0B0D]">
               <span>Price ({quote})</span>
               <span className="text-right">Size ({base})</span>
               <span className="text-right">Time</span>

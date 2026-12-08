@@ -412,24 +412,26 @@ export const OrderPanel = memo(function OrderPanel({
   // ─── Simple Mode: Crisp Instant Convert / Market Ticket ───
   if (isSimple) {
     return (
-      <div className="relative flex flex-col overflow-hidden rounded-xl border border-line bg-bg-card shadow-card">
-        <div className="flex items-center justify-between border-b border-line px-3.5 py-2.5">
+      <div className="relative flex flex-col overflow-hidden bg-bg-card dark:bg-[#0A0B0D]">
+        <div className="flex items-center justify-between border-b border-line bg-bg-elevate px-3 py-2 dark:border-[#22252C] dark:bg-[#121316]">
           <div className="flex items-center gap-1.5">
             <Zap className="h-3.5 w-3.5 text-brand" />
             <span className="font-display text-xs font-bold text-white">Instant Spot</span>
           </div>
-          <span className="rounded border border-brand/30 bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand">
+          <span className="rounded-sm border border-line bg-bg-card px-2 py-0.5 text-[10px] font-semibold text-white dark:border-[#22252C] dark:bg-[#1E2026]">
             Market · 1-Tap
           </span>
         </div>
 
         {/* Buy / Sell segmented tabs */}
-        <div className="grid grid-cols-2 gap-1.5 px-3.5 pt-3">
+        <div className="grid grid-cols-2 gap-1 px-3 pt-2.5">
           <button
             type="button"
             onClick={() => setSide('buy')}
-            className={`rounded-lg py-2 text-xs font-bold transition-colors ${
-              side === 'buy' ? 'bg-bull text-white' : 'bg-bg-elevate text-muted hover:text-white'
+            className={`rounded py-2 text-xs font-bold transition-colors ${
+              side === 'buy'
+                ? 'bg-bull text-white'
+                : 'border border-line bg-bg-elevate text-muted hover:text-white dark:border-[#22252C] dark:bg-[#121316]'
             }`}
             data-force-white={side === 'buy' ? 'true' : undefined}
           >
@@ -438,8 +440,10 @@ export const OrderPanel = memo(function OrderPanel({
           <button
             type="button"
             onClick={() => setSide('sell')}
-            className={`rounded-lg py-2 text-xs font-bold transition-colors ${
-              side === 'sell' ? 'bg-bear text-white' : 'bg-bg-elevate text-muted hover:text-white'
+            className={`rounded py-2 text-xs font-bold transition-colors ${
+              side === 'sell'
+                ? 'bg-bear text-white'
+                : 'border border-line bg-bg-elevate text-muted hover:text-white dark:border-[#22252C] dark:bg-[#121316]'
             }`}
             data-force-white={side === 'sell' ? 'true' : undefined}
           >
@@ -447,9 +451,9 @@ export const OrderPanel = memo(function OrderPanel({
           </button>
         </div>
 
-        <div className="flex flex-col gap-3 p-3.5">
+        <div className="flex flex-col gap-2.5 p-3">
           {/* Live conversion rate card */}
-          <div className="flex items-center justify-between rounded-lg border border-line bg-bg-elevate/70 px-3 py-2 text-[11px]">
+          <div className="flex items-center justify-between rounded border border-line bg-bg-elevate px-3 py-2 text-[11px] dark:border-[#22252C] dark:bg-[#121316]">
             <span className="text-muted">Live Rate</span>
             <span className="tabular font-bold text-white">
               1 {coin.base} ≈ {prefix}
@@ -490,12 +494,12 @@ export const OrderPanel = memo(function OrderPanel({
                   type="button"
                   key={p}
                   onClick={() => handlePct(p)}
-                  className={`tabular rounded-full border py-1.5 text-[11px] font-semibold transition-colors ${
+                  className={`tabular rounded border py-1.5 text-[11px] font-semibold transition-colors ${
                     active
                       ? side === 'buy'
                         ? 'border-bull/50 bg-bull/15 text-bull'
                         : 'border-bear/50 bg-bear/15 text-bear'
-                      : 'border-line bg-bg-elevate text-muted hover:border-brand/40 hover:text-white'
+                      : 'border-line bg-bg-elevate text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]'
                   }`}
                 >
                   {p}%
@@ -505,7 +509,7 @@ export const OrderPanel = memo(function OrderPanel({
           </div>
 
           {/* Summary card */}
-          <div className="space-y-1.5 rounded-lg border border-line bg-bg-elevate/60 px-3 py-2.5 text-[11px]">
+          <div className="space-y-1.5 rounded border border-line bg-bg-elevate px-3 py-2 text-[11px] dark:border-[#22252C] dark:bg-[#121316]">
             <div className="flex items-center justify-between">
               <span className="text-muted">
                 {side === 'buy' ? 'Est. Spend' : 'Est. Receive'}
@@ -552,7 +556,7 @@ export const OrderPanel = memo(function OrderPanel({
             disabled={!canSubmit}
             onClick={handleSubmit}
             data-force-white="true"
-            className={`rounded-lg py-2.5 text-xs font-bold transition-colors active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 ${submitBtnCls}`}
+            className={`w-full rounded py-2.5 text-xs font-bold transition-colors active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 ${submitBtnCls}`}
           >
             {side === 'buy' ? `Buy ${coin.base} Instantly` : `Sell ${coin.base} Instantly`}
           </button>
@@ -565,16 +569,16 @@ export const OrderPanel = memo(function OrderPanel({
 
   // ─── Pro Mode: Full OKX-Style Order Controls ───
   return (
-    <div className="relative flex flex-col overflow-hidden rounded-xl border border-line bg-bg-card shadow-card">
+    <div className="relative flex flex-col overflow-hidden bg-bg-card dark:bg-[#0A0B0D]">
       {/* Buy / Sell high-contrast segmented tabs */}
-      <div className="grid grid-cols-2 gap-1 border-b border-line p-2.5">
+      <div className="grid grid-cols-2 gap-1 border-b border-line bg-bg-elevate p-2 dark:border-[#22252C] dark:bg-[#121316]">
         <button
           type="button"
           onClick={() => setSide('buy')}
-          className={`rounded-lg py-2 text-xs font-bold transition-colors ${
+          className={`rounded py-1.5 text-xs font-bold transition-colors ${
             side === 'buy'
               ? 'bg-bull text-white'
-              : 'bg-bg-elevate text-muted hover:text-white'
+              : 'border border-line bg-bg-card text-muted hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
           }`}
           data-force-white={side === 'buy' ? 'true' : undefined}
         >
@@ -583,10 +587,10 @@ export const OrderPanel = memo(function OrderPanel({
         <button
           type="button"
           onClick={() => setSide('sell')}
-          className={`rounded-lg py-2 text-xs font-bold transition-colors ${
+          className={`rounded py-1.5 text-xs font-bold transition-colors ${
             side === 'sell'
               ? 'bg-bear text-white'
-              : 'bg-bg-elevate text-muted hover:text-white'
+              : 'border border-line bg-bg-card text-muted hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
           }`}
           data-force-white={side === 'sell' ? 'true' : undefined}
         >
@@ -595,7 +599,7 @@ export const OrderPanel = memo(function OrderPanel({
       </div>
 
       {/* Order Type tabs: Market | Limit | Stop-Limit | OCO */}
-      <div className="grid grid-cols-4 gap-1 border-b border-line px-2.5 py-1.5">
+      <div className="grid grid-cols-4 gap-1 border-b border-line bg-bg-card px-2 py-1 dark:border-[#22252C] dark:bg-[#0A0B0D]">
         {ORDER_TYPES.map((t) => {
           const active = type === t.id;
           return (
@@ -603,9 +607,9 @@ export const OrderPanel = memo(function OrderPanel({
               type="button"
               key={t.id}
               onClick={() => setType(t.id)}
-              className={`rounded px-1.5 py-1 text-[11px] font-semibold transition-colors ${
+              className={`rounded-sm px-1.5 py-1 text-[11px] font-semibold transition-colors ${
                 active
-                  ? 'bg-bg-elevate text-white'
+                  ? 'bg-bg-elevate text-white dark:bg-[#1E2026]'
                   : 'text-muted hover:text-white'
               }`}
             >
@@ -615,7 +619,7 @@ export const OrderPanel = memo(function OrderPanel({
         })}
       </div>
 
-      <div className="flex flex-col gap-2.5 p-3">
+      <div className="flex flex-col gap-2 p-2.5">
         {/* Stop price (stop-limit only) */}
         {type === 'stop-limit' && (
           <Field label="Stop Price" suffix={coin.quote}>
@@ -670,7 +674,7 @@ export const OrderPanel = memo(function OrderPanel({
             />
           </Field>
         ) : (
-          <div className="flex items-center justify-between rounded-lg border border-line bg-bg-elevate/70 px-3 py-2 text-[11px] text-muted">
+          <div className="flex items-center justify-between rounded border border-line bg-bg-elevate px-3 py-2 text-[11px] text-muted dark:border-[#22252C] dark:bg-[#121316]">
             <span>Market Price</span>
             <span className="tabular font-semibold text-white">
               Best (~{prefix}
@@ -727,9 +731,9 @@ export const OrderPanel = memo(function OrderPanel({
             onChange={(e) => handlePct(Number(e.target.value))}
             aria-label="Order size percentage"
             className="w-full cursor-pointer"
-            style={{ accentColor: side === 'buy' ? '#0ECB81' : '#F6465D' }}
+            style={{ accentColor: side === 'buy' ? '#00C076' : '#F6465D' }}
           />
-          <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+          <div className="mt-1 grid grid-cols-4 gap-1">
             {PCT_BUTTONS.map((p) => {
               const active = Math.round(sliderPct) === p;
               return (
@@ -737,12 +741,12 @@ export const OrderPanel = memo(function OrderPanel({
                   type="button"
                   key={p}
                   onClick={() => handlePct(p)}
-                  className={`tabular rounded border py-1 text-[11px] font-semibold transition-colors ${
+                  className={`tabular rounded-sm border py-1 text-[11px] font-semibold transition-colors ${
                     active
                       ? side === 'buy'
                         ? 'border-bull/50 bg-bull/15 text-bull'
                         : 'border-bear/50 bg-bear/15 text-bear'
-                      : 'border-line bg-bg-elevate text-muted hover:border-brand/40 hover:text-white'
+                      : 'border-line bg-bg-elevate text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]'
                   }`}
                 >
                   {p}%
@@ -754,7 +758,7 @@ export const OrderPanel = memo(function OrderPanel({
 
         {/* Non-market TIF (GTC | IOC | FOK) & Post-Only controls */}
         {type !== 'market' && (
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-bg-elevate/50 px-2.5 py-1.5">
+          <div className="flex items-center justify-between gap-2 rounded border border-line bg-bg-elevate px-2.5 py-1.5 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="flex items-center gap-1">
               <span className="mr-0.5 text-[10px] font-medium text-muted">TIF</span>
               {TIF_OPTIONS.map((tif) => {
@@ -804,7 +808,7 @@ export const OrderPanel = memo(function OrderPanel({
         )}
 
         {/* Total, Maker/Taker Fee & Instrument rules readout */}
-        <div className="space-y-1.5 rounded-lg border border-line bg-bg-elevate/60 px-3 py-2 text-[11px]">
+        <div className="space-y-1.5 rounded border border-line bg-bg-elevate px-2.5 py-2 text-[11px] dark:border-[#22252C] dark:bg-[#121316]">
           <div className="flex items-center justify-between">
             <span className="text-muted">Est. Total</span>
             <span className="tabular font-bold text-white">
@@ -850,7 +854,7 @@ export const OrderPanel = memo(function OrderPanel({
           disabled={!canSubmit}
           onClick={handleSubmit}
           data-force-white="true"
-          className={`mt-0.5 rounded-lg py-2.5 text-xs font-bold transition-colors active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 ${submitBtnCls}`}
+          className={`mt-0.5 w-full rounded py-2.5 text-xs font-bold transition-colors active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 ${submitBtnCls}`}
         >
           {side === 'buy' ? 'Buy' : 'Sell'} {coin.base}
         </button>
@@ -892,17 +896,17 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-line bg-bg-input px-3 py-1.5 transition-colors focus-within:border-brand">
+    <div className="rounded border border-line bg-bg-input px-2.5 py-1.5 transition-colors focus-within:border-brand dark:border-[#22252C] dark:bg-[#1E2026]">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[10px] font-medium text-muted">{label}</span>
         <div className="flex items-center gap-1.5">
           {action}
-          <span className="rounded bg-bg-elevate px-1.5 py-0.5 text-[10px] font-semibold text-muted">
+          <span className="rounded-sm bg-bg-elevate px-1.5 py-0.5 text-[10px] font-semibold text-muted dark:bg-[#121316]">
             {suffix}
           </span>
         </div>
       </div>
-      <div className="mt-1 flex items-center">{children}</div>
+      <div className="mt-0.5 flex items-center">{children}</div>
     </div>
   );
 }

@@ -37,41 +37,37 @@ export function CopyModal({ trader, available, onClose, onConfirm }: CopyModalPr
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/70"
             onClick={onClose}
           />
           <motion.div
             key={trader.id}
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            initial={{ opacity: 0, scale: 0.97, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 26 }}
-            className="relative w-full max-w-md overflow-hidden rounded-2xl border border-line/80 bg-bg-card/95 shadow-2xl backdrop-blur-xl"
+            exit={{ opacity: 0, scale: 0.97, y: 8 }}
+            transition={{ duration: 0.16 }}
+            className="relative w-full max-w-md overflow-hidden rounded-xl border border-line bg-bg-card shadow-2xl dark:border-[#22252C] dark:bg-[#121316]"
           >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/50 to-transparent"
-            />
-            <div className="flex items-center justify-between border-b border-line/70 px-5 py-4">
+            <div className="flex items-center justify-between border-b border-line px-5 py-3.5 dark:border-[#22252C]">
               <div className="flex items-center gap-2">
-                <Trophy className="h-5 w-5 text-brand" />
-                <h3 className="font-display text-base font-bold tracking-tight text-white">
+                <Trophy className="h-4 w-4 text-brand dark:text-[#B8FF00]" />
+                <h3 className="font-display text-sm font-bold tracking-tight text-white">
                   Copy {trader.name}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-line/70 bg-bg-elevate/80 p-1.5 text-muted transition-colors hover:border-brand/50 hover:text-white"
+                className="rounded border border-line bg-bg-elevate p-1.5 text-muted transition-colors hover:border-brand/50 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="flex flex-col gap-4 p-5">
+            <div className="flex flex-col gap-3.5 p-5">
               {/* Trader summary */}
-              <div className="flex items-center gap-3 rounded-xl border border-line/70 bg-bg-elevate/70 p-3">
-                <MasterAvatar seed={trader.avatarSeed} name={trader.name} size={44} />
+              <div className="flex items-center gap-3 rounded-lg border border-line bg-bg-elevate p-3 dark:border-[#22252C] dark:bg-[#0A0B0D]">
+                <MasterAvatar seed={trader.avatarSeed} name={trader.name} size={42} />
                 <div className="min-w-0 flex-1">
                   <div className="font-display text-sm font-bold text-white">{trader.name}</div>
                   <div className="truncate text-xs text-muted">{trader.strategy}</div>
@@ -85,7 +81,7 @@ export function CopyModal({ trader, available, onClose, onConfirm }: CopyModalPr
               </div>
 
               {/* Copy amount */}
-              <div className="rounded-xl border border-line/80 bg-bg-input/90 px-3 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+              <div className="rounded-lg border border-line bg-bg-input px-3 py-2 transition-colors focus-within:border-brand dark:border-[#22252C] dark:bg-[#1E2026]">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-muted">Copy Amount (USDT)</span>
                   <span className="tabular text-[11px] font-medium text-muted">
@@ -100,12 +96,12 @@ export function CopyModal({ trader, available, onClose, onConfirm }: CopyModalPr
                     setError(null);
                   }}
                   placeholder="0.00"
-                  className="tabular mt-1 w-full bg-transparent text-sm font-medium text-white placeholder:text-muted focus:outline-none"
+                  className="tabular mt-1 w-full bg-transparent text-sm font-semibold text-white placeholder:text-muted focus:outline-none"
                 />
               </div>
 
               {/* Stop loss */}
-              <div className="rounded-xl border border-line/80 bg-bg-input/90 px-3 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+              <div className="rounded-lg border border-line bg-bg-input px-3 py-2 transition-colors focus-within:border-brand dark:border-[#22252C] dark:bg-[#1E2026]">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-muted">Stop-Loss Ratio (%)</span>
                   <span className="flex items-center gap-1 text-[11px] font-semibold text-bear">
@@ -118,22 +114,22 @@ export function CopyModal({ trader, available, onClose, onConfirm }: CopyModalPr
                   max={100}
                   value={stopLossPct}
                   onChange={(e) => setStopLossPct(e.target.value)}
-                  className="tabular mt-1 w-full bg-transparent text-sm font-medium text-white placeholder:text-muted focus:outline-none"
+                  className="tabular mt-1 w-full bg-transparent text-sm font-semibold text-white placeholder:text-muted focus:outline-none"
                 />
               </div>
 
               {/* Risk note */}
-              <div className="flex items-start gap-2 rounded-xl border border-brand/25 bg-brand/10 px-3 py-2.5 text-[11px] text-brand">
-                <TrendingUp className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <div className="flex items-start gap-2 rounded-lg border border-line bg-bg-elevate px-3 py-2 text-[11px] text-muted dark:border-[#22252C] dark:bg-[#0A0B0D]">
+                <TrendingUp className="mt-0.5 h-3.5 w-3.5 shrink-0 text-bull" />
                 <span>
-                  Your position will mirror {trader.name}&apos;s trades. If losses reach{' '}
-                  <span className="tabular font-semibold">{stopLossPct || 0}%</span> of your copy
+                  Your position will mirror <strong className="text-white">{trader.name}&apos;s</strong> trades. If losses reach{' '}
+                  <span className="tabular font-semibold text-white">{stopLossPct || 0}%</span> of your copy
                   amount, copying stops automatically.
                 </span>
               </div>
 
               {error && (
-                <div className="rounded-xl border border-bear/30 bg-bear/15 px-3 py-2 text-xs font-medium text-bear">
+                <div className="rounded-lg border border-bear/35 bg-bear/10 px-3 py-2 text-xs font-medium text-bear">
                   {error}
                 </div>
               )}
@@ -147,7 +143,7 @@ export function CopyModal({ trader, available, onClose, onConfirm }: CopyModalPr
                 type="button"
                 disabled={!canSubmit}
                 onClick={handleSubmit}
-                className="rounded-xl bg-gradient-to-r from-brand to-brand-400 py-3 text-sm font-semibold text-onBrand shadow-glow transition-all hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg bg-brand py-2.5 text-sm font-bold text-onBrand transition-colors hover:bg-brand-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Start Copying
               </button>

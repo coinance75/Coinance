@@ -618,26 +618,19 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
   const countdown = formatFundingCountdown(nowMs);
 
   return (
-    <div className="okx-panel-elevated relative flex flex-col overflow-hidden rounded-2xl">
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${
-          previewSide === 'long' ? 'via-bull/65' : 'via-brand/65'
-        } to-transparent`}
-      />
-
+    <div className="relative flex flex-col overflow-hidden bg-bg-card dark:bg-[#0A0B0D]">
       {/* Margin mode inline toggle + leverage modal trigger + Long/Short direction preview */}
-      <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-line bg-bg-elevate px-2.5 py-2 dark:border-[#22252C] dark:bg-[#121316]">
         <div className="flex items-center gap-1.5">
-          <div className="flex items-center rounded-lg border border-line bg-bg-input p-0.5 text-[11px]">
+          <div className="flex items-center rounded-sm border border-line bg-bg-input p-0.5 text-[11px] dark:border-[#22252C] dark:bg-[#1E2026]">
             {(['cross', 'isolated'] as MarginMode[]).map((mode) => (
               <button
                 key={mode}
                 type="button"
                 onClick={() => setMarginMode(mode)}
-                className={`rounded-md px-2 py-1 font-bold capitalize transition-colors ${
+                className={`rounded-sm px-2 py-0.5 font-bold capitalize transition-colors ${
                   marginMode === mode
-                    ? 'bg-bg-card text-white shadow-sm'
+                    ? 'bg-bg-card text-white dark:bg-[#121316]'
                     : 'text-muted hover:text-white'
                 }`}
               >
@@ -649,20 +642,21 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
             type="button"
             onClick={() => setMarginOpen(true)}
             title="Margin Mode Info & Details"
-            className="flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2 py-1 text-xs font-bold text-brand transition-colors hover:border-brand/50 hover:bg-bg-hover"
+            className="flex items-center gap-1 rounded-sm border border-brand/35 bg-brand/10 px-2 py-1 text-xs font-bold text-brand transition-colors hover:border-brand/60 dark:border-[#B8FF00]/40 dark:bg-[#B8FF00]/12 dark:text-[#B8FF00]"
           >
             <Settings2 className="h-3 w-3" />
             <span className="tabular">{effectiveLeverage}x</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-0.5 rounded-lg border border-line bg-bg-input p-0.5 text-[11px]">
+        <div className="grid grid-cols-2 gap-0.5 rounded-sm border border-line bg-bg-input p-0.5 text-[11px] dark:border-[#22252C] dark:bg-[#1E2026]">
           <button
             type="button"
             onClick={() => setPreviewSide('long')}
-            className={`rounded-md px-2.5 py-1 font-bold transition-colors ${
+            data-force-white={previewSide === 'long' ? 'true' : undefined}
+            className={`rounded-sm px-2.5 py-1 font-bold transition-colors ${
               previewSide === 'long'
-                ? 'bg-bull text-onBrand'
+                ? 'bg-bull text-white'
                 : 'text-muted hover:text-white'
             }`}
           >
@@ -671,9 +665,10 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
           <button
             type="button"
             onClick={() => setPreviewSide('short')}
-            className={`rounded-md px-2.5 py-1 font-bold transition-colors ${
+            data-force-white={previewSide === 'short' ? 'true' : undefined}
+            className={`rounded-sm px-2.5 py-1 font-bold transition-colors ${
               previewSide === 'short'
-                ? 'bg-bear text-onBrand'
+                ? 'bg-bear text-white'
                 : 'text-muted hover:text-white'
             }`}
           >
@@ -684,7 +679,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
 
       {/* Funding Rate + 8h Countdown + Mark vs Index Price bar */}
       {!isSimpleMode && (
-        <div className="flex items-center justify-between gap-2 border-b border-line/70 bg-bg-elevate/60 px-3 py-1.5 text-[10px]">
+        <div className="flex items-center justify-between gap-2 border-b border-line bg-bg-elevate/70 px-2.5 py-1 text-[10px] dark:border-[#22252C] dark:bg-[#121316]">
           <div className="flex items-center gap-2 truncate">
             <span className="text-muted">
               Mark{' '}
@@ -695,14 +690,14 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
             </span>
             <span className="text-muted">
               Index{' '}
-              <strong className="tabular text-cyan-600 dark:text-cyan-300">
+              <strong className="tabular text-white">
                 {prefix}
                 {formatPrice(indexPrice, coin.symbol)}
               </strong>
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <span className="tabular font-semibold text-amber-500">
+            <span className="tabular font-semibold text-amber-400">
               {fundingRate >= 0 ? '+' : ''}
               {(fundingRate * 100).toFixed(4)}%
             </span>
@@ -711,10 +706,10 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
         </div>
       )}
 
-      <div className="flex flex-col gap-2.5 p-3">
+      <div className="flex flex-col gap-2 p-2.5">
         {/* Order type tabs */}
         <div
-          className={`grid gap-1 rounded-xl border border-line bg-bg-input p-1 ${
+          className={`grid gap-0.5 rounded-sm border border-line bg-bg-input p-0.5 dark:border-[#22252C] dark:bg-[#1E2026] ${
             isSimpleMode ? 'grid-cols-2' : 'grid-cols-4'
           }`}
         >
@@ -725,9 +720,9 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
                 key={t.id}
                 type="button"
                 onClick={() => setOrderType(t.id)}
-                className={`rounded-lg py-1.5 text-[11px] font-bold transition-colors ${
+                className={`rounded-sm py-1 text-[11px] font-bold transition-colors ${
                   active
-                    ? 'border border-line bg-bg-card text-white shadow-sm'
+                    ? 'bg-bg-card text-white dark:bg-[#121316]'
                     : 'text-muted hover:text-white'
                 }`}
               >
@@ -751,7 +746,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
 
         {/* Trigger Price input for Stop / Trigger orders */}
         {isConditional && (
-          <div className="rounded-xl border border-line bg-bg-input px-3 py-2 focus-within:border-brand">
+          <div className="rounded border border-line bg-bg-input px-2.5 py-1.5 focus-within:border-brand dark:border-[#22252C] dark:bg-[#1E2026]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-medium text-muted">
                 {orderType === 'stop' ? 'Stop Trigger' : 'Trigger Price'} ({coin.quote})
@@ -759,7 +754,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
               <button
                 type="button"
                 onClick={() => handleFillLast('trigger')}
-                className="rounded border border-line bg-bg-card px-1.5 py-0.5 text-[10px] font-bold text-muted transition-colors hover:border-brand/50 hover:text-white"
+                className="rounded-sm border border-line bg-bg-card px-1.5 py-0.5 text-[10px] font-bold text-muted transition-colors hover:border-brand/50 hover:text-white dark:border-[#22252C] dark:bg-[#121316]"
               >
                 Last
               </button>
@@ -771,14 +766,14 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
               value={triggerPriceInput}
               onChange={(e) => setTriggerPriceInput(e.target.value)}
               placeholder={formatPrice(livePrice, coin.symbol)}
-              className="tabular mt-1 w-full bg-transparent text-sm font-bold text-white placeholder:text-muted focus:outline-none"
+              className="tabular mt-0.5 w-full bg-transparent text-xs font-bold text-white placeholder:text-muted focus:outline-none"
             />
           </div>
         )}
 
         {/* Entry Limit Price, Conditional Exec Price, or Market Execution Price banner */}
         {orderType === 'limit' ? (
-          <div className="rounded-xl border border-line bg-bg-input px-3 py-2 focus-within:border-brand">
+          <div className="rounded border border-line bg-bg-input px-2.5 py-1.5 focus-within:border-brand dark:border-[#22252C] dark:bg-[#1E2026]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-medium text-muted">
                 Limit Price ({coin.quote})
@@ -787,14 +782,14 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
                 <button
                   type="button"
                   onClick={handleFillBbo}
-                  className="rounded border border-line bg-bg-card px-1.5 py-0.5 text-[10px] font-bold text-brand transition-colors hover:border-brand/50"
+                  className="rounded-sm border border-line bg-bg-card px-1.5 py-0.5 text-[10px] font-bold text-brand transition-colors hover:border-brand/50 dark:border-[#22252C] dark:bg-[#121316]"
                 >
                   BBO
                 </button>
                 <button
                   type="button"
                   onClick={() => handleFillLast('limit')}
-                  className="rounded border border-line bg-bg-card px-1.5 py-0.5 text-[10px] font-bold text-muted transition-colors hover:border-brand/50 hover:text-white"
+                  className="rounded-sm border border-line bg-bg-card px-1.5 py-0.5 text-[10px] font-bold text-muted transition-colors hover:border-brand/50 hover:text-white dark:border-[#22252C] dark:bg-[#121316]"
                 >
                   Last
                 </button>
@@ -807,11 +802,11 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
               value={limitPriceInput}
               onChange={(e) => setLimitPriceInput(e.target.value)}
               placeholder={formatPrice(livePrice, coin.symbol)}
-              className="tabular mt-1 w-full bg-transparent text-sm font-bold text-white placeholder:text-muted focus:outline-none"
+              className="tabular mt-0.5 w-full bg-transparent text-xs font-bold text-white placeholder:text-muted focus:outline-none"
             />
           </div>
         ) : isConditional ? (
-          <div className="rounded-xl border border-line bg-bg-input px-3 py-2 focus-within:border-brand">
+          <div className="rounded border border-line bg-bg-input px-2.5 py-1.5 focus-within:border-brand dark:border-[#22252C] dark:bg-[#1E2026]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-medium text-muted">
                 Exec Price ({coin.quote})
@@ -819,10 +814,10 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
               <button
                 type="button"
                 onClick={() => setExecAtMarketOnTrigger((v) => !v)}
-                className={`rounded border px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
+                className={`rounded-sm border px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
                   execAtMarketOnTrigger
                     ? 'border-brand/50 bg-brand/15 text-brand'
-                    : 'border-line bg-bg-card text-muted hover:text-white'
+                    : 'border-line bg-bg-card text-muted hover:text-white dark:border-[#22252C] dark:bg-[#121316]'
                 }`}
               >
                 {execAtMarketOnTrigger ? 'Market' : 'Limit'}
@@ -840,12 +835,12 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
                 value={limitPriceInput}
                 onChange={(e) => setLimitPriceInput(e.target.value)}
                 placeholder={formatPrice(livePrice, coin.symbol)}
-                className="tabular mt-1 w-full bg-transparent text-sm font-bold text-white placeholder:text-muted focus:outline-none"
+                className="tabular mt-0.5 w-full bg-transparent text-xs font-bold text-white placeholder:text-muted focus:outline-none"
               />
             )}
           </div>
         ) : (
-          <div className="flex items-center justify-between rounded-xl border border-line bg-bg-elevate px-3 py-2 text-xs">
+          <div className="flex items-center justify-between rounded border border-line bg-bg-elevate px-2.5 py-2 text-xs dark:border-[#22252C] dark:bg-[#121316]">
             <span className="text-muted">Market Price</span>
             <span className="tabular font-bold text-white">
               {prefix}
@@ -855,7 +850,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
         )}
 
         {/* Margin input */}
-        <div className="rounded-xl border border-line bg-bg-input px-3 py-2 focus-within:border-brand">
+        <div className="rounded border border-line bg-bg-input px-2.5 py-1.5 focus-within:border-brand dark:border-[#22252C] dark:bg-[#1E2026]">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-medium text-muted">
               {reduceOnly ? 'Close Margin (USDT)' : 'Margin (USDT)'}
@@ -876,7 +871,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
               setSliderPct(0);
             }}
             placeholder="0.00"
-            className="tabular mt-1 w-full bg-transparent text-sm font-bold text-white placeholder:text-muted focus:outline-none"
+            className="tabular mt-0.5 w-full bg-transparent text-xs font-bold text-white placeholder:text-muted focus:outline-none"
           />
         </div>
 
@@ -890,9 +885,9 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
             onChange={(e) => handlePct(Number(e.target.value))}
             aria-label="Margin percentage slider"
             className="w-full cursor-pointer"
-            style={{ accentColor: previewSide === 'long' ? '#0ECB81' : '#FB5577' }}
+            style={{ accentColor: previewSide === 'long' ? '#00C076' : '#F6465D' }}
           />
-          <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+          <div className="mt-1 grid grid-cols-4 gap-1">
             {PCT_BUTTONS.map((p) => {
               const active = Math.round(sliderPct) === p;
               return (
@@ -900,10 +895,10 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
                   type="button"
                   key={p}
                   onClick={() => handlePct(p)}
-                  className={`tabular rounded-lg border py-1 text-[11px] font-bold transition-colors ${
+                  className={`tabular rounded-sm border py-1 text-[11px] font-bold transition-colors ${
                     active
-                      ? 'border-brand/50 bg-brand/15 text-brand'
-                      : 'border-line bg-bg-elevate text-muted hover:border-brand/40 hover:text-white'
+                      ? 'border-brand bg-brand text-onBrand'
+                      : 'border-line bg-bg-elevate text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]'
                   }`}
                 >
                   {p}%
@@ -915,7 +910,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
 
         {/* Reduce-Only checkbox (Pro mode) */}
         {!isSimpleMode && (
-          <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-line/80 bg-bg-elevate/70 px-3 py-1.5 text-[11px]">
+          <label className="flex cursor-pointer items-center justify-between gap-2 rounded border border-line bg-bg-elevate px-2.5 py-1.5 text-[11px] dark:border-[#22252C] dark:bg-[#121316]">
             <span className="flex items-center gap-2 font-semibold text-white">
               <input
                 type="checkbox"
@@ -930,7 +925,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
                     }
                   }
                 }}
-                className="h-3.5 w-3.5 rounded border-line accent-brand"
+                className="h-3.5 w-3.5 rounded-sm border-line accent-brand"
               />
               Reduce-Only
             </span>
@@ -945,7 +940,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
 
         {/* Optional inline TP / SL */}
         <div className="grid grid-cols-2 gap-1.5">
-          <div className="rounded-xl border border-line bg-bg-input px-2.5 py-1.5 focus-within:border-bull">
+          <div className="rounded border border-line bg-bg-input px-2.5 py-1.5 focus-within:border-bull dark:border-[#22252C] dark:bg-[#1E2026]">
             <div className="text-[10px] font-semibold text-bull">TP (Optional)</div>
             <input
               type="number"
@@ -957,7 +952,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
               className="tabular mt-0.5 w-full bg-transparent text-xs font-semibold text-white placeholder:text-muted/70 focus:outline-none"
             />
           </div>
-          <div className="rounded-xl border border-line bg-bg-input px-2.5 py-1.5 focus-within:border-bear">
+          <div className="rounded border border-line bg-bg-input px-2.5 py-1.5 focus-within:border-bear dark:border-[#22252C] dark:bg-[#1E2026]">
             <div className="text-[10px] font-semibold text-bear">SL (Optional)</div>
             <input
               type="number"
@@ -973,14 +968,14 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
 
         {/* Strict Pre-Trade Validation Alert */}
         {validationError && (
-          <div className="flex items-center gap-2 rounded-xl border border-bear/40 bg-bear/10 px-3 py-2 text-[11px] font-semibold text-bear">
+          <div className="flex items-center gap-2 rounded border border-bear/40 bg-bear/10 px-2.5 py-1.5 text-[11px] font-semibold text-bear">
             <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
             <span>{validationError}</span>
           </div>
         )}
 
         {/* Live Pre-Trade Risk Preview Card */}
-        <div className="space-y-1.5 rounded-xl border border-line bg-bg-elevate p-2.5 text-[11px]">
+        <div className="space-y-1.5 rounded border border-line bg-bg-elevate p-2.5 text-[11px] dark:border-[#22252C] dark:bg-[#121316]">
           <div className="flex items-center justify-between">
             <span className="text-muted">Position Size (USDT)</span>
             <span className="tabular font-bold text-white">{notional.toFixed(2)} USDT</span>
@@ -1074,7 +1069,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
                 type="button"
                 disabled={kycUpgrading}
                 onClick={() => void handleVerifyKycNow()}
-                className="inline-flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1 text-[11px] font-semibold text-onBrand shadow-glow transition-colors hover:bg-brand-400 disabled:opacity-60"
+                className="inline-flex items-center gap-1 rounded bg-brand px-2.5 py-1 text-[11px] font-semibold text-onBrand transition-colors hover:bg-brand-400 disabled:opacity-60"
               >
                 {kycUpgrading ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -1086,7 +1081,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
               <button
                 type="button"
                 onClick={handleOpenProfileKyc}
-                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/35 bg-bg-card/80 px-2 py-1 text-[11px] font-semibold text-amber-600 transition-colors hover:bg-bg-card dark:text-amber-200"
+                className="inline-flex items-center gap-1 rounded border border-amber-400/35 bg-bg-card px-2 py-1 text-[11px] font-semibold text-amber-600 transition-colors hover:bg-bg-hover dark:text-amber-200"
               >
                 Profile KYC
                 <ExternalLink className="h-3 w-3" />
@@ -1096,14 +1091,15 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
         )}
 
         {/* Long / Short Submit Buttons */}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
             disabled={!canSubmitSide('long')}
             onMouseEnter={() => setPreviewSide('long')}
             onFocus={() => setPreviewSide('long')}
             onClick={() => void handleSubmit('long')}
-            className="rounded-xl bg-bull py-2.5 text-xs font-bold text-onBrand transition-opacity hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+            data-force-white="true"
+            className="w-full rounded bg-bull py-2.5 text-xs font-bold text-white transition-colors hover:bg-bullDim active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {reduceOnly
               ? 'Reduce Short (Long)'
@@ -1117,7 +1113,8 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
             onMouseEnter={() => setPreviewSide('short')}
             onFocus={() => setPreviewSide('short')}
             onClick={() => void handleSubmit('short')}
-            className="rounded-xl bg-bear py-2.5 text-xs font-bold text-onBrand transition-opacity hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+            data-force-white="true"
+            className="w-full rounded bg-bear py-2.5 text-xs font-bold text-white transition-colors hover:bg-bearDim active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {reduceOnly
               ? 'Reduce Long (Short)'
@@ -1129,7 +1126,7 @@ export const FuturesOrderPanel = memo(function FuturesOrderPanel({
 
         {/* Open Orders quick list (from FuturesContext or legacy props) */}
         {(openContextOrdersForSymbol.length > 0 || legacyPendingOrders.length > 0) && (
-          <div className="rounded-xl border border-line bg-bg-elevate p-2.5">
+          <div className="rounded border border-line bg-bg-elevate p-2 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="mb-1.5 flex items-center justify-between text-[11px]">
               <span className="flex items-center gap-1 font-bold text-white">
                 <Clock className="h-3 w-3 text-brand" />

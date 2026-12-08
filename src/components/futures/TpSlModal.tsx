@@ -38,30 +38,26 @@ export function TpSlModal({ position, markPrice, onClose, onSave }: TpSlModalPro
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/70"
             onClick={onClose}
           />
           <motion.form
             key={position.id}
             onSubmit={handleSubmit}
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            initial={{ opacity: 0, scale: 0.97, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 26 }}
-            className="relative w-full max-w-md overflow-hidden rounded-2xl border border-line/80 bg-bg-card/95 shadow-2xl backdrop-blur-xl"
+            exit={{ opacity: 0, scale: 0.97, y: 8 }}
+            transition={{ duration: 0.16 }}
+            className="relative w-full max-w-md overflow-hidden rounded-xl border border-line bg-bg-card shadow-2xl dark:border-[#22252C] dark:bg-[#121316]"
           >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/50 to-transparent"
-            />
-            <div className="flex items-center justify-between border-b border-line/70 px-5 py-4">
+            <div className="flex items-center justify-between border-b border-line px-5 py-3.5 dark:border-[#22252C]">
               <div className="flex items-center gap-2">
                 {position.side === 'long' ? (
-                  <TrendingUp className="h-5 w-5 text-bull" />
+                  <TrendingUp className="h-4 w-4 text-bull" />
                 ) : (
-                  <TrendingDown className="h-5 w-5 text-bear" />
+                  <TrendingDown className="h-4 w-4 text-bear" />
                 )}
-                <h3 className="font-display text-base font-bold tracking-tight text-white">
+                <h3 className="font-display text-sm font-bold tracking-tight text-white">
                   TP / SL · {position.base}
                   <span className="tabular ml-1.5 font-sans text-xs font-medium text-muted">
                     {position.side === 'long' ? 'Long' : 'Short'} {position.leverage}x
@@ -71,21 +67,21 @@ export function TpSlModal({ position, markPrice, onClose, onSave }: TpSlModalPro
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-line/70 bg-bg-elevate/80 p-1.5 text-muted transition-colors hover:border-brand/50 hover:text-white"
+                className="rounded border border-line bg-bg-elevate p-1.5 text-muted transition-colors hover:border-brand/50 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="flex flex-col gap-4 p-5">
-              <div className="grid grid-cols-2 gap-3 text-center">
-                <div className="rounded-xl border border-line/70 bg-bg-elevate/70 px-3 py-2.5">
+            <div className="flex flex-col gap-3.5 p-5">
+              <div className="grid grid-cols-2 gap-2.5 text-center">
+                <div className="rounded-lg border border-line bg-bg-elevate px-3 py-2 dark:border-[#22252C] dark:bg-[#0A0B0D]">
                   <div className="text-[11px] font-medium text-muted">Entry Price</div>
                   <div className="tabular mt-0.5 text-sm font-semibold text-white">
                     ${position.entryPrice.toFixed(2)}
                   </div>
                 </div>
-                <div className="rounded-xl border border-line/70 bg-bg-elevate/70 px-3 py-2.5">
+                <div className="rounded-lg border border-line bg-bg-elevate px-3 py-2 dark:border-[#22252C] dark:bg-[#0A0B0D]">
                   <div className="text-[11px] font-medium text-muted">Mark Price</div>
                   <div className="tabular mt-0.5 text-sm font-semibold text-white">
                     ${markPrice.toFixed(2)}
@@ -93,7 +89,7 @@ export function TpSlModal({ position, markPrice, onClose, onSave }: TpSlModalPro
                 </div>
               </div>
 
-              <div className="rounded-xl border border-line/80 bg-bg-input/90 px-3 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+              <div className="rounded-lg border border-line bg-bg-input px-3 py-2 transition-colors focus-within:border-bull dark:border-[#22252C] dark:bg-[#1E2026]">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-muted">Take Profit</span>
                   <span className="text-[11px] font-semibold text-bull">
@@ -106,11 +102,11 @@ export function TpSlModal({ position, markPrice, onClose, onSave }: TpSlModalPro
                   step="any"
                   defaultValue={position.tp > 0 ? position.tp.toFixed(4) : defaults.tp}
                   placeholder={defaults.tp}
-                  className="tabular mt-1 w-full bg-transparent text-sm font-medium text-white placeholder:text-muted focus:outline-none"
+                  className="tabular mt-1 w-full bg-transparent text-sm font-semibold text-white placeholder:text-muted focus:outline-none"
                 />
               </div>
 
-              <div className="rounded-xl border border-line/80 bg-bg-input/90 px-3 py-2.5 transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+              <div className="rounded-lg border border-line bg-bg-input px-3 py-2 transition-colors focus-within:border-bear dark:border-[#22252C] dark:bg-[#1E2026]">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-muted">Stop Loss</span>
                   <span className="text-[11px] font-semibold text-bear">
@@ -123,13 +119,13 @@ export function TpSlModal({ position, markPrice, onClose, onSave }: TpSlModalPro
                   step="any"
                   defaultValue={position.sl > 0 ? position.sl.toFixed(4) : defaults.sl}
                   placeholder={defaults.sl}
-                  className="tabular mt-1 w-full bg-transparent text-sm font-medium text-white placeholder:text-muted focus:outline-none"
+                  className="tabular mt-1 w-full bg-transparent text-sm font-semibold text-white placeholder:text-muted focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
-                className="rounded-xl bg-gradient-to-r from-brand to-brand-400 py-3 text-sm font-semibold text-onBrand shadow-glow transition-all hover:brightness-110 active:scale-[0.98]"
+                className="rounded-lg bg-brand py-2.5 text-sm font-bold text-onBrand transition-colors hover:bg-brand-400 active:scale-[0.98]"
               >
                 Confirm TP / SL
               </button>

@@ -69,10 +69,10 @@ interface OhlcvBar {
 
 type ChartViewMode = 'chart' | 'depth';
 
-const UP = '#0ECB81';
+const UP = '#00C076';
 const DOWN = '#F6465D';
-const VOL_UP = 'rgba(14, 203, 129, 0.35)';
-const VOL_DOWN = 'rgba(246, 70, 93, 0.35)';
+const VOL_UP = 'rgba(0, 192, 118, 0.32)';
+const VOL_DOWN = 'rgba(246, 70, 93, 0.32)';
 
 const MONTHS_UTC = [
   'Jan',
@@ -314,8 +314,8 @@ export const CandleChart = memo(function CandleChart({
 
     const chart = createChart(el, {
       layout: {
-        background: { type: ColorType.Solid, color: isDark ? '#12151B' : '#FFFFFF' },
-        textColor: isDark ? '#848E9C' : '#6B7087',
+        background: { type: ColorType.Solid, color: isDark ? '#0A0B0D' : '#FFFFFF' },
+        textColor: isDark ? '#8E929E' : '#6B7087',
         fontFamily: "'JetBrains Mono', 'Inter', system-ui, sans-serif",
         fontSize: 11,
       },
@@ -324,33 +324,33 @@ export const CandleChart = memo(function CandleChart({
       },
       grid: {
         vertLines: {
-          color: isDark ? 'rgba(43,49,57,0.35)' : 'rgba(222,225,236,0.65)',
+          color: isDark ? '#181A20' : 'rgba(222,225,236,0.65)',
         },
         horzLines: {
-          color: isDark ? 'rgba(43,49,57,0.35)' : 'rgba(222,225,236,0.65)',
+          color: isDark ? '#181A20' : 'rgba(222,225,236,0.65)',
         },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
         vertLine: {
-          color: isDark ? '#5E6673' : '#9CA3AF',
+          color: isDark ? '#4B5160' : '#9CA3AF',
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: isDark ? '#2B3139' : '#374151',
+          labelBackgroundColor: isDark ? '#1E2026' : '#374151',
         },
         horzLine: {
-          color: isDark ? '#5E6673' : '#9CA3AF',
+          color: isDark ? '#4B5160' : '#9CA3AF',
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: isDark ? '#2B3139' : '#374151',
+          labelBackgroundColor: isDark ? '#1E2026' : '#374151',
         },
       },
       rightPriceScale: {
-        borderColor: isDark ? '#2B3139' : '#DEE1EC',
+        borderColor: isDark ? '#22252C' : '#DFE2EC',
         scaleMargins: { top: 0.08, bottom: 0.2 },
       },
       timeScale: {
-        borderColor: isDark ? '#2B3139' : '#DEE1EC',
+        borderColor: isDark ? '#22252C' : '#DFE2EC',
         timeVisible: true,
         secondsVisible: false,
         tickMarkFormatter: formatUtcTickMark,
@@ -401,7 +401,7 @@ export const CandleChart = memo(function CandleChart({
     ma7SeriesRef.current = makeOverlayLine('#F59E0B', 1);
     ma25SeriesRef.current = makeOverlayLine('#A855F7', 1);
     ema12SeriesRef.current = makeOverlayLine('#22D3EE', 1);
-    ema26SeriesRef.current = makeOverlayLine('#FB5577', 1);
+    ema26SeriesRef.current = makeOverlayLine('#F6465D', 1);
     bbUpperSeriesRef.current = makeOverlayLine('#38BDF8', 1);
     bbMiddleSeriesRef.current = makeOverlayLine('#94A3B8', 1, LineStyle.Dashed);
     bbLowerSeriesRef.current = makeOverlayLine('#38BDF8', 1);
@@ -474,19 +474,29 @@ export const CandleChart = memo(function CandleChart({
     if (!chart) return;
     chart.applyOptions({
       layout: {
-        background: { type: ColorType.Solid, color: isDark ? '#12151B' : '#FFFFFF' },
-        textColor: isDark ? '#848E9C' : '#6B7087',
+        background: { type: ColorType.Solid, color: isDark ? '#0A0B0D' : '#FFFFFF' },
+        textColor: isDark ? '#8E929E' : '#6B7087',
       },
       grid: {
         vertLines: {
-          color: isDark ? 'rgba(43,49,57,0.35)' : 'rgba(222,225,236,0.65)',
+          color: isDark ? '#181A20' : 'rgba(222,225,236,0.65)',
         },
         horzLines: {
-          color: isDark ? 'rgba(43,49,57,0.35)' : 'rgba(222,225,236,0.65)',
+          color: isDark ? '#181A20' : 'rgba(222,225,236,0.65)',
         },
       },
-      rightPriceScale: { borderColor: isDark ? '#2B3139' : '#DEE1EC' },
-      timeScale: { borderColor: isDark ? '#2B3139' : '#DEE1EC' },
+      crosshair: {
+        vertLine: {
+          color: isDark ? '#4B5160' : '#9CA3AF',
+          labelBackgroundColor: isDark ? '#1E2026' : '#374151',
+        },
+        horzLine: {
+          color: isDark ? '#4B5160' : '#9CA3AF',
+          labelBackgroundColor: isDark ? '#1E2026' : '#374151',
+        },
+      },
+      rightPriceScale: { borderColor: isDark ? '#22252C' : '#DFE2EC' },
+      timeScale: { borderColor: isDark ? '#22252C' : '#DFE2EC' },
     });
   }, [isDark]);
 
@@ -578,8 +588,8 @@ export const CandleChart = memo(function CandleChart({
 
     const oscChart = createChart(el, {
       layout: {
-        background: { type: ColorType.Solid, color: isDark ? '#12151B' : '#FFFFFF' },
-        textColor: isDark ? '#848E9C' : '#6B7087',
+        background: { type: ColorType.Solid, color: isDark ? '#0A0B0D' : '#FFFFFF' },
+        textColor: isDark ? '#8E929E' : '#6B7087',
         fontFamily: "'JetBrains Mono', 'Inter', system-ui, sans-serif",
         fontSize: 10,
       },
@@ -588,33 +598,33 @@ export const CandleChart = memo(function CandleChart({
       },
       grid: {
         vertLines: {
-          color: isDark ? 'rgba(43,49,57,0.35)' : 'rgba(222,225,236,0.65)',
+          color: isDark ? '#181A20' : 'rgba(222,225,236,0.65)',
         },
         horzLines: {
-          color: isDark ? 'rgba(43,49,57,0.35)' : 'rgba(222,225,236,0.65)',
+          color: isDark ? '#181A20' : 'rgba(222,225,236,0.65)',
         },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
         vertLine: {
-          color: isDark ? '#5E6673' : '#9CA3AF',
+          color: isDark ? '#4B5160' : '#9CA3AF',
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: isDark ? '#2B3139' : '#374151',
+          labelBackgroundColor: isDark ? '#1E2026' : '#374151',
         },
         horzLine: {
-          color: isDark ? '#5E6673' : '#9CA3AF',
+          color: isDark ? '#4B5160' : '#9CA3AF',
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: isDark ? '#2B3139' : '#374151',
+          labelBackgroundColor: isDark ? '#1E2026' : '#374151',
         },
       },
       rightPriceScale: {
-        borderColor: isDark ? '#2B3139' : '#DEE1EC',
+        borderColor: isDark ? '#22252C' : '#DFE2EC',
         scaleMargins: { top: 0.12, bottom: 0.12 },
       },
       timeScale: {
-        borderColor: isDark ? '#2B3139' : '#DEE1EC',
+        borderColor: isDark ? '#22252C' : '#DFE2EC',
         timeVisible: true,
         secondsVisible: false,
         tickMarkFormatter: formatUtcTickMark,
@@ -675,7 +685,7 @@ export const CandleChart = memo(function CandleChart({
       });
       rsiLine.createPriceLine({
         price: 30,
-        color: 'rgba(14, 203, 129, 0.45)',
+        color: 'rgba(0, 192, 118, 0.45)',
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
         axisLabelVisible: false,
@@ -698,7 +708,7 @@ export const CandleChart = memo(function CandleChart({
         indicators.macd.map((p) => ({
           time: p.time,
           value: p.histogram,
-          color: p.histogram >= 0 ? 'rgba(14, 203, 129, 0.6)' : 'rgba(246, 70, 93, 0.6)',
+          color: p.histogram >= 0 ? 'rgba(0, 192, 118, 0.6)' : 'rgba(246, 70, 93, 0.6)',
         })),
       );
       macdLine.setData(indicators.macd.map((p) => ({ time: p.time, value: p.macd })));
@@ -762,19 +772,19 @@ export const CandleChart = memo(function CandleChart({
     if (!osc) return;
     osc.applyOptions({
       layout: {
-        background: { type: ColorType.Solid, color: isDark ? '#12151B' : '#FFFFFF' },
-        textColor: isDark ? '#848E9C' : '#6B7087',
+        background: { type: ColorType.Solid, color: isDark ? '#0A0B0D' : '#FFFFFF' },
+        textColor: isDark ? '#8E929E' : '#6B7087',
       },
       grid: {
         vertLines: {
-          color: isDark ? 'rgba(43,49,57,0.35)' : 'rgba(222,225,236,0.65)',
+          color: isDark ? '#181A20' : 'rgba(222,225,236,0.65)',
         },
         horzLines: {
-          color: isDark ? 'rgba(43,49,57,0.35)' : 'rgba(222,225,236,0.65)',
+          color: isDark ? '#181A20' : 'rgba(222,225,236,0.65)',
         },
       },
-      rightPriceScale: { borderColor: isDark ? '#2B3139' : '#DEE1EC' },
-      timeScale: { borderColor: isDark ? '#2B3139' : '#DEE1EC' },
+      rightPriceScale: { borderColor: isDark ? '#22252C' : '#DFE2EC' },
+      timeScale: { borderColor: isDark ? '#22252C' : '#DFE2EC' },
     });
   }, [isDark]);
 
@@ -878,7 +888,7 @@ export const CandleChart = memo(function CandleChart({
           value: tail.histogram,
           color:
             tail.histogram >= 0
-              ? 'rgba(14, 203, 129, 0.6)'
+              ? 'rgba(0, 192, 118, 0.6)'
               : 'rgba(246, 70, 93, 0.6)',
         });
         macdLineSeriesRef.current.update({ time: tail.time, value: tail.macd });
@@ -890,7 +900,7 @@ export const CandleChart = memo(function CandleChart({
             value: p.histogram,
             color:
               p.histogram >= 0
-                ? 'rgba(14, 203, 129, 0.6)'
+                ? 'rgba(0, 192, 118, 0.6)'
                 : 'rgba(246, 70, 93, 0.6)',
           })),
         );
@@ -943,10 +953,10 @@ export const CandleChart = memo(function CandleChart({
     : null;
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border border-line bg-bg-card shadow-card">
+    <div className="flex flex-col overflow-hidden bg-bg-card dark:bg-[#0A0B0D]">
       {/* Top toolbar: timeframes, indicators, Chart|Depth toggle, OHLCV readout */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-1.5">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-bg-elevate px-2.5 py-1 dark:border-[#22252C] dark:bg-[#121316]">
+        <div className="flex flex-wrap items-center gap-1.5">
           {/* Timeframes */}
           <div className="flex items-center gap-0.5">
             {TIMEFRAMES.map((tf) => {
@@ -956,10 +966,10 @@ export const CandleChart = memo(function CandleChart({
                   type="button"
                   key={tf.id}
                   onClick={() => onTimeframeChange(tf.id)}
-                  className={`rounded px-2 py-1 text-[11px] font-semibold transition-colors ${
+                  className={`rounded-sm px-1.5 py-0.5 text-[11px] font-semibold transition-colors ${
                     active
                       ? 'bg-brand text-onBrand'
-                      : 'text-muted hover:bg-bg-hover hover:text-white'
+                      : 'text-muted hover:bg-bg-hover hover:text-white dark:hover:bg-[#1E2026]'
                   }`}
                 >
                   {tf.label}
@@ -968,7 +978,7 @@ export const CandleChart = memo(function CandleChart({
             })}
           </div>
 
-          <div className="hidden h-4 w-px bg-line sm:block" />
+          <div className="hidden h-3.5 w-px bg-line dark:bg-[#22252C] sm:block" />
 
           {/* Indicator toggles */}
           <div className="flex flex-wrap items-center gap-1">
@@ -980,10 +990,10 @@ export const CandleChart = memo(function CandleChart({
                   key={key}
                   onClick={() => toggleIndicator(key)}
                   aria-pressed={active}
-                  className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${
+                  className={`rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${
                     active
                       ? INDICATOR_COLORS[key]
-                      : 'border-transparent text-muted hover:bg-bg-hover hover:text-white'
+                      : 'border-transparent text-muted hover:bg-bg-hover hover:text-white dark:hover:bg-[#1E2026]'
                   }`}
                 >
                   {key}
@@ -993,9 +1003,9 @@ export const CandleChart = memo(function CandleChart({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {viewMode === 'chart' && activeBar && (
-            <div className="tabular tabular-nums flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
+            <div className="tabular tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px]">
               <span className="text-muted">
                 O <span className={barTone}>{formatPrice(activeBar.open, symbol)}</span>
               </span>
@@ -1016,7 +1026,7 @@ export const CandleChart = memo(function CandleChart({
           )}
 
           {/* Chart | Depth toggle */}
-          <div className="inline-flex items-center rounded-lg border border-line bg-bg-elevate p-0.5">
+          <div className="inline-flex items-center rounded-sm border border-line bg-bg-base p-0.5 dark:border-[#22252C] dark:bg-[#0A0B0D]">
             {(['chart', 'depth'] as const).map((mode) => {
               const active = viewMode === mode;
               return (
@@ -1024,9 +1034,9 @@ export const CandleChart = memo(function CandleChart({
                   type="button"
                   key={mode}
                   onClick={() => setViewMode(mode)}
-                  className={`rounded-md px-2 py-0.5 text-[10px] font-semibold capitalize transition-colors ${
+                  className={`rounded-sm px-2 py-0.5 text-[10px] font-semibold capitalize transition-colors ${
                     active
-                      ? 'bg-bg-card text-white shadow-sm'
+                      ? 'bg-bg-card text-white dark:bg-[#1E2026]'
                       : 'text-muted hover:text-white'
                   }`}
                 >
@@ -1050,7 +1060,7 @@ export const CandleChart = memo(function CandleChart({
         />
 
         {hasOscillatorPane && (
-          <div className="relative border-t border-line">
+          <div className="relative border-t border-line dark:border-[#22252C]">
             <div className="pointer-events-none absolute left-2.5 top-1 z-10 flex items-center gap-3 text-[10px] font-semibold">
               {showRsi && (
                 <span className="tabular tabular-nums text-purple-400">

@@ -1575,8 +1575,9 @@ export const P2pWorkspace = memo(function P2pWorkspace({
                   <button
                     type="button"
                     onClick={handleConfirmPaid}
-                    className={`tabular flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-onBrand transition-opacity hover:opacity-90 active:scale-[0.99] ${
-                      activeOrder.side === 'buy' ? 'bg-bull' : 'bg-brand'
+                    data-force-white={activeOrder.side === 'buy' ? 'true' : undefined}
+                    className={`tabular flex flex-1 items-center justify-center gap-2 rounded px-4 py-2.5 text-xs font-bold transition-opacity hover:opacity-90 active:scale-[0.99] ${
+                      activeOrder.side === 'buy' ? 'bg-bull text-white' : 'bg-brand text-onBrand'
                     }`}
                   >
                     <ShieldCheck className="h-4 w-4" />
@@ -1587,7 +1588,7 @@ export const P2pWorkspace = memo(function P2pWorkspace({
                   <button
                     type="button"
                     onClick={handleCancelOrder}
-                    className="rounded-xl border border-line bg-bg-input px-3.5 py-2.5 text-xs font-semibold text-muted transition-colors hover:border-bear/40 hover:text-bear"
+                    className="rounded border border-line bg-bg-input px-3.5 py-2.5 text-xs font-semibold text-muted transition-colors hover:border-bear/40 hover:text-bear dark:border-[#22252C] dark:bg-[#1E2026]"
                   >
                     Cancel Order
                   </button>
@@ -1601,7 +1602,8 @@ export const P2pWorkspace = memo(function P2pWorkspace({
                       type="button"
                       disabled={settling}
                       onClick={handleReleaseEscrow}
-                      className={`tabular flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-onBrand transition-opacity hover:opacity-90 disabled:opacity-50 ${
+                      data-force-white="true"
+                      className={`tabular flex flex-1 items-center justify-center gap-2 rounded px-4 py-2.5 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50 ${
                         activeOrder.side === 'buy' ? 'bg-bull' : 'bg-bear'
                       }`}
                     >
@@ -1786,19 +1788,20 @@ export const P2pWorkspace = memo(function P2pWorkspace({
         </div>
       ) : (
         /* ═══════════════════════════════════════════════════════════════════
-           P2P MARKETPLACE: FILTERS, POST AD, MERCHANT OFFERS
+           P2P MARKETPLACE: OKX-STYLE COMPACT FILTER BAR & MERCHANT TABLE
         ═══════════════════════════════════════════════════════════════════ */
         <>
-          {/* Primary Toolbar: Buy/Sell + Asset + Fiat + Post Ad Toggle */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-bg-elevate p-2.5">
+          {/* Compact OKX P2P Primary Toolbar: Buy/Sell + Asset + Fiat + Post Ad Toggle */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-bg-elevate px-2.5 py-2 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="flex flex-wrap items-center gap-2">
               {/* Buy / Sell Segmented Toggle */}
-              <div className="grid grid-cols-2 rounded-lg border border-line bg-bg-input p-0.5">
+              <div className="grid grid-cols-2 rounded-sm border border-line bg-bg-input p-0.5 dark:border-[#22252C] dark:bg-[#0A0B0D]">
                 <button
                   type="button"
                   onClick={() => setSide('buy')}
-                  className={`rounded-md px-3.5 py-1 text-xs font-bold transition-colors ${
-                    side === 'buy' ? 'bg-bull text-onBrand' : 'text-muted hover:text-white'
+                  data-force-white={side === 'buy' ? 'true' : undefined}
+                  className={`rounded-sm px-3.5 py-1 text-xs font-bold transition-colors ${
+                    side === 'buy' ? 'bg-bull text-white' : 'text-muted hover:text-white'
                   }`}
                 >
                   Buy
@@ -1806,15 +1809,16 @@ export const P2pWorkspace = memo(function P2pWorkspace({
                 <button
                   type="button"
                   onClick={() => setSide('sell')}
-                  className={`rounded-md px-3.5 py-1 text-xs font-bold transition-colors ${
-                    side === 'sell' ? 'bg-bear text-onBrand' : 'text-muted hover:text-white'
+                  data-force-white={side === 'sell' ? 'true' : undefined}
+                  className={`rounded-sm px-3.5 py-1 text-xs font-bold transition-colors ${
+                    side === 'sell' ? 'bg-bear text-white' : 'text-muted hover:text-white'
                   }`}
                 >
                   Sell
                 </button>
               </div>
 
-              {/* Crypto Asset Selector */}
+              {/* Crypto Asset Tabs */}
               <div className="flex items-center gap-1">
                 {CRYPTOS.map((c) => {
                   const active = crypto === c;
@@ -1823,10 +1827,10 @@ export const P2pWorkspace = memo(function P2pWorkspace({
                       key={c}
                       type="button"
                       onClick={() => setCrypto(c)}
-                      className={`flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
+                      className={`flex items-center gap-1 rounded-sm border px-2.5 py-1 text-xs font-bold transition-colors ${
                         active
                           ? 'border-brand bg-brand text-onBrand'
-                          : 'border-line bg-bg-card text-muted hover:border-brand/45 hover:text-white'
+                          : 'border-line bg-bg-card text-muted hover:border-brand/45 hover:text-white dark:border-[#22252C] dark:bg-[#0A0B0D]'
                       }`}
                     >
                       <CoinIcon base={c} size={14} />
@@ -1837,7 +1841,7 @@ export const P2pWorkspace = memo(function P2pWorkspace({
               </div>
 
               {/* Fiat Selector (INR Default / USD) */}
-              <div className="flex items-center gap-0.5 rounded-lg border border-line bg-bg-input p-0.5">
+              <div className="flex items-center gap-0.5 rounded-sm border border-line bg-bg-input p-0.5 dark:border-[#22252C] dark:bg-[#0A0B0D]">
                 {FIATS.map((f) => (
                   <button
                     key={f}
@@ -1846,10 +1850,10 @@ export const P2pWorkspace = memo(function P2pWorkspace({
                       setFiat(f);
                       setAmountFilter('');
                     }}
-                    className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                    className={`rounded-sm px-2.5 py-1 text-xs font-bold transition-colors ${
                       fiat === f
-                        ? 'border border-line bg-bg-card text-white'
-                        : 'border border-transparent text-muted hover:text-white'
+                        ? 'bg-bg-card text-white dark:bg-[#1E2026]'
+                        : 'text-muted hover:text-white'
                     }`}
                   >
                     {f}
@@ -1859,7 +1863,7 @@ export const P2pWorkspace = memo(function P2pWorkspace({
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="hidden items-center gap-1.5 rounded-lg border border-line bg-bg-input px-2.5 py-1 text-[11px] sm:flex">
+              <div className="hidden items-center gap-1.5 rounded-sm border border-line bg-bg-input px-2.5 py-1 text-[11px] dark:border-[#22252C] dark:bg-[#0A0B0D] sm:flex">
                 <span className="text-muted">Funding:</span>
                 <span className="tabular font-bold text-white">
                   {fundingBalance.toFixed(crypto === 'USDT' ? 2 : 4)} {crypto}
@@ -1871,10 +1875,10 @@ export const P2pWorkspace = memo(function P2pWorkspace({
                   setShowPostAd((v) => !v);
                   setAdError(null);
                 }}
-                className={`flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                className={`flex items-center gap-1 rounded-sm border px-3 py-1 text-xs font-bold transition-colors ${
                   showPostAd
                     ? 'border-brand bg-brand/15 text-brand'
-                    : 'border-brand/40 bg-brand text-onBrand hover:opacity-90'
+                    : 'border-brand bg-brand text-onBrand hover:bg-brand-400'
                 }`}
               >
                 {showPostAd ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
@@ -1929,11 +1933,12 @@ export const P2pWorkspace = memo(function P2pWorkspace({
                         key={s}
                         type="button"
                         onClick={() => setAdSide(s)}
-                        className={`rounded-md py-1 text-xs font-bold capitalize ${
+                        data-force-white={adSide === s ? 'true' : undefined}
+                        className={`rounded-sm py-1 text-xs font-bold capitalize ${
                           adSide === s
                             ? s === 'buy'
-                              ? 'bg-bull text-onBrand'
-                              : 'bg-bear text-onBrand'
+                              ? 'bg-bull text-white'
+                              : 'bg-bear text-white'
                             : 'text-muted hover:text-white'
                         }`}
                       >
@@ -2105,11 +2110,11 @@ export const P2pWorkspace = memo(function P2pWorkspace({
           )}
 
           {/* Second Filter Row: Amount Filter Input + Quick Preset Chips + Payment Methods + Verified Only */}
-          <div className="space-y-2 rounded-xl border border-line bg-bg-card p-3">
+          <div className="space-y-2 rounded border border-line bg-bg-card p-2.5 dark:border-[#22252C] dark:bg-[#121316]">
             <div className="flex flex-wrap items-center gap-2">
               {/* Fiat Amount Filter Input */}
-              <div className="relative flex min-w-[180px] flex-1 items-center sm:max-w-[240px]">
-                <span className="pointer-events-none absolute left-3 text-xs font-bold text-muted">
+              <div className="relative flex min-w-[180px] flex-1 items-center sm:max-w-[230px]">
+                <span className="pointer-events-none absolute left-2.5 text-xs font-bold text-muted">
                   {fiatSymbol}
                 </span>
                 <input
@@ -2119,14 +2124,14 @@ export const P2pWorkspace = memo(function P2pWorkspace({
                   value={amountFilter}
                   onChange={(e) => setAmountFilter(e.target.value)}
                   placeholder={`Enter ${fiat} amount`}
-                  className="tabular h-9 w-full rounded-xl border border-line bg-bg-input pl-7 pr-8 text-xs font-semibold text-white placeholder:text-muted focus:border-brand focus:outline-none"
+                  className="tabular h-8 w-full rounded border border-line bg-bg-input pl-6 pr-7 text-xs font-semibold text-white placeholder:text-muted focus:border-brand focus:outline-none dark:border-[#22252C] dark:bg-[#1E2026]"
                 />
                 {amountFilter && (
                   <button
                     type="button"
                     onClick={() => setAmountFilter('')}
                     aria-label="Clear amount filter"
-                    className="absolute right-2.5 text-muted hover:text-white"
+                    className="absolute right-2 text-muted hover:text-white"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -2144,10 +2149,10 @@ export const P2pWorkspace = memo(function P2pWorkspace({
                       onClick={() =>
                         setAmountFilter(isActive ? '' : String(preset.value))
                       }
-                      className={`tabular rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                      className={`tabular rounded-sm border px-2 py-1 text-[11px] font-semibold transition-colors ${
                         isActive
-                          ? 'border-brand/50 bg-brand/15 text-brand'
-                          : 'border-line bg-bg-input text-muted hover:border-brand/40 hover:text-white'
+                          ? 'border-brand bg-brand text-onBrand'
+                          : 'border-line bg-bg-input text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]'
                       }`}
                     >
                       {preset.label}
@@ -2161,10 +2166,10 @@ export const P2pWorkspace = memo(function P2pWorkspace({
                 <button
                   type="button"
                   onClick={() => setVerifiedOnly((v) => !v)}
-                  className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                  className={`flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-[11px] font-bold transition-colors ${
                     verifiedOnly
                       ? 'border-bull/50 bg-bull/15 text-bull'
-                      : 'border-line bg-bg-elevate text-muted hover:text-white'
+                      : 'border-line bg-bg-elevate text-muted hover:text-white dark:border-[#22252C] dark:bg-[#0A0B0D]'
                   }`}
                 >
                   <ShieldCheck className="h-3.5 w-3.5" />
@@ -2172,7 +2177,7 @@ export const P2pWorkspace = memo(function P2pWorkspace({
                 </button>
 
                 {/* Sort Select */}
-                <div className="flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2 py-1">
+                <div className="flex items-center gap-1 rounded-sm border border-line bg-bg-elevate px-2 py-1 dark:border-[#22252C] dark:bg-[#1E2026]">
                   <SlidersHorizontal className="h-3 w-3 text-muted" />
                   <select
                     value={sortMode}
@@ -2189,17 +2194,17 @@ export const P2pWorkspace = memo(function P2pWorkspace({
             </div>
 
             {/* Payment Method Pills */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 dark:border-[#22252C]">
               <div className="flex flex-wrap items-center gap-1.5">
                 {METHODS.map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => setMethod(m)}
-                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    className={`rounded-sm border px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
                       method === m
-                        ? 'border-brand/50 bg-brand/15 text-brand'
-                        : 'border-line bg-bg-elevate text-muted hover:border-brand/40 hover:text-white'
+                        ? 'border-brand bg-brand text-onBrand'
+                        : 'border-line bg-bg-elevate text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#0A0B0D]'
                     }`}
                   >
                     {m}
@@ -2215,7 +2220,7 @@ export const P2pWorkspace = memo(function P2pWorkspace({
 
           {/* Merchant Offers List */}
           {offers.length === 0 ? (
-            <div className="space-y-2 rounded-xl border border-line bg-bg-card p-6 text-center">
+            <div className="space-y-2 rounded border border-line bg-bg-card p-6 text-center dark:border-[#22252C] dark:bg-[#121316]">
               <div className="font-display text-sm font-bold text-white">
                 No P2P offers match your current filters
               </div>
@@ -2225,51 +2230,60 @@ export const P2pWorkspace = memo(function P2pWorkspace({
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="rounded-xl border border-line bg-bg-elevate px-4 py-1.5 text-xs font-bold text-white hover:border-brand/50"
+                className="rounded border border-line bg-bg-elevate px-4 py-1.5 text-xs font-bold text-white hover:border-brand/50 dark:border-[#22252C] dark:bg-[#1E2026]"
               >
                 Reset Filters
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-bg-card">
+            <div className="divide-y divide-line overflow-hidden rounded border border-line bg-bg-card dark:divide-[#22252C] dark:border-[#22252C] dark:bg-[#121316]">
+              {/* OKX Desktop Column Header */}
+              <div className="hidden grid-cols-[1.5fr_0.9fr_1.15fr_0.9fr_0.75fr] items-center gap-3 bg-bg-elevate px-3.5 py-2 text-[10px] font-semibold uppercase tracking-wider text-muted dark:bg-[#0A0B0D] md:grid">
+                <span>Advertiser</span>
+                <span>Price ({fiat})</span>
+                <span>Available / Limits</span>
+                <span>Payment</span>
+                <span className="text-right">Trade</span>
+              </div>
+
               {offers.map((offer, idx) => (
                 <div
                   key={offer.id}
-                  className="flex flex-col justify-between gap-3 p-3.5 transition-colors hover:bg-bg-hover/60 sm:flex-row sm:items-center"
+                  className="grid grid-cols-1 items-center gap-3 px-3.5 py-3 transition-colors hover:bg-bg-hover dark:hover:bg-[#1E2026]/65 md:grid-cols-[1.5fr_0.9fr_1.15fr_0.9fr_0.75fr]"
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand">
+                  {/* Advertiser */}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/15 text-[11px] font-bold text-brand">
                         {offer.merchant.charAt(0).toUpperCase()}
                         {offer.online && (
-                          <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border border-bg-card bg-bull" />
+                          <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border border-bg-card bg-bull dark:border-[#121316]" />
                         )}
                       </div>
-                      <span className="text-xs font-bold text-white sm:text-sm">
+                      <span className="text-xs font-bold text-white sm:text-[13px]">
                         {offer.merchant}
                       </span>
                       {offer.verified && (
                         <span
                           title="Verified P2P Merchant"
-                          className="inline-flex items-center gap-0.5 rounded border border-bull/30 bg-bull/10 px-1.5 py-0.5 text-[10px] font-bold text-bull"
+                          className="inline-flex items-center gap-0.5 rounded-sm border border-bull/30 bg-bull/10 px-1.5 py-0.5 text-[9px] font-bold text-bull"
                         >
-                          <ShieldCheck className="h-3 w-3" /> Verified
+                          <ShieldCheck className="h-2.5 w-2.5" /> Verified
                         </span>
                       )}
                       {offer.isLocalUserAd && (
-                        <span className="rounded border border-brand/35 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                        <span className="rounded-sm border border-brand/35 bg-brand/10 px-1.5 py-0.5 text-[9px] font-bold text-brand">
                           Your Ad
                         </span>
                       )}
                       {idx === 0 && sortMode === 'price' && (
-                        <span className="rounded bg-cyan/15 px-1.5 py-0.5 text-[10px] font-bold text-cyan">
+                        <span className="rounded-sm bg-bull/15 px-1.5 py-0.5 text-[9px] font-bold text-bull">
                           Best Rate
                         </span>
                       )}
                     </div>
 
-                    {/* Star Rating & Completion Metrics */}
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 pl-9 text-[11px] text-muted">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 pl-7.5 text-[11px] text-muted">
                       <span className="tabular inline-flex items-center gap-1 font-semibold text-amber-400">
                         <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                         {offer.rating.toFixed(2)}
@@ -2283,73 +2297,76 @@ export const P2pWorkspace = memo(function P2pWorkspace({
                         orders
                       </span>
                       <span className="tabular">
-                        ~<strong className="text-white">{offer.avgReleaseMin}m</strong> avg release
+                        ~<strong className="text-white">{offer.avgReleaseMin}m</strong>
                       </span>
-                    </div>
-
-                    {/* Liquidity & Fiat Limits */}
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 pl-9 text-[11px] text-muted">
-                      <span>
-                        Available{' '}
-                        <strong className="tabular text-white">
-                          {offer.availableCrypto.toFixed(crypto === 'USDT' ? 0 : 4)} {crypto}
-                        </strong>
-                      </span>
-                      <span>
-                        Limits{' '}
-                        <strong className="tabular text-white">
-                          {fiatSymbol}
-                          {offer.minFiat[fiat].toLocaleString()} – {fiatSymbol}
-                          {offer.maxFiat[fiat].toLocaleString()}
-                        </strong>
-                      </span>
-                    </div>
-
-                    {/* Payment Method Badges */}
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-9">
-                      {offer.methods.map((m) => (
-                        <span
-                          key={m}
-                          className={`rounded border border-line border-l-2 ${METHOD_ACCENT[m]} bg-bg-elevate px-2 py-0.5 text-[10px] font-semibold text-white`}
-                        >
-                          {m}
-                        </span>
-                      ))}
                     </div>
                   </div>
 
-                  {/* Price & Action CTA */}
-                  <div className="flex items-center justify-between gap-3 pl-9 sm:flex-col sm:items-end sm:pl-0">
-                    <div className="text-left sm:text-right">
-                      <div className="text-[10px] font-medium uppercase tracking-wider text-muted">
-                        Price ({fiat})
-                      </div>
-                      <div className="tabular text-base font-bold text-white">
-                        {fiatSymbol}
-                        {formatPrice(offer.unitFiatPrice, fiat)}
-                      </div>
+                  {/* Price */}
+                  <div>
+                    <div className="text-[10px] font-medium uppercase tracking-wider text-muted md:hidden">
+                      Price ({fiat})
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      {offer.isLocalUserAd && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteLocalAd(offer.id)}
-                          aria-label="Remove your local P2P ad"
-                          className="rounded-lg border border-line bg-bg-input p-2 text-muted transition-colors hover:border-bear/40 hover:text-bear"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
+                    <div className="tabular text-base font-bold text-white">
+                      {fiatSymbol}
+                      {formatPrice(offer.unitFiatPrice, fiat)}
+                    </div>
+                  </div>
+
+                  {/* Available / Limits */}
+                  <div className="space-y-0.5 text-[11px] text-muted">
+                    <div>
+                      Avail:{' '}
+                      <strong className="tabular text-white">
+                        {offer.availableCrypto.toFixed(crypto === 'USDT' ? 0 : 4)} {crypto}
+                      </strong>
+                    </div>
+                    <div>
+                      Limit:{' '}
+                      <strong className="tabular text-white">
+                        {fiatSymbol}
+                        {offer.minFiat[fiat].toLocaleString()} – {fiatSymbol}
+                        {offer.maxFiat[fiat].toLocaleString()}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {/* Payment Badges */}
+                  <div className="flex flex-wrap items-center gap-1">
+                    {offer.methods.map((m) => (
+                      <span
+                        key={m}
+                        className={`rounded-sm border border-line border-l-2 ${METHOD_ACCENT[m]} bg-bg-elevate px-1.5 py-0.5 text-[10px] font-semibold text-white dark:border-[#22252C] dark:bg-[#0A0B0D]`}
+                      >
+                        {m}
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Action CTA */}
+                  <div className="flex items-center justify-end gap-1.5">
+                    {offer.isLocalUserAd && (
                       <button
                         type="button"
-                        onClick={() => openOrderRoom(offer)}
-                        className={`rounded-xl px-4 py-1.5 text-xs font-bold text-onBrand transition-opacity hover:opacity-90 active:scale-[0.98] ${
-                          side === 'buy' ? 'bg-bull' : 'bg-bear'
-                        }`}
+                        onClick={() => handleDeleteLocalAd(offer.id)}
+                        aria-label="Remove your local P2P ad"
+                        className="rounded border border-line bg-bg-input p-2 text-muted transition-colors hover:border-bear/40 hover:text-bear dark:border-[#22252C] dark:bg-[#1E2026]"
                       >
-                        {side === 'buy' ? `Buy ${crypto}` : `Sell ${crypto}`}
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
-                    </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openOrderRoom(offer)}
+                      data-force-white="true"
+                      className={`rounded px-4 py-1.5 text-xs font-bold text-white transition-colors active:scale-[0.98] ${
+                        side === 'buy'
+                          ? 'bg-bull hover:bg-bullDim'
+                          : 'bg-bear hover:bg-bearDim'
+                      }`}
+                    >
+                      {side === 'buy' ? `Buy ${crypto}` : `Sell ${crypto}`}
+                    </button>
                   </div>
                 </div>
               ))}

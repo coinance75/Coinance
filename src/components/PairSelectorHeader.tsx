@@ -315,81 +315,82 @@ export const PairSelectorHeader = memo(function PairSelectorHeader({
 
   return (
     <div ref={rootRef} className="relative">
-      <div className="relative overflow-hidden rounded-xl border border-line bg-bg-card px-3 py-2 shadow-card md:px-4 md:py-2.5">
-        <div className="relative flex items-center gap-3">
+      <div className="relative overflow-hidden border border-line bg-bg-card px-2.5 py-1.5 dark:border-[#22252C] dark:bg-[#0A0B0D] md:px-3">
+        <div className="relative flex min-h-[36px] items-center gap-3">
           <button
             type="button"
             onClick={() => {
               setSpecsOpen(false);
               setOpen(true);
             }}
-            className="group flex shrink-0 items-center gap-2.5 rounded-lg border border-line bg-bg-elevate px-2.5 py-1.5 transition-colors hover:border-brand/50 hover:bg-bg-hover active:scale-[0.98]"
+            className="group flex shrink-0 items-center gap-2 rounded border border-line bg-bg-elevate px-2 py-1 transition-colors hover:border-brand/50 hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026]"
           >
-            <CoinIcon base={current.base} size={30} />
+            <CoinIcon base={current.base} size={24} />
             <div className="text-left">
               <div className="flex items-center gap-1.5">
-                <span className="font-display text-sm font-bold tracking-tight text-white md:text-base">
+                <span className="font-display text-sm font-bold tracking-tight text-white">
                   {current.base}
                   <span className="font-sans text-xs font-medium text-muted">/{current.quote}</span>
                 </span>
                 {current.isNewListing && (
-                  <span className="hidden rounded border border-emerald-500/35 bg-emerald-500/15 px-1 py-[1px] text-[9px] font-bold uppercase tracking-wider text-emerald-500 dark:text-emerald-300 sm:inline-flex">
+                  <span className="hidden rounded-sm border border-bull/35 bg-bull/15 px-1 py-[1px] text-[9px] font-bold uppercase tracking-wider text-bull sm:inline-flex">
                     NEW
                   </span>
                 )}
                 {isFuturesList && current.category !== 'Futures' && (
-                  <span className="hidden rounded border border-brand/30 bg-brand/10 px-1 py-[1px] text-[9px] font-bold uppercase tracking-wider text-brand sm:inline-flex">
+                  <span className="hidden rounded-sm border border-brand/30 bg-brand/10 px-1 py-[1px] text-[9px] font-bold uppercase tracking-wider text-brand sm:inline-flex">
                     Perp
                   </span>
                 )}
                 <span
-                  className={`hidden rounded border px-1 py-[1px] text-[9px] font-bold uppercase tracking-wider sm:inline-flex ${currentBadge.cls}`}
+                  className={`hidden rounded-sm border px-1 py-[1px] text-[9px] font-bold uppercase tracking-wider sm:inline-flex ${currentBadge.cls}`}
                 >
                   {currentBadge.label}
                 </span>
                 <ChevronDown className="h-3.5 w-3.5 text-muted transition-transform group-hover:translate-y-0.5 group-hover:text-brand" />
               </div>
-              <div className="text-[10px] leading-tight text-muted">{current.name}</div>
+              <div className="hidden text-[10px] leading-tight text-muted xl:block">{current.name}</div>
             </div>
           </button>
 
-          {/* Live price + dense OKX-style metrics */}
-          <div className="ml-auto flex items-center gap-3 overflow-x-auto no-scrollbar md:gap-5">
-            <div className="text-right">
+          {/* Live price + dense OKX-style 48px-grade metrics */}
+          <div className="flex min-w-0 flex-1 items-center gap-3 overflow-x-auto no-scrollbar md:gap-4">
+            <div>
               <PriceFlash
                 value={livePrice}
                 format={formatCurrentPrice}
-                className="tabular block text-sm font-bold tracking-tight md:text-base"
+                align="left"
+                className={`tabular block text-sm font-bold tracking-tight md:text-[15px] ${
+                  up ? 'text-bull' : 'text-bear'
+                }`}
               />
-              <div className="text-[10px] font-medium text-muted">Last Price</div>
+              <div className="px-1 text-[10px] font-medium text-muted">Last Price</div>
             </div>
 
             {markPrice !== undefined && markPrice > 0 && (
-              <div className="hidden text-right sm:block">
-                <div className="tabular inline-flex items-center gap-1 rounded border border-cyan/30 bg-cyan/10 px-1.5 py-0.5 text-xs font-semibold text-cyan-600 dark:text-cyan-300">
+              <div className="hidden sm:block">
+                <div className="tabular text-xs font-semibold text-white">
                   {prefix}
                   {formatPrice(markPrice, current.symbol)}
                 </div>
-                <div className="mt-0.5 text-[10px] font-medium text-muted">Mark Price</div>
+                <div className="text-[10px] font-medium text-muted">Mark Price</div>
               </div>
             )}
 
-            <div className="hidden h-6 w-px bg-line sm:block" />
+            <div className="hidden h-5 w-px bg-line dark:bg-[#22252C] sm:block" />
 
-            <div className="hidden text-right sm:block">
-              <span
-                className={`tabular inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold ${
-                  up
-                    ? 'border-bull/30 bg-bull/15 text-bull'
-                    : 'border-bear/30 bg-bear/15 text-bear'
+            <div className="hidden sm:block">
+              <div
+                className={`tabular text-xs font-semibold ${
+                  up ? 'text-bull' : 'text-bear'
                 }`}
               >
                 {formatPct(changePct)}
-              </span>
-              <div className="mt-0.5 text-[10px] font-medium text-muted">24h Change</div>
+              </div>
+              <div className="text-[10px] font-medium text-muted">24h Change</div>
             </div>
 
-            <div className="hidden text-right md:block">
+            <div className="hidden md:block">
               <div className="tabular text-xs font-semibold text-white">
                 {prefix}
                 {formatPrice(high24h, current.symbol)}
@@ -397,7 +398,7 @@ export const PairSelectorHeader = memo(function PairSelectorHeader({
               <div className="text-[10px] font-medium text-muted">24h High</div>
             </div>
 
-            <div className="hidden text-right md:block">
+            <div className="hidden md:block">
               <div className="tabular text-xs font-semibold text-white">
                 {prefix}
                 {formatPrice(low24h, current.symbol)}
@@ -405,59 +406,41 @@ export const PairSelectorHeader = memo(function PairSelectorHeader({
               <div className="text-[10px] font-medium text-muted">24h Low</div>
             </div>
 
-            <div className="hidden text-right lg:block">
+            <div className="hidden lg:block">
               <div className="tabular text-xs font-semibold text-white">
                 {prefix}
                 {formatCompact(volume24h)}
               </div>
               <div className="text-[10px] font-medium text-muted">24h Volume</div>
             </div>
-          </div>
-        </div>
 
-        {/* Instrument metadata pills + Contract Specs trigger */}
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-1.5 text-[10px]">
-          <span
-            className={`inline-flex items-center rounded border px-1.5 py-0.5 font-semibold uppercase tracking-wider ${assetClassMeta.cls}`}
-          >
-            {assetClassMeta.label}
-          </span>
-          <span className="tabular inline-flex items-center rounded border border-line bg-bg-elevate px-1.5 py-0.5 font-semibold text-white">
-            Max {current.maxLeverage}x
-          </span>
-          <span className="tabular hidden items-center rounded border border-line bg-bg-elevate px-1.5 py-0.5 text-muted sm:inline-flex">
-            Tick <strong className="ml-1 font-semibold text-white">{formatSpecDecimal(current.tickSize)}</strong>
-          </span>
-          <span className="tabular hidden items-center rounded border border-line bg-bg-elevate px-1.5 py-0.5 text-muted sm:inline-flex">
-            Lot <strong className="ml-1 font-semibold text-white">{formatSpecDecimal(current.lotSize)}</strong>
-          </span>
-          <span className="tabular hidden items-center rounded border border-line bg-bg-elevate px-1.5 py-0.5 text-muted md:inline-flex">
-            Min <strong className="ml-1 font-semibold text-white">{prefix}{formatSpecDecimal(current.minNotional)}</strong>
-          </span>
-          <span className="inline-flex items-center gap-1 rounded border border-line bg-bg-elevate px-1.5 py-0.5 text-muted">
-            <Clock className="h-2.5 w-2.5 text-brand" />
-            <span className="font-medium text-white">{compactTradingHours(current.tradingHours)}</span>
-          </span>
-          <span className="tabular hidden items-center rounded border border-line bg-bg-elevate px-1.5 py-0.5 text-muted lg:inline-flex">
-            Fee{' '}
-            <strong className="ml-1 font-semibold text-white">
-              {formatFeePct(current.makerFee)}/{formatFeePct(current.takerFee)}
-            </strong>
-          </span>
+            <div className="hidden h-5 w-px bg-line dark:bg-[#22252C] xl:block" />
+
+            <div className="hidden items-center gap-1.5 text-[10px] xl:flex">
+              <span className="tabular rounded-sm border border-brand/30 bg-brand/10 px-1.5 py-0.5 font-bold text-brand dark:border-[#B8FF00]/35 dark:bg-[#B8FF00]/10 dark:text-[#B8FF00]">
+                {current.maxLeverage}x
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-sm border border-line bg-bg-elevate px-1.5 py-0.5 text-muted dark:border-[#22252C] dark:bg-[#121316]">
+                <Clock className="h-2.5 w-2.5 text-muted" />
+                <span className="font-medium text-white">{compactTradingHours(current.tradingHours)}</span>
+              </span>
+            </div>
+          </div>
 
           <button
             type="button"
             onClick={() => setSpecsOpen((v) => !v)}
             aria-expanded={specsOpen}
             aria-label="Toggle contract specifications"
-            className={`ml-auto inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+            className={`ml-auto inline-flex shrink-0 items-center gap-1 rounded border px-2 py-1 text-[10px] font-semibold transition-colors ${
               specsOpen
-                ? 'border-brand/50 bg-brand/15 text-brand'
-                : 'border-line bg-bg-elevate text-muted hover:border-brand/40 hover:text-white'
+                ? 'border-brand bg-brand text-onBrand'
+                : 'border-line bg-bg-elevate text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]'
             }`}
           >
             <FileText className="h-3 w-3" />
-            Contract Specs
+            <span className="hidden sm:inline">Contract Specs</span>
+            <span className="sm:hidden">Specs</span>
             <ChevronDown
               className={`h-3 w-3 transition-transform duration-150 ${specsOpen ? 'rotate-180' : ''}`}
             />
@@ -465,18 +448,18 @@ export const PairSelectorHeader = memo(function PairSelectorHeader({
         </div>
 
         {/* Compact mobile 24h strip */}
-        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-1.5 text-[10px] sm:hidden">
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-1.5 text-[10px] dark:border-[#22252C] sm:hidden">
           <div className="flex items-center gap-1.5">
             <span className="text-muted">24h</span>
             <span
-              className={`tabular rounded px-1.5 py-0.5 font-semibold ${
+              className={`tabular rounded-sm px-1.5 py-0.5 font-semibold ${
                 up ? 'bg-bull/15 text-bull' : 'bg-bear/15 text-bear'
               }`}
             >
               {formatPct(changePct)}
             </span>
             {markPrice !== undefined && markPrice > 0 && (
-              <span className="tabular rounded border border-cyan/30 bg-cyan/10 px-1.5 py-0.5 font-semibold text-cyan-600 dark:text-cyan-300">
+              <span className="tabular rounded-sm border border-line bg-bg-elevate px-1.5 py-0.5 font-semibold text-white dark:border-[#22252C] dark:bg-[#121316]">
                 Mark {prefix}
                 {formatPrice(markPrice, current.symbol)}
               </span>
@@ -511,7 +494,7 @@ export const PairSelectorHeader = memo(function PairSelectorHeader({
         <div
           role="dialog"
           aria-label={`${current.base}/${current.quote} Contract Specifications`}
-          className="absolute left-0 right-0 top-full z-40 mt-1.5 rounded-xl border border-line bg-bg-card p-3.5 shadow-2xl sm:left-auto sm:w-[440px]"
+          className="absolute left-0 right-0 top-full z-40 mt-1 rounded border border-line bg-bg-card p-3.5 shadow-xl dark:border-[#22252C] dark:bg-[#121316] sm:left-auto sm:w-[440px]"
         >
           <div className="mb-2.5 flex items-center justify-between border-b border-line pb-2">
             <div>
@@ -603,8 +586,8 @@ export const PairSelectorHeader = memo(function PairSelectorHeader({
             className="fixed inset-0 z-50 bg-black/55"
             onClick={() => setOpen(false)}
           />
-          <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-line bg-bg-card shadow-2xl safe-top safe-bottom">
-            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+          <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-line bg-bg-card shadow-2xl safe-top safe-bottom dark:border-[#22252C] dark:bg-[#121316]">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3 dark:border-[#22252C]">
               <div>
                 <h3 className="font-display text-sm font-bold tracking-tight text-white">
                   Select Market Pair
@@ -617,14 +600,14 @@ export const PairSelectorHeader = memo(function PairSelectorHeader({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close pair switcher"
-                className="rounded-lg border border-line bg-bg-elevate p-1.5 text-muted transition-colors hover:border-brand/50 hover:text-white"
+                className="rounded border border-line bg-bg-elevate p-1.5 text-muted transition-colors hover:border-brand/50 hover:text-white dark:border-[#22252C] dark:bg-[#1E2026]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="space-y-2 border-b border-line px-4 py-2.5">
-              <div className="relative flex items-center rounded-lg border border-line bg-bg-input transition-colors focus-within:border-brand">
+            <div className="space-y-2 border-b border-line px-4 py-2.5 dark:border-[#22252C]">
+              <div className="relative flex items-center rounded border border-line bg-bg-input transition-colors focus-within:border-brand dark:border-[#22252C] dark:bg-[#1E2026]">
                 <Search className="pointer-events-none ml-3 h-3.5 w-3.5 shrink-0 text-muted" />
                 <input
                   autoFocus
