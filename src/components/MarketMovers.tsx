@@ -27,11 +27,11 @@ const TABS: { id: MarketMoverTab; label: string; icon: typeof Flame }[] = [
 const CATEGORY_BADGE: Record<MarketCategory, { label: string; cls: string }> = {
   'Crypto Major': {
     label: 'Major',
-    cls: 'border-brand/30 bg-brand/10 text-brand',
+    cls: 'border-line bg-bg-elevate text-white dark:border-[#22252C] dark:bg-[#17191E]',
   },
   'Crypto Minor': {
     label: 'Minor',
-    cls: 'border-line bg-bg-elevate text-muted',
+    cls: 'border-line bg-bg-elevate text-muted dark:border-[#22252C] dark:bg-[#17191E]',
   },
   'Metals & Commodities': {
     label: 'Metal/Oil',
@@ -43,7 +43,7 @@ const CATEGORY_BADGE: Record<MarketCategory, { label: string; cls: string }> = {
   },
   Futures: {
     label: 'Perp',
-    cls: 'border-brand/35 bg-brand/10 text-brand',
+    cls: 'border-brand/30 bg-brand/10 text-brand dark:border-[#B8FF00]/35 dark:bg-[#B8FF00]/10 dark:text-[#B8FF00]',
   },
 };
 
@@ -152,7 +152,7 @@ const MoverRowItem = memo(function MoverRowItem({
           onSelectSymbol?.(symbol);
         }
       }}
-      className="group grid w-full cursor-pointer grid-cols-[1.5fr_1fr_0.9fr] items-center gap-2 rounded-xl border border-transparent px-3 py-2 text-left transition-colors hover:border-line hover:bg-bg-elevate/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 md:grid-cols-[1.55fr_1fr_1fr_1fr_0.8fr_0.7fr]"
+      className="group grid w-full cursor-pointer grid-cols-[1.5fr_1fr_0.9fr] items-center gap-2 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-bg-hover dark:hover:bg-[#1E2026] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 md:grid-cols-[1.55fr_1fr_1fr_1fr_0.8fr_0.7fr]"
     >
       <div className="flex min-w-0 items-center gap-2.5">
         <CoinIcon base={base} size={30} />
@@ -202,11 +202,17 @@ const MoverRowItem = memo(function MoverRowItem({
       </div>
 
       <div className="hidden justify-end md:flex">
-        <Sparkline data={spark} width={74} height={26} />
+        <Sparkline
+          data={spark}
+          width={74}
+          height={26}
+          stroke={up ? '#00C076' : '#F6465D'}
+          fill={up ? 'rgba(0, 192, 118, 0.16)' : 'rgba(246, 70, 93, 0.16)'}
+        />
       </div>
 
       <div className="flex justify-end">
-        <span className="inline-flex items-center gap-1 rounded-lg border border-brand/25 bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand transition-colors group-hover:border-transparent group-hover:bg-brand group-hover:text-onBrand">
+        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-bg-elevate px-3 py-1 text-xs font-semibold text-white transition-colors group-hover:border-transparent group-hover:bg-brand group-hover:text-onBrand dark:border-[#22252C] dark:bg-[#17191E]">
           Trade{' '}
           <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </span>
@@ -247,7 +253,7 @@ export const MarketMovers = memo(function MarketMovers({ prices, onSelect }: Mar
   );
 
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-line bg-bg-card p-4 shadow-card md:p-6">
+    <section className="relative overflow-hidden rounded-2xl border border-line bg-bg-card p-4 dark:border-[#22252C] dark:bg-[#121316] md:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
@@ -264,7 +270,7 @@ export const MarketMovers = memo(function MarketMovers({ prices, onSelect }: Mar
           </p>
         </div>
 
-        <div className="flex items-center gap-1 overflow-x-auto rounded-xl border border-line bg-bg-elevate p-1 no-scrollbar">
+        <div className="flex items-center gap-1 overflow-x-auto rounded-lg border border-line bg-bg-base p-1 dark:border-[#22252C] dark:bg-[#0A0B0D] no-scrollbar">
           {TABS.map((t) => {
             const active = tab === t.id;
             const Icon = t.icon;
@@ -273,9 +279,9 @@ export const MarketMovers = memo(function MarketMovers({ prices, onSelect }: Mar
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? 'bg-brand text-onBrand shadow-sm'
+                    ? 'bg-brand text-onBrand'
                     : 'text-muted hover:text-white'
                 }`}
               >
@@ -296,10 +302,10 @@ export const MarketMovers = memo(function MarketMovers({ prices, onSelect }: Mar
               key={g}
               type="button"
               onClick={() => setGroup(g)}
-              className={`whitespace-nowrap rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+              className={`whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
                 active
-                  ? 'border-brand/50 bg-brand/15 text-brand'
-                  : 'border-line bg-bg-elevate text-muted hover:text-white'
+                  ? 'border-brand/40 bg-brand/10 text-brand dark:border-[#B8FF00]/45 dark:bg-[#B8FF00]/10 dark:text-[#B8FF00]'
+                  : 'border-line bg-bg-elevate text-muted hover:text-white dark:border-[#22252C] dark:bg-[#17191E]'
               }`}
             >
               {g}
@@ -309,7 +315,7 @@ export const MarketMovers = memo(function MarketMovers({ prices, onSelect }: Mar
       </div>
 
       {/* Column headers */}
-      <div className="mt-3 grid grid-cols-[1.5fr_1fr_0.9fr] items-center gap-2 border-b border-line px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted md:grid-cols-[1.55fr_1fr_1fr_1fr_0.8fr_0.7fr]">
+      <div className="mt-3 grid grid-cols-[1.5fr_1fr_0.9fr] items-center gap-2 border-b border-line px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted dark:border-[#22252C] md:grid-cols-[1.55fr_1fr_1fr_1fr_0.8fr_0.7fr]">
         <div>Pair</div>
         <div className="text-right">24h Change</div>
         <div className="hidden text-right md:block">24h High / Low</div>
@@ -319,7 +325,7 @@ export const MarketMovers = memo(function MarketMovers({ prices, onSelect }: Mar
       </div>
 
       {/* Rows — no AnimatePresence / motion re-mount thrashing */}
-      <div className="mt-1 space-y-0.5">
+      <div className="divide-y divide-line/60 dark:divide-[#22252C]">
         {rows.map((coin) => (
           <MoverRowItem
             key={coin.symbol}

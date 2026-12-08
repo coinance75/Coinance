@@ -20,11 +20,7 @@ const ITEMS: { id: Page; label: string; icon: typeof Home }[] = [
 
 export function BottomNav({ page, onNavigate, isLoggedIn, onAuthClick, onProfileClick }: BottomNavProps) {
   return (
-    <nav className="glass-header fixed inset-x-0 bottom-0 z-40 border-b-0 border-t border-line/70 backdrop-blur-2xl md:hidden safe-bottom no-select">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent dark:via-white/15"
-      />
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white dark:border-[#22252C] dark:bg-[#0A0B0D] md:hidden safe-bottom no-select">
       <div className="mx-auto flex h-16 max-w-md items-stretch justify-between px-2">
         {ITEMS.map((item) => {
           const active = page === item.id;
@@ -38,19 +34,19 @@ export function BottomNav({ page, onNavigate, isLoggedIn, onAuthClick, onProfile
               {active && (
                 <motion.div
                   layoutId="bottom-nav-pill"
-                  className="absolute top-0 h-1 w-8 rounded-b-full bg-brand shadow-[0_0_10px_rgba(251,85,119,0.65)]"
+                  className="absolute top-0 h-[3px] w-8 rounded-b-full bg-brand dark:bg-[#B8FF00]"
                   transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                 />
               )}
               <Icon
                 className={`h-[22px] w-[22px] transition-colors ${
-                  active ? 'text-brand drop-shadow-[0_0_8px_rgba(251,85,119,0.35)]' : 'text-muted'
+                  active ? 'text-brand dark:text-[#FFFFFF]' : 'text-muted'
                 }`}
                 strokeWidth={active ? 2.4 : 2}
               />
               <span
                 className={`text-[10px] font-medium transition-colors ${
-                  active ? 'font-semibold text-brand' : 'text-muted'
+                  active ? 'font-semibold text-brand dark:text-[#FFFFFF]' : 'text-muted'
                 }`}
               >
                 {item.label}
@@ -64,7 +60,7 @@ export function BottomNav({ page, onNavigate, isLoggedIn, onAuthClick, onProfile
           className="relative flex flex-1 flex-col items-center justify-center gap-1 py-1.5"
         >
           {isLoggedIn ? (
-            <div className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-gradient-to-br from-brand to-brand-400 text-[10px] font-bold text-onBrand shadow-[0_0_10px_rgba(251,85,119,0.35)]">
+            <div className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-brand text-[10px] font-bold text-onBrand">
               <User className="h-3.5 w-3.5" />
             </div>
           ) : (
