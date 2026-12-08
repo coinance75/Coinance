@@ -1,16 +1,20 @@
 import { memo, useCallback } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Sun, Moon, CreditCard, Users, Landmark, ArrowUpRight } from 'lucide-react';
 import type { Coin, OnRampMode, Page, TickerPrice } from '@/types';
-import { TICKER_SYMBOLS } from '@/data/coins';
+import { COIN_BY_SYMBOL, COINS, TICKER_SYMBOLS } from '@/data/coins';
 import { useTheme } from '@/context/ThemeContext';
 import { HeroBanner } from '@/components/HeroBanner';
 import { TickerStrip } from '@/components/TickerStrip';
 import { MarketMovers } from '@/components/MarketMovers';
 import { AnnouncementStrip } from '@/components/home/AnnouncementStrip';
+import { LandingStorySection } from '@/components/home/LandingStorySection';
 import { CrossPlatformShowcase } from '@/components/home/CrossPlatformShowcase';
 import { PortalFooterAndTrust } from '@/components/home/PortalFooterAndTrust';
 import { CoinanceLogo } from '@/components/CoinanceLogo';
 import { StreamStatusBadge } from '@/components/StreamStatusBadge';
+import { WorkspaceModeBar, type WorkspaceModeId } from '@/components/WorkspaceModeBar';
+import { PRESS_TAP, SPRING_SNAPPY } from '@/motion/tokens';
 
 interface HomePageProps {
   prices?: Record<string, TickerPrice>;
@@ -58,8 +62,49 @@ export const HomePage = memo(function HomePage({
   onAdminLoginClick,
 }: HomePageProps) {
   const { theme, toggleTheme, workspaceMode, toggleWorkspaceMode } = useTheme();
+  const shouldReduceMotion = Boolean(useReducedMotion());
 
   const handleGoHome = useCallback(() => onNavigate('home'), [onNavigate]);
+  const handleWorkspaceQuickSelect = useCallback(
+    (mode: WorkspaceModeId) => {
+      if (mode === 'spot') {
+        onNavigate('trade');
+        return;
+      }
+      if (mode === 'futures') {
+        onNavigate('futures');
+        return;
+      }
+      if (mode === 'forex') {
+        const eurUsd =
+          COIN_BY_SYMBOL.EURUSD ??
+          COINS.find((c) => c.symbol === 'EURUSD' || c.assetClass === 'forex');
+        if (eurUsd) {
+          onSelectCoin(eurUsd);
+          return;
+        }
+        onNavigate('trade');
+        return;
+      }
+      if (mode === 'p2p') {
+        onNavigate('p2p');
+        return;
+      }
+      if (mode === 'convert') {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('coinance:navigate', {
+              detail: { page: 'assets', tab: 'convert' },
+            }),
+          );
+        }
+        onNavigate('assets');
+        return;
+      }
+      onNavigate('assets');
+    },
+    [onNavigate, onSelectCoin],
+  );
   const handleDeposit = useCallback(
     () => (onOpenOnRamp ? onOpenOnRamp('bank') : onNavigate('assets')),
     [onOpenOnRamp, onNavigate],
@@ -83,22 +128,23 @@ export const HomePage = memo(function HomePage({
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 pb-nav pt-4 md:space-y-5 md:px-6 md:pt-5">
-      {/* Mobile brand header with Workspace Mode, Theme toggle & Auth */}
-      <div className="flex items-center justify-between gap-1.5 md:hidden">
-        <button
+      {/* Mobile brand header with Workspace Mode, Theme toggle & Auth (44px+ hit targets) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 md:hidden">
+        <motion.button
           type="button"
+          whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
           onClick={handleGoHome}
           aria-label="Go to Coinance Home"
-          className="flex min-w-0 shrink items-center rounded-xl py-1 pr-1 active:scale-[0.98]"
+          className="flex min-h-[44px] min-w-0 shrink items-center rounded-xl py-1 pr-1"
         >
           <CoinanceLogo size="sm" />
-        </button>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-          <StreamStatusBadge compact />
+        </motion.button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <StreamStatusBadge compact className="hidden min-[390px]:inline-flex" />
           <div
             role="group"
             aria-label="Workspace mode"
-            className="flex h-8 items-center rounded-lg border border-line bg-bg-card p-0.5 text-[10px] font-semibold dark:border-[#22252C] dark:bg-[#121316] sm:h-9"
+            className="flex min-h-[44px] items-center rounded-xl border border-line bg-bg-card p-1 text-[11px] font-semibold dark:border-[#22252C] dark:bg-[#121316]"
           >
             <button
               type="button"
@@ -106,7 +152,7 @@ export const HomePage = memo(function HomePage({
                 if (workspaceMode !== 'pro') toggleWorkspaceMode();
               }}
               aria-pressed={workspaceMode === 'pro'}
-              className={`rounded-md px-1.5 py-1 transition-colors ${
+              className={`min-h-[36px] rounded-lg px-2 py-1 transition-colors ${
                 workspaceMode === 'pro'
                   ? 'bg-brand text-onBrand'
                   : 'text-muted hover:text-white'
@@ -120,7 +166,7 @@ export const HomePage = memo(function HomePage({
                 if (workspaceMode !== 'simple') toggleWorkspaceMode();
               }}
               aria-pressed={workspaceMode === 'simple'}
-              className={`rounded-md px-1.5 py-1 transition-colors ${
+              className={`min-h-[36px] rounded-lg px-2 py-1 transition-colors ${
                 workspaceMode === 'simple'
                   ? 'bg-brand text-onBrand'
                   : 'text-muted hover:text-white'
@@ -129,23 +175,34 @@ export const HomePage = memo(function HomePage({
               Simple
             </button>
           </div>
-          <button
+          <motion.button
             type="button"
+            whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+            transition={SPRING_SNAPPY}
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-bg-card text-muted transition-colors hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316] sm:h-9 sm:w-9"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-bg-card text-muted transition-colors hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316]"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
-          <button
+          </motion.button>
+          <motion.button
             type="button"
+            whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+            transition={SPRING_SNAPPY}
             onClick={handleMobileAccountClick}
-            className="rounded-full bg-brand px-3 py-1.5 text-[11px] font-semibold text-onBrand transition-opacity hover:opacity-90 active:scale-[0.98] sm:px-4 sm:py-2 sm:text-xs"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-brand px-4 py-2 text-xs font-semibold text-onBrand transition-opacity hover:opacity-90"
           >
             {isLoggedIn ? 'Account' : 'Log in'}
-          </button>
+          </motion.button>
         </div>
       </div>
+
+      {/* Multi-Asset Workspace Quick Switcher */}
+      <WorkspaceModeBar
+        active="spot"
+        layoutId="home-workspace-mode-bar"
+        onSelect={handleWorkspaceQuickSelect}
+      />
 
       <HeroBanner
         isLoggedIn={isLoggedIn}
@@ -161,11 +218,13 @@ export const HomePage = memo(function HomePage({
         {ONRAMP_CARDS.map((item) => {
           const Icon = item.icon;
           return (
-            <button
+            <motion.button
               key={item.mode}
               type="button"
+              whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+              transition={SPRING_SNAPPY}
               onClick={() => onOpenOnRamp?.(item.mode)}
-              className="group flex w-full items-center justify-between rounded-2xl border border-line bg-bg-card px-4 py-3.5 text-left transition-colors hover:border-brand/40 hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] active:scale-[0.99]"
+              className="apple-glass-card group flex min-h-[44px] w-full items-center justify-between rounded-2xl px-4 py-3.5 text-left transition-colors hover:border-brand/40 hover:bg-bg-hover dark:hover:bg-[#1E2026]"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-bg-elevate text-white dark:border-[#22252C] dark:bg-[#17191E] dark:text-[#B8FF00]">
@@ -179,7 +238,7 @@ export const HomePage = memo(function HomePage({
                 </div>
               </div>
               <ArrowUpRight className="h-4 w-4 shrink-0 text-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white dark:group-hover:text-[#B8FF00]" />
-            </button>
+            </motion.button>
           );
         })}
       </div>
@@ -191,6 +250,12 @@ export const HomePage = memo(function HomePage({
       </div>
 
       <MarketMovers onSelect={onSelectCoin} />
+
+      <LandingStorySection
+        onNavigate={onNavigate}
+        onSelectCoin={onSelectCoin}
+        onAuthClick={onAuthClick}
+      />
 
       <CrossPlatformShowcase
         onNavigate={onNavigate}

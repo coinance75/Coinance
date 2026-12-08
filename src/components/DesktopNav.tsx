@@ -24,13 +24,14 @@ import {
   ExternalLink,
   Landmark,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { OnRampMode, Page } from '@/types';
 import { useTheme } from '@/context/ThemeContext';
 import { CoinanceLogo } from '@/components/CoinanceLogo';
 import { QrMatrixSvg } from '@/components/DownloadAppModal';
 import { StreamStatusBadge } from '@/components/StreamStatusBadge';
 import { useStreamTelemetry } from '@/hooks/useMarketStore';
+import { PRESS_TAP, SPRING_APPLE } from '@/motion/tokens';
 
 interface DesktopNavProps {
   page: Page;
@@ -79,11 +80,26 @@ export function DesktopNav({
   onSignOut,
 }: DesktopNavProps) {
   const { theme, toggleTheme, workspaceMode, toggleWorkspaceMode } = useTheme();
+  const shouldReduceMotion = Boolean(useReducedMotion());
+  const [scrolled, setScrolled] = useState(() =>
+    typeof window !== 'undefined' ? window.scrollY > 24 : false,
+  );
   const [notifOpen, setNotifOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<'buy' | 'trade' | null>(null);
   const navRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleScroll = () => {
+      const next = window.scrollY > 24;
+      setScrolled((prev) => (prev === next ? prev : next));
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
   const isNative = Capacitor.isNativePlatform();
   const apkUrl = import.meta.env.VITE_APK_DOWNLOAD_URL?.trim() || '/downloads/coinance-latest.apk';
   const playStoreUrl = import.meta.env.VITE_PLAY_STORE_URL?.trim() || '';
@@ -127,32 +143,42 @@ export function DesktopNav({
   };
 
   return (
-    <header className="sticky top-0 z-40 hidden border-b border-line bg-white dark:border-[#1E2026] dark:bg-[#0A0B0D] md:block safe-top">
+    <header
+      className={`apple-glass-nav sticky top-0 z-40 hidden bg-white/85 dark:bg-[#0A0B0D]/80 md:block safe-top transition-shadow duration-200 ${
+        scrolled
+          ? 'shadow-[0_6px_24px_-12px_rgba(10,11,13,0.18)] dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.65)]'
+          : ''
+      }`}
+    >
       <div
         ref={navRef}
-        className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 safe-left safe-right lg:gap-3.5 lg:px-6 xl:gap-4"
+        className={`mx-auto flex max-w-7xl items-center gap-2 px-4 safe-left safe-right transition-[height] duration-200 ease-apple lg:gap-3.5 lg:px-6 xl:gap-4 ${
+          scrolled ? 'h-14' : 'h-16'
+        }`}
       >
-        <button
+        <motion.button
           type="button"
+          whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
           onClick={handleGoHome}
           aria-label="Go to Coinance Home"
-          className="group -ml-2 flex shrink-0 items-center rounded-lg px-2 py-1 transition-colors hover:bg-bg-hover dark:hover:bg-[#1E2026] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 active:scale-[0.98]"
+          className="group -ml-2 flex shrink-0 items-center rounded-lg px-2 py-1 transition-colors hover:bg-bg-hover dark:hover:bg-[#1E2026] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
         >
           <CoinanceLogo
             size="md"
             markClassName="transition-transform duration-200 group-hover:scale-105"
             wordmarkClassName="transition-colors group-hover:text-white"
           />
-        </button>
+        </motion.button>
 
         {/* Primary Exchange Navigation */}
         <nav className="flex min-w-0 items-center gap-0.5 lg:gap-1">
           {/* Buy Crypto dropdown */}
           <div className="relative">
-            <button
+            <motion.button
               type="button"
+              whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
               onClick={() => setOpenDropdown((d) => (d === 'buy' ? null : 'buy'))}
-              className={`flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-bg-hover dark:hover:bg-[#1E2026] lg:px-3 ${
+              className={`flex items-center gap-1 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-bg-hover dark:hover:bg-[#1E2026] lg:px-3 ${
                 openDropdown === 'buy' ? 'bg-bg-hover text-white dark:bg-[#1E2026]' : 'text-muted hover:text-white'
               }`}
             >
@@ -162,7 +188,7 @@ export function DesktopNav({
                   openDropdown === 'buy' ? 'rotate-180 text-white' : ''
                 }`}
               />
-            </button>
+            </motion.button>
             <AnimatePresence>
               {openDropdown === 'buy' && (
                 <motion.div
@@ -276,41 +302,47 @@ export function DesktopNav({
             </AnimatePresence>
           </div>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
             onClick={() => {
               closeAll();
               onNavigate('markets');
             }}
-            className={`relative whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-bg-hover dark:hover:bg-[#1E2026] lg:px-3 ${
+            className={`relative whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-bg-hover/70 dark:hover:bg-[#1E2026]/70 lg:px-3 ${
               page === 'markets' ? 'text-white' : 'text-muted hover:text-white'
             }`}
           >
-            <span className="flex items-center gap-1.5">
+            {page === 'markets' && <NavActivePill reduced={shouldReduceMotion} />}
+            <span className="relative z-10 flex items-center gap-1.5">
               <LayoutDashboard className="h-3.5 w-3.5" />
               Markets
             </span>
-            {page === 'markets' && <NavUnderline />}
-          </button>
+          </motion.button>
 
           {/* Trade dropdown (Spot / Futures / Copy / Fees) */}
           <div className="relative">
-            <button
+            <motion.button
               type="button"
+              whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
               onClick={() => setOpenDropdown((d) => (d === 'trade' ? null : 'trade'))}
-              className={`relative flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-bg-hover dark:hover:bg-[#1E2026] lg:px-3 ${
+              className={`relative flex items-center gap-1 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-bg-hover/70 dark:hover:bg-[#1E2026]/70 lg:px-3 ${
                 page === 'trade' || page === 'futures' ? 'text-white' : 'text-muted hover:text-white'
               }`}
             >
-              <CandlestickChart className="h-3.5 w-3.5" />
-              Trade
-              <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                  openDropdown === 'trade' ? 'rotate-180 text-white' : ''
-                }`}
-              />
-              {(page === 'trade' || page === 'futures') && <NavUnderline />}
-            </button>
+              {(page === 'trade' || page === 'futures') && (
+                <NavActivePill reduced={shouldReduceMotion} />
+              )}
+              <span className="relative z-10 flex items-center gap-1">
+                <CandlestickChart className="h-3.5 w-3.5" />
+                Trade
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                    openDropdown === 'trade' ? 'rotate-180 text-white' : ''
+                  }`}
+                />
+              </span>
+            </motion.button>
             <AnimatePresence>
               {openDropdown === 'trade' && (
                 <motion.div
@@ -391,8 +423,9 @@ export function DesktopNav({
             </AnimatePresence>
           </div>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
             onClick={() => {
               closeAll();
               if (onOpenP2pPage) {
@@ -401,33 +434,34 @@ export function DesktopNav({
                 onNavigate('p2p');
               }
             }}
-            className={`relative whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-bg-hover dark:hover:bg-[#1E2026] lg:px-3 ${
+            className={`relative whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-bg-hover/70 dark:hover:bg-[#1E2026]/70 lg:px-3 ${
               page === 'p2p' ? 'text-white' : 'text-muted hover:text-white'
             }`}
           >
-            <span className="flex items-center gap-1.5">
+            {page === 'p2p' && <NavActivePill reduced={shouldReduceMotion} />}
+            <span className="relative z-10 flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5" />
               P2P
             </span>
-            {page === 'p2p' && <NavUnderline />}
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
             onClick={() => {
               closeAll();
               onNavigate('assets');
             }}
-            className={`relative whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-bg-hover dark:hover:bg-[#1E2026] lg:px-3 ${
+            className={`relative whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-bg-hover/70 dark:hover:bg-[#1E2026]/70 lg:px-3 ${
               page === 'assets' ? 'text-white' : 'text-muted hover:text-white'
             }`}
           >
-            <span className="flex items-center gap-1.5">
+            {page === 'assets' && <NavActivePill reduced={shouldReduceMotion} />}
+            <span className="relative z-10 flex items-center gap-1.5">
               <Wallet className="h-3.5 w-3.5" />
               Assets
             </span>
-            {page === 'assets' && <NavUnderline />}
-          </button>
+          </motion.button>
         </nav>
 
         {/* Right utilities */}
@@ -498,20 +532,22 @@ export function DesktopNav({
           </div>
 
           {/* Theme toggle (Light / Dark) */}
-          <button
+          <motion.button
             type="button"
+            whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-bg-card text-muted transition-colors hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] active:scale-95"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-bg-card text-muted transition-colors hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026]"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
+          </motion.button>
 
           {/* Mobile App QR popover (web only) */}
           {!isNative && (
-            <button
+            <motion.button
               type="button"
+              whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
               onClick={() => {
                 setQrOpen((q) => !q);
                 setNotifOpen(false);
@@ -519,18 +555,19 @@ export function DesktopNav({
                 setOpenDropdown(null);
               }}
               aria-label="Mobile App"
-              className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors active:scale-95 ${
+              className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
                 qrOpen
                   ? 'border-brand/50 bg-bg-hover text-white dark:border-white/35 dark:bg-[#1E2026]'
                   : 'border-line bg-bg-card text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026]'
               }`}
             >
               <Smartphone className="h-4 w-4" />
-            </button>
+            </motion.button>
           )}
 
-          <button
+          <motion.button
             type="button"
+            whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
             onClick={() => {
               setNotifOpen((o) => !o);
               setMenuOpen(false);
@@ -538,57 +575,62 @@ export function DesktopNav({
               setOpenDropdown(null);
             }}
             aria-label="Notifications"
-            className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors active:scale-95 ${
+            className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
               notifOpen
                 ? 'border-brand/50 bg-bg-hover text-white dark:border-white/35 dark:bg-[#1E2026]'
                 : 'border-line bg-bg-card text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026]'
             }`}
           >
             <Bell className="h-4 w-4" />
-          </button>
+          </motion.button>
 
           {isLoggedIn ? (
             <>
-              <button
+              <motion.button
                 type="button"
+                whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
                 onClick={onProfileClick}
-                className="flex h-8 items-center gap-2 rounded-full border border-line bg-bg-card px-2.5 text-xs font-medium text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] active:scale-[0.98]"
+                className="flex h-8 items-center gap-2 rounded-full border border-line bg-bg-card px-2.5 text-xs font-medium text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026]"
               >
                 <div className="flex h-5 w-5 items-center justify-center rounded-full bg-brand text-[11px] font-bold text-onBrand">
                   {(displayName ?? '?')[0].toUpperCase()}
                 </div>
                 <span className="max-w-[92px] truncate">{displayName ?? 'Account'}</span>
-              </button>
-              <button
+              </motion.button>
+              <motion.button
                 type="button"
+                whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
                 onClick={onSignOut}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-bg-card text-muted transition-colors hover:border-bear/40 hover:bg-bear/10 hover:text-bear dark:border-[#22252C] dark:bg-[#121316] active:scale-95"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-bg-card text-muted transition-colors hover:border-bear/40 hover:bg-bear/10 hover:text-bear dark:border-[#22252C] dark:bg-[#121316]"
                 aria-label="Log out"
               >
                 <LogOut className="h-4 w-4" />
-              </button>
+              </motion.button>
             </>
           ) : (
             <div className="flex items-center gap-1.5">
-              <button
+              <motion.button
                 type="button"
+                whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
                 onClick={() => onAuthClick('login')}
-                className="flex h-8 items-center whitespace-nowrap rounded-full border border-line bg-bg-card px-3.5 text-xs font-semibold text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] active:scale-[0.98]"
+                className="flex h-8 items-center whitespace-nowrap rounded-full border border-line bg-bg-card px-3.5 text-xs font-semibold text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026]"
               >
                 Log in
-              </button>
-              <button
+              </motion.button>
+              <motion.button
                 type="button"
+                whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
                 onClick={() => onAuthClick('signup')}
-                className="flex h-8 items-center whitespace-nowrap rounded-full bg-brand px-4 text-xs font-semibold text-onBrand transition-opacity hover:opacity-90 active:scale-[0.98]"
+                className="flex h-8 items-center whitespace-nowrap rounded-full bg-brand px-4 text-xs font-semibold text-onBrand transition-opacity hover:opacity-90"
               >
                 Sign up
-              </button>
+              </motion.button>
             </div>
           )}
 
-          <button
+          <motion.button
             type="button"
+            whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
             onClick={() => {
               setMenuOpen((o) => !o);
               setNotifOpen(false);
@@ -596,14 +638,14 @@ export function DesktopNav({
               setOpenDropdown(null);
             }}
             aria-label="Quick menu"
-            className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors active:scale-95 ${
+            className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
               menuOpen
                 ? 'border-brand/50 bg-bg-hover text-white dark:border-white/35 dark:bg-[#1E2026]'
                 : 'border-line bg-bg-card text-muted hover:border-brand/40 hover:text-white dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026]'
             }`}
           >
             <Menu className="h-4 w-4" />
-          </button>
+          </motion.button>
 
           {/* App QR Popover */}
           <AnimatePresence>
@@ -931,12 +973,13 @@ export function DesktopNav({
   );
 }
 
-function NavUnderline() {
+function NavActivePill({ reduced }: { reduced: boolean }) {
   return (
-    <motion.div
-      layoutId="nav-underline"
-      className="absolute inset-x-2 -bottom-[12px] h-[2px] rounded-full bg-brand dark:bg-[#B8FF00]"
-      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+    <motion.span
+      layoutId="desktop-nav-active-pill"
+      aria-hidden="true"
+      transition={reduced ? { duration: 0.01 } : SPRING_APPLE}
+      className="absolute inset-0 rounded-xl bg-bg-hover shadow-[0_1px_2px_rgba(10,11,13,0.06)] dark:bg-[#1E2026] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]"
     />
   );
 }

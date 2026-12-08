@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -8,11 +8,13 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import type { Page } from '@/types';
 import { COINS } from '@/data/coins';
 import { CoinIcon } from '@/components/CoinIcon';
 import Glass3DTilt from '@/components/ui/Glass3DTilt';
+import { AnimatedCounter } from '@/motion/MotionPrimitives';
+import { EASE_APPLE, PRESS_TAP, SPRING_SNAPPY } from '@/motion/tokens';
 
 interface HeroBannerProps {
   isLoggedIn?: boolean;
@@ -74,8 +76,23 @@ export function HeroBanner({
   onSignUpClick,
   onNavigate,
 }: HeroBannerProps) {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = Boolean(useReducedMotion());
   const [quickContact, setQuickContact] = useState('');
+  const heroRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const vaultParallaxY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    [0, shouldReduceMotion ? 0 : -24],
+  );
+  const vaultParallaxScale = useTransform(
+    scrollYProgress,
+    [0, 1],
+    [1, shouldReduceMotion ? 1 : 0.985],
+  );
 
   const handleQuickSignup = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -106,7 +123,10 @@ export function HeroBanner({
   };
 
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-line bg-bg-card p-5 dark:border-[#22252C] dark:bg-[#0A0B0D] md:p-8">
+    <section
+      ref={heroRef}
+      className="apple-glass-card relative overflow-hidden rounded-3xl p-5 md:p-8 lg:p-10"
+    >
       {/* Crisp subtle hairline top accent */}
       <div
         aria-hidden="true"
@@ -116,9 +136,9 @@ export function HeroBanner({
       <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.12fr_0.88fr]">
         <div>
           <motion.div
-            initial={{ opacity: 0, y: 8 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: shouldReduceMotion ? 0.01 : 0.35, ease: EASE_APPLE }}
           >
             <span className="inline-flex items-center gap-2 rounded-full border border-line bg-bg-elevate px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted dark:border-[#22252C] dark:bg-[#121316]">
               <span className="h-1.5 w-1.5 rounded-full bg-bull" />
@@ -127,49 +147,67 @@ export function HeroBanner({
           </motion.div>
 
           <motion.h1
-            initial={{ opacity: 0, y: 10 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.04 }}
-            className="font-display mt-4 text-3xl font-bold leading-[1.08] tracking-tight text-white md:text-5xl"
+            transition={{
+              duration: shouldReduceMotion ? 0.01 : 0.42,
+              delay: shouldReduceMotion ? 0 : 0.04,
+              ease: EASE_APPLE,
+            }}
+            className="font-display mt-4 text-4xl font-bold leading-[1.03] tracking-[-0.03em] text-white sm:text-5xl lg:text-[64px] xl:text-[72px]"
           >
             Trade smarter with Coinance
           </motion.h1>
 
           <motion.p
-            initial={{ opacity: 0, y: 10 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.08 }}
-            className="mt-3.5 max-w-lg text-sm leading-relaxed text-muted md:text-base"
+            transition={{
+              duration: shouldReduceMotion ? 0.01 : 0.4,
+              delay: shouldReduceMotion ? 0 : 0.08,
+              ease: EASE_APPLE,
+            }}
+            className="mt-4 max-w-lg text-sm leading-relaxed text-muted md:text-base"
           >
             Low-latency spot execution and 125x perpetual futures across{' '}
-            <span className="tabular font-semibold text-white">{COINS.length}</span> live markets with
-            real-time Binance feeds and segregated ledger custody.
+            <span className="tabular font-semibold text-white">
+              <AnimatedCounter value={COINS.length} />
+            </span>{' '}
+            live markets with real-time Binance feeds and segregated ledger custody.
           </motion.p>
 
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.12 }}
+            transition={{
+              duration: shouldReduceMotion ? 0.01 : 0.4,
+              delay: shouldReduceMotion ? 0 : 0.12,
+              ease: EASE_APPLE,
+            }}
             className="mt-6"
           >
             {isLoggedIn ? (
               <div className="flex flex-wrap items-center gap-3">
-                <button
+                <motion.button
                   type="button"
+                  whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+                  transition={SPRING_SNAPPY}
                   onClick={onBuyCrypto}
-                  className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-onBrand transition-opacity hover:opacity-90 active:scale-[0.98]"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-onBrand transition-opacity hover:opacity-90"
                 >
                   Start Trading
                   <ArrowRight className="h-4 w-4" />
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   type="button"
+                  whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+                  transition={SPRING_SNAPPY}
                   onClick={onDeposit}
-                  className="inline-flex items-center gap-2 rounded-full border border-line bg-bg-elevate px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] active:scale-[0.98]"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-bg-elevate px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026]"
                 >
                   <ArrowDownToLine className="h-4 w-4 text-white dark:text-[#B8FF00]" />
                   Deposit
-                </button>
+                </motion.button>
               </div>
             ) : (
               <div className="space-y-3">
@@ -185,31 +223,37 @@ export function HeroBanner({
                     aria-label="Email or mobile number for instant signup"
                     className="h-11 flex-1 rounded-full border border-line bg-bg-input px-4 text-sm text-white placeholder:text-muted focus:border-brand/50 focus:outline-none dark:border-[#22252C] dark:bg-[#121316] sm:h-10 sm:border-0 sm:bg-transparent sm:px-3.5 dark:sm:bg-transparent"
                   />
-                  <button
+                  <motion.button
                     type="submit"
-                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-brand px-6 text-sm font-semibold text-onBrand transition-opacity hover:opacity-90 active:scale-[0.98] sm:h-10"
+                    whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+                    transition={SPRING_SNAPPY}
+                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-brand px-6 text-sm font-semibold text-onBrand transition-opacity hover:opacity-90 sm:h-10"
                   >
                     Get Started
                     <ArrowRight className="h-4 w-4" />
-                  </button>
+                  </motion.button>
                 </form>
 
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+                    transition={SPRING_SNAPPY}
                     onClick={onDeposit}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg-elevate px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] active:scale-[0.98]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-bg-elevate px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] sm:min-h-0"
                   >
                     <ArrowDownToLine className="h-3.5 w-3.5 text-white dark:text-[#B8FF00]" />
                     Deposit Funds
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     type="button"
+                    whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+                    transition={SPRING_SNAPPY}
                     onClick={() => onAuthClick?.('login')}
-                    className="inline-flex items-center rounded-full border border-transparent px-3 py-2 text-xs font-semibold text-muted transition-colors hover:text-white"
+                    className="inline-flex min-h-[44px] items-center rounded-full border border-transparent px-3 py-2 text-xs font-semibold text-muted transition-colors hover:text-white sm:min-h-0"
                   >
                     Already have an account? Log in
-                  </button>
+                  </motion.button>
                 </div>
               </div>
             )}
@@ -219,50 +263,63 @@ export function HeroBanner({
           <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-muted">
             <span className="text-[10px] font-semibold uppercase tracking-wider">Explore</span>
             <div className="h-px w-4 bg-line dark:bg-[#22252C]" />
-            <button
+            <motion.button
               type="button"
+              whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+              transition={SPRING_SNAPPY}
               onClick={() => onNavigate?.('trade')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg-elevate px-3 py-1.5 font-medium text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] active:scale-[0.98]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line bg-bg-elevate px-3 py-1.5 font-medium text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] sm:min-h-0"
             >
               <CandlestickChart className="h-3.5 w-3.5 text-white dark:text-[#B8FF00]" /> Spot
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+              transition={SPRING_SNAPPY}
               onClick={() => onNavigate?.('futures')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg-elevate px-3 py-1.5 font-medium text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] active:scale-[0.98]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line bg-bg-elevate px-3 py-1.5 font-medium text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] sm:min-h-0"
             >
               <TrendingUp className="h-3.5 w-3.5 text-bull" /> Futures 125x
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+              transition={SPRING_SNAPPY}
               onClick={() => onNavigate?.('futures')}
-              className="hidden items-center gap-1.5 rounded-lg border border-line bg-bg-elevate px-3 py-1.5 font-medium text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] active:scale-[0.98] sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-xl border border-line bg-bg-elevate px-3 py-1.5 font-medium text-white transition-colors hover:bg-bg-hover dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#1E2026] sm:inline-flex"
             >
               <Users className="h-3.5 w-3.5 text-white dark:text-[#B8FF00]" /> Copy Trade
-            </button>
+            </motion.button>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-muted">
-            <span className="flex items-center gap-1.5">
+          <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs text-muted">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-bg-elevate/70 px-3 py-1 dark:border-[#22252C] dark:bg-[#121316]">
               <ShieldCheck className="h-3.5 w-3.5 text-bull" /> Double-entry ledger
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-1 w-1 rounded-full bg-muted" />{' '}
-              <span className="tabular">0.1%</span> spot fee
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-bg-elevate/70 px-3 py-1 dark:border-[#22252C] dark:bg-[#121316]">
+              <span className="h-1 w-1 rounded-full bg-muted" />
+              <AnimatedCounter value={0.1} decimals={1} suffix="%" className="font-semibold text-white" />{' '}
+              spot fee
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-1 w-1 rounded-full bg-muted" />{' '}
-              <span className="tabular">{COINS.length}</span> live pairs
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-bg-elevate/70 px-3 py-1 dark:border-[#22252C] dark:bg-[#121316]">
+              <span className="h-1 w-1 rounded-full bg-muted" />
+              <AnimatedCounter value={COINS.length} className="font-semibold text-white" />{' '}
+              live pairs
             </span>
           </div>
         </div>
 
-        {/* Right: Interactive 3D Perspective Obsidian Trading Canvas */}
+        {/* Right: Interactive 3D Perspective Obsidian Trading Canvas with GPU Scroll Parallax */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.08 }}
-          className="flex flex-col gap-2.5"
+          transition={{
+            duration: shouldReduceMotion ? 0.01 : 0.45,
+            delay: shouldReduceMotion ? 0 : 0.08,
+            ease: EASE_APPLE,
+          }}
+          style={shouldReduceMotion ? undefined : { y: vaultParallaxY, scale: vaultParallaxScale }}
+          className="flex flex-col gap-2.5 will-change-transform"
         >
           <div className="perspective-1200">
             <Glass3DTilt
@@ -470,21 +527,26 @@ export function HeroBanner({
             </Glass3DTilt>
           </div>
 
-          {/* Stat tiles */}
+          {/* Stat tiles (KPI Pills with AnimatedCounter) */}
           <div className="grid grid-cols-3 gap-2.5">
-            {[
-              { label: 'Markets', value: `${COINS.length} Pairs` },
-              { label: 'Max Leverage', value: '125x' },
-              { label: 'Spot Fee', value: '0.10%' },
-            ].map((s) => (
-              <div
-                key={s.label}
-                className="rounded-xl border border-line bg-bg-elevate p-3 transition-colors hover:border-brand/35 dark:border-[#22252C] dark:bg-[#121316]"
-              >
-                <div className="tabular text-sm font-bold text-white md:text-base">{s.value}</div>
-                <div className="mt-0.5 text-[11px] font-medium text-muted">{s.label}</div>
+            <div className="apple-glass-card rounded-2xl p-3 transition-colors hover:border-brand/35">
+              <div className="tabular text-sm font-bold text-white md:text-base">
+                <AnimatedCounter value={COINS.length} suffix=" Pairs" />
               </div>
-            ))}
+              <div className="mt-0.5 text-[11px] font-medium text-muted">Markets</div>
+            </div>
+            <div className="apple-glass-card rounded-2xl p-3 transition-colors hover:border-brand/35">
+              <div className="tabular text-sm font-bold text-white md:text-base">
+                <AnimatedCounter value={125} suffix="x" />
+              </div>
+              <div className="mt-0.5 text-[11px] font-medium text-muted">Max Leverage</div>
+            </div>
+            <div className="apple-glass-card rounded-2xl p-3 transition-colors hover:border-brand/35">
+              <div className="tabular text-sm font-bold text-white md:text-base">
+                <AnimatedCounter value={0.1} decimals={2} suffix="%" />
+              </div>
+              <div className="mt-0.5 text-[11px] font-medium text-muted">Spot Fee</div>
+            </div>
           </div>
         </motion.div>
       </div>

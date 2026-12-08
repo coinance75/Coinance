@@ -1,7 +1,16 @@
 import { useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Headphones, Percent, Users, ShieldCheck, Check, Mail } from 'lucide-react';
 import type { Page } from '@/types';
 import { CoinanceLogo } from '@/components/CoinanceLogo';
+import {
+  fadeSlideUp,
+  PRESS_TAP,
+  SPRING_SNAPPY,
+  staggerContainer,
+  staggerItem,
+  VIEWPORT_REVEAL,
+} from '@/motion/tokens';
 
 interface PortalFooterAndTrustProps {
   isLoggedIn: boolean;
@@ -24,6 +33,7 @@ export function PortalFooterAndTrust({
 }: PortalFooterAndTrustProps) {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const shouldReduceMotion = Boolean(useReducedMotion());
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,15 +46,26 @@ export function PortalFooterAndTrust({
   return (
     <div className="space-y-6">
       {/* Get in touch / Trust 2x2 Grid */}
-      <section>
-        <h2 className="font-display mb-4 text-center text-xl font-bold tracking-tight text-white md:text-2xl">
+      <motion.section
+        initial={shouldReduceMotion ? false : 'hidden'}
+        whileInView="visible"
+        viewport={VIEWPORT_REVEAL}
+        variants={staggerContainer}
+      >
+        <motion.h2
+          variants={fadeSlideUp}
+          className="font-display mb-4 text-center text-xl font-bold tracking-tight text-white md:text-2xl"
+        >
           Get in touch. Stay in touch.
-        </h2>
+        </motion.h2>
         <div className="grid gap-3 md:grid-cols-2">
-          <button
+          <motion.button
             type="button"
+            variants={staggerItem}
+            whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+            transition={SPRING_SNAPPY}
             onClick={() => (isLoggedIn ? onProfileClick() : onAuthClick())}
-            className="flex items-start gap-3.5 rounded-2xl border border-line bg-bg-card p-4 text-left transition-colors hover:border-brand/40 hover:bg-bg-elevate dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#17191E]"
+            className="apple-glass-card flex min-h-[44px] items-start gap-3.5 rounded-3xl p-4 text-left transition-colors hover:border-brand/40"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-bg-elevate text-white dark:border-[#22252C] dark:bg-[#17191E] dark:text-[#B8FF00]">
               <Headphones className="h-5 w-5" />
@@ -55,12 +76,15 @@ export function PortalFooterAndTrust({
                 Manage your account security, 2FA, and verification status anytime.
               </div>
             </div>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            variants={staggerItem}
+            whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+            transition={SPRING_SNAPPY}
             onClick={onOpenFees}
-            className="flex items-start gap-3.5 rounded-2xl border border-line bg-bg-card p-4 text-left transition-colors hover:border-brand/40 hover:bg-bg-elevate dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#17191E]"
+            className="apple-glass-card flex min-h-[44px] items-start gap-3.5 rounded-3xl p-4 text-left transition-colors hover:border-brand/40"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-bg-elevate text-white dark:border-[#22252C] dark:bg-[#17191E] dark:text-[#B8FF00]">
               <Percent className="h-5 w-5" />
@@ -71,12 +95,15 @@ export function PortalFooterAndTrust({
                 View real-time Spot, Perpetual Futures, and Withdrawal fee tiers.
               </div>
             </div>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            variants={staggerItem}
+            whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+            transition={SPRING_SNAPPY}
             onClick={() => onNavigate('futures')}
-            className="flex items-start gap-3.5 rounded-2xl border border-line bg-bg-card p-4 text-left transition-colors hover:border-brand/40 hover:bg-bg-elevate dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#17191E]"
+            className="apple-glass-card flex min-h-[44px] items-start gap-3.5 rounded-3xl p-4 text-left transition-colors hover:border-brand/40"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-bull/25 bg-bull/10 text-bull">
               <Users className="h-5 w-5" />
@@ -87,12 +114,15 @@ export function PortalFooterAndTrust({
                 Explore ranked master traders and allocate futures margin with stop-loss caps.
               </div>
             </div>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            variants={staggerItem}
+            whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+            transition={SPRING_SNAPPY}
             onClick={() => onNavigate('assets')}
-            className="flex items-start gap-3.5 rounded-2xl border border-line bg-bg-card p-4 text-left transition-colors hover:border-brand/40 hover:bg-bg-elevate dark:border-[#22252C] dark:bg-[#121316] dark:hover:bg-[#17191E]"
+            className="apple-glass-card flex min-h-[44px] items-start gap-3.5 rounded-3xl p-4 text-left transition-colors hover:border-brand/40"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-bg-elevate text-white dark:border-[#22252C] dark:bg-[#17191E] dark:text-[#B8FF00]">
               <ShieldCheck className="h-5 w-5" />
@@ -103,12 +133,18 @@ export function PortalFooterAndTrust({
                 Segregated Funding, Spot, and Futures wallets backed by double-entry accounting.
               </div>
             </div>
-          </button>
+          </motion.button>
         </div>
-      </section>
+      </motion.section>
 
       {/* Portal Multi-Column Footer */}
-      <footer className="relative overflow-hidden rounded-3xl border border-line bg-bg-card p-5 dark:border-[#22252C] dark:bg-[#0A0B0D] md:p-6">
+      <motion.footer
+        initial={shouldReduceMotion ? false : 'hidden'}
+        whileInView="visible"
+        viewport={VIEWPORT_REVEAL}
+        variants={fadeSlideUp}
+        className="apple-glass-card relative overflow-hidden rounded-3xl p-5 md:p-6"
+      >
         <div className="grid gap-6 md:grid-cols-3">
           <div>
             <CoinanceLogo size="md" />
@@ -210,12 +246,14 @@ export function PortalFooterAndTrust({
                   className="h-9 w-full rounded-full border border-line bg-bg-input pl-8 pr-3 text-xs text-white placeholder:text-muted focus:border-brand/50 focus:outline-none dark:border-[#22252C] dark:bg-[#121316]"
                 />
               </div>
-              <button
+              <motion.button
                 type="submit"
+                whileTap={shouldReduceMotion ? undefined : PRESS_TAP}
+                transition={SPRING_SNAPPY}
                 className="h-9 rounded-full bg-brand px-4 text-xs font-semibold text-onBrand transition-opacity hover:opacity-90"
               >
                 Subscribe
-              </button>
+              </motion.button>
             </form>
             {subscribed && (
               <div className="mt-2 flex items-center gap-1 text-[11px] font-medium text-bull">
@@ -229,7 +267,7 @@ export function PortalFooterAndTrust({
           <span>© {new Date().getFullYear()} Coinance Exchange · coinance.in · All Rights Reserved</span>
           <span>support@coinance.in · Live Web &amp; Capacitor Mobile Build</span>
         </div>
-      </footer>
+      </motion.footer>
     </div>
   );
 }
