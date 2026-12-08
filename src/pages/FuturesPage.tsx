@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   Coins,
   TrendingUp,
@@ -48,11 +49,13 @@ import { PairSelectorHeader } from '@/components/PairSelectorHeader';
 import { CandleChart } from '@/components/CandleChart';
 import { OrderBook } from '@/components/OrderBook';
 import { StreamStatusBadge } from '@/components/StreamStatusBadge';
+import { WorkspaceModeBar, type WorkspaceModeId } from '@/components/WorkspaceModeBar';
 import { FuturesOrderPanel } from '@/components/futures/FuturesOrderPanel';
 import { PositionsTable } from '@/components/futures/PositionsTable';
 import { CopyTraderGrid } from '@/components/futures/CopyTraderGrid';
 import { CopyModal } from '@/components/futures/CopyModal';
 import { ActiveCopies } from '@/components/futures/ActiveCopies';
+import { PRESS_TAP, SPRING_SNAPPY } from '@/motion/tokens';
 
 interface FuturesPageProps {
   selectedSymbol: string;
@@ -242,6 +245,26 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
     setSelectedPrice({ price, nonce: Date.now() });
   }, []);
 
+  const handleWorkspaceModeSelect = useCallback((mode: WorkspaceModeId) => {
+    if (mode === 'futures') {
+      setTab('trading');
+      return;
+    }
+    const targetPage =
+      mode === 'p2p'
+        ? 'p2p'
+        : mode === 'wallet'
+          ? 'assets'
+          : 'trade';
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('coinance:navigate', {
+          detail: { page: targetPage, mode },
+        }),
+      );
+    }
+  }, []);
+
   const bestBid = topOfBook.bestBid > 0 ? topOfBook.bestBid : book.bids[0]?.price;
   const bestAsk = topOfBook.bestAsk > 0 ? topOfBook.bestAsk : book.asks[0]?.price;
   const activeTraderIds = useMemo(() => copies.map((c) => c.traderId), [copies]);
@@ -362,6 +385,16 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
 
   return (
     <div className="mx-auto max-w-[1680px] px-1.5 pb-nav pt-1.5 safe-left safe-right md:px-2 md:pt-2">
+      {/* Workspace Mode Switcher */}
+      <div className="mb-1.5">
+        <WorkspaceModeBar
+          active="futures"
+          onSelect={handleWorkspaceModeSelect}
+          layoutId="futures-workspace-mode"
+          compact
+        />
+      </div>
+
       {/* Dense OKX Account Summary Bar */}
       <div className="mb-1.5 grid grid-cols-2 gap-[1px] border border-line bg-line dark:border-[#22252C] dark:bg-[#22252C] md:grid-cols-4">
         <SummaryCard
@@ -399,28 +432,39 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
                   ? copies.length
                   : undefined;
             return (
-              <button
+              <motion.button
                 type="button"
                 key={t.id}
+                whileTap={PRESS_TAP}
                 onClick={() => setTab(t.id)}
-                className={`flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 py-1 text-xs font-bold transition-colors ${
+                className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 py-1 text-xs font-bold transition-colors ${
                   active
-                    ? 'bg-brand text-onBrand'
+                    ? 'text-onBrand'
                     : 'text-muted hover:bg-bg-hover hover:text-white dark:hover:bg-[#1E2026]'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{t.label}</span>
-                {count !== undefined && count > 0 && (
-                  <span
-                    className={`tabular rounded-sm px-1.5 text-[10px] font-bold ${
-                      active ? 'bg-black/15 text-onBrand dark:bg-black/20' : 'bg-brand/15 text-brand'
-                    }`}
-                  >
-                    {count}
-                  </span>
+                {active && (
+                  <motion.span
+                    layoutId="futures-top-tab"
+                    transition={SPRING_SNAPPY}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-sm bg-brand"
+                  />
                 )}
-              </button>
+                <span className="relative z-10 flex items-center gap-1.5">
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{t.label}</span>
+                  {count !== undefined && count > 0 && (
+                    <span
+                      className={`tabular rounded-sm px-1.5 text-[10px] font-bold ${
+                        active ? 'bg-black/15 text-onBrand dark:bg-black/20' : 'bg-brand/15 text-brand'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </span>
+              </motion.button>
             );
           })}
         </div>
@@ -434,8 +478,9 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
             role="group"
             aria-label="Workspace Mode"
           >
-            <button
+            <motion.button
               type="button"
+              whileTap={PRESS_TAP}
               onClick={() => setWorkspaceMode('pro')}
               className={`flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-bold transition-colors ${
                 !isSimpleMode
@@ -445,9 +490,10 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
             >
               <Sliders className="h-3 w-3" />
               Pro
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileTap={PRESS_TAP}
               onClick={() => setWorkspaceMode('simple')}
               className={`flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-bold transition-colors ${
                 isSimpleMode
@@ -457,7 +503,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
             >
               <Sparkles className="h-3 w-3" />
               Simple
-            </button>
+            </motion.button>
           </div>
 
           <span className="tabular hidden sm:inline">
@@ -479,15 +525,16 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
             onTouchEnd={handleTouchEnd}
           >
             <div className="flex items-stretch gap-[1px] bg-line dark:bg-[#22252C]">
-              <button
+              <motion.button
                 type="button"
+                whileTap={PRESS_TAP}
                 onClick={() => stepPair(-1)}
                 aria-label="Previous futures contract"
                 title="Previous contract"
                 className="flex shrink-0 items-center justify-center border border-line bg-bg-card px-1.5 text-muted transition-colors hover:text-white dark:border-[#22252C] dark:bg-[#121316]"
               >
                 <ChevronLeft className="h-4 w-4" />
-              </button>
+              </motion.button>
               <div className="min-w-0 flex-1">
                 <PairSelectorHeader
                   current={coin}
@@ -498,15 +545,16 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
                   markPrice={livePrice}
                 />
               </div>
-              <button
+              <motion.button
                 type="button"
+                whileTap={PRESS_TAP}
                 onClick={() => stepPair(1)}
                 aria-label="Next futures contract"
                 title="Next contract"
                 className="flex shrink-0 items-center justify-center border border-line bg-bg-card px-1.5 text-muted transition-colors hover:text-white dark:border-[#22252C] dark:bg-[#121316]"
               >
                 <ChevronRight className="h-4 w-4" />
-              </button>
+              </motion.button>
             </div>
 
             {/* Sleek OKX Funding Rate + Mark/Index Hairline Ribbon */}
@@ -581,7 +629,7 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
                 />
               </div>
 
-              <div className="flex-1 bg-bg-card dark:bg-[#0A0B0D]">
+              <div data-lenis-prevent className="flex-1 bg-bg-card dark:bg-[#0A0B0D]">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-bg-elevate px-2.5 py-1.5 dark:border-[#22252C] dark:bg-[#121316]">
                   <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
                     <WorkspaceTabButton
@@ -618,13 +666,14 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
                   </div>
 
                   {bottomTab === 'open-orders' && openOrders.length > 0 ? (
-                    <button
+                    <motion.button
                       type="button"
+                      whileTap={PRESS_TAP}
                       onClick={() => cancelAllFuturesOrders()}
                       className="rounded-sm border border-bear/35 bg-bear/10 px-2 py-0.5 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-white"
                     >
                       Cancel All ({openOrders.length})
-                    </button>
+                    </motion.button>
                   ) : (
                     <span className="hidden text-[11px] text-muted sm:inline">
                       {bottomTab === 'positions'
@@ -654,7 +703,10 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
 
             {/* OrderBook (Pro mode) */}
             {!isSimpleMode && (
-              <div className="min-w-0 bg-bg-card dark:bg-[#0A0B0D] lg:col-start-2 lg:row-start-1">
+              <div
+                data-lenis-prevent
+                className="min-w-0 bg-bg-card dark:bg-[#0A0B0D] lg:col-start-2 lg:row-start-1"
+              >
                 <OrderBook
                   book={book}
                   spread={spread}
@@ -698,22 +750,29 @@ export function FuturesPage({ selectedSymbol, prices, onSelectCoin }: FuturesPag
 
       {tab === 'positions' && (
         <div className="page-fade-in flex flex-col gap-2.5">
-          <div className="border border-line bg-bg-card dark:border-[#22252C] dark:bg-[#0A0B0D]">
+          <div
+            data-lenis-prevent
+            className="border border-line bg-bg-card dark:border-[#22252C] dark:bg-[#0A0B0D]"
+          >
             <PositionsTable prices={prices} />
           </div>
-          <div className="overflow-hidden border border-line bg-bg-card dark:border-[#22252C] dark:bg-[#0A0B0D]">
+          <div
+            data-lenis-prevent
+            className="overflow-hidden border border-line bg-bg-card dark:border-[#22252C] dark:bg-[#0A0B0D]"
+          >
             <div className="flex items-center justify-between border-b border-line bg-bg-elevate px-3.5 py-2 dark:border-[#22252C] dark:bg-[#121316]">
               <h3 className="font-display text-xs font-bold uppercase tracking-wider text-white">
                 Open Futures Orders ({openOrders.length})
               </h3>
               {openOrders.length > 0 && (
-                <button
+                <motion.button
                   type="button"
+                  whileTap={PRESS_TAP}
                   onClick={() => cancelAllFuturesOrders()}
                   className="rounded-sm border border-bear/35 bg-bear/10 px-2.5 py-1 text-[11px] font-bold text-bear transition-colors hover:bg-bear hover:text-white"
                 >
                   Cancel All
-                </button>
+                </motion.button>
               )}
             </div>
             <OpenFuturesOrdersPanel
@@ -769,26 +828,37 @@ function WorkspaceTabButton({
   onClick: () => void;
 }) {
   return (
-    <button
+    <motion.button
       type="button"
+      whileTap={PRESS_TAP}
       onClick={onClick}
-      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-bold transition-colors ${
+      className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-bold transition-colors ${
         active
-          ? 'border border-line bg-bg-card text-white dark:border-[#22252C] dark:bg-[#1E2026]'
+          ? 'text-white'
           : 'border border-transparent text-muted hover:text-white'
       }`}
     >
-      <span>{label}</span>
-      <span
-        className={`tabular rounded-sm px-1.5 py-0.5 text-[10px] font-bold ${
-          highlightCount || (active && count > 0)
-            ? 'bg-brand/15 text-brand'
-            : 'bg-bg-elevate text-muted dark:bg-[#0A0B0D]'
-        }`}
-      >
-        {count}
+      {active && (
+        <motion.span
+          layoutId="futures-bottom-tab"
+          transition={SPRING_SNAPPY}
+          aria-hidden="true"
+          className="absolute inset-0 rounded-sm border border-line bg-bg-card dark:border-[#22252C] dark:bg-[#1E2026]"
+        />
+      )}
+      <span className="relative z-10 flex items-center gap-1.5">
+        <span>{label}</span>
+        <span
+          className={`tabular rounded-sm px-1.5 py-0.5 text-[10px] font-bold ${
+            highlightCount || (active && count > 0)
+              ? 'bg-brand/15 text-brand'
+              : 'bg-bg-elevate text-muted dark:bg-[#0A0B0D]'
+          }`}
+        >
+          {count}
+        </span>
       </span>
-    </button>
+    </motion.button>
   );
 }
 
@@ -963,20 +1033,22 @@ const OpenFuturesOrderRow = memo(function OpenFuturesOrderRow({
         </td>
         <td className="px-3.5 py-2.5 text-right">
           <div className="flex items-center justify-end gap-1">
-            <button
+            <motion.button
               type="button"
+              whileTap={PRESS_TAP}
               onClick={() => (editing ? setEditing(false) : startEdit())}
               className="inline-flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:border-brand/50 hover:text-brand"
             >
               <Pencil className="h-3 w-3" /> Amend
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileTap={PRESS_TAP}
               onClick={() => onCancel(order.id)}
               className="inline-flex items-center gap-1 rounded-lg border border-line bg-bg-elevate px-2 py-1 text-[11px] font-semibold text-muted transition-colors hover:border-bear/50 hover:text-bear"
             >
               <X className="h-3 w-3" /> Cancel
-            </button>
+            </motion.button>
           </div>
         </td>
       </tr>
@@ -1069,7 +1141,7 @@ const OpenFuturesOrdersPanel = memo(function OpenFuturesOrdersPanel({
   }
 
   return (
-    <div className="overflow-x-auto">
+    <div data-lenis-prevent className="overflow-x-auto">
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-line/80 bg-bg-elevate/60 text-[11px] font-medium text-muted">
@@ -1123,7 +1195,7 @@ const OrderHistoryPanel = memo(function OrderHistoryPanel({
   }
 
   return (
-    <div className="overflow-x-auto">
+    <div data-lenis-prevent className="overflow-x-auto">
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-line/80 bg-bg-elevate/60 text-[11px] font-medium text-muted">
@@ -1231,7 +1303,7 @@ const TradeHistoryPanel = memo(function TradeHistoryPanel({
           </span>
         </span>
       </div>
-      <div className="overflow-x-auto">
+      <div data-lenis-prevent className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-line/80 bg-bg-elevate/60 text-[11px] font-medium text-muted">
@@ -1306,7 +1378,7 @@ const FillsPanel = memo(function FillsPanel({ fills }: { fills: FuturesFillRecor
   }
 
   return (
-    <div className="overflow-x-auto">
+    <div data-lenis-prevent className="overflow-x-auto">
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-line/80 bg-bg-elevate/60 text-[11px] font-medium text-muted">
